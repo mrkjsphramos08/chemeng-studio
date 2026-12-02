@@ -7,6 +7,11 @@ import {
   FluidMechanicsInputs,
   calculateFluidMechanics,
 } from '@/lib/fluid-mechanics';
+import {
+  DEFAULT_FLUID_DESIGN_CONSTRAINTS,
+  FluidDesignConstraints,
+  evaluateFluidDesignExperiment,
+} from '@/lib/fluid-mechanics-experiment';
 import { FLUID_GUIDED_EXPLORATION_QUESTIONS } from '@/lib/labs-data';
 import { downloadSimulationCsv } from '@/lib/lab-download';
 import {
@@ -22,6 +27,7 @@ import {
   LabWorkspaceHeader,
   MathInline,
 } from '@/components/lab-shared';
+import { FluidMechanicsExperimentPanel } from './fluid-mechanics-experiment-panel';
 import { FluidMechanicsSchematic } from './fluid-mechanics-schematic';
 import {
   FluidMechanicsCharts,
@@ -267,12 +273,19 @@ export function FluidMechanicsLab() {
   const [inputs, setInputs] = useState<FluidMechanicsInputs>({
     ...DEFAULT_FLUID_MECHANICS_INPUTS,
   });
+  const [designConstraints, setDesignConstraints] = useState<FluidDesignConstraints>({
+    ...DEFAULT_FLUID_DESIGN_CONSTRAINTS,
+  });
   const [selectedPresetId, setSelectedPresetId] = useState<string>('water-baseline');
   const [savedScenarios, setSavedScenarios] = useState<SavedFluidScenario[]>(() => [
     buildInitialFluidScenario(),
   ]);
 
   const results = useMemo(() => calculateFluidMechanics(inputs), [inputs]);
+  const experimentEvaluation = useMemo(
+    () => evaluateFluidDesignExperiment(inputs, results, designConstraints),
+    [inputs, results, designConstraints]
+  );
 
   const handleInputChange = (
     key: Extract<keyof FluidMechanicsInputs, string>,
@@ -287,9 +300,26 @@ export function FluidMechanicsLab() {
     }));
   };
 
+  const handleChangeMaxPressureLoss = (nextMax_kPa: number) => {
+    if (!Number.isFinite(nextMax_kPa) || nextMax_kPa <= 0) return;
+    setDesignConstraints((prev) => ({
+      ...prev,
+      maxFrictionalPressureLoss_kPa: nextMax_kPa,
+    }));
+  };
+
+  const handleChangeMaxVelocity = (nextMax_m_s: number) => {
+    if (!Number.isFinite(nextMax_m_s) || nextMax_m_s <= 0) return;
+    setDesignConstraints((prev) => ({
+      ...prev,
+      maxVelocity_m_s: nextMax_m_s,
+    }));
+  };
+
   const handleReset = () => {
     setSelectedPresetId('water-baseline');
     setInputs({ ...DEFAULT_FLUID_MECHANICS_INPUTS });
+    setDesignConstraints({ ...DEFAULT_FLUID_DESIGN_CONSTRAINTS });
   };
 
   const handleSelectPreset = (presetId: string) => {
@@ -373,6 +403,44 @@ export function FluidMechanicsLab() {
           ['Total Pump Pressure Rise', 'rho*g*H', results.totalPumpPressureRise_kPa.toFixed(3), 'kPa'],
           ['Hydraulic Power', 'Ph', results.hydraulicPower_kW.toFixed(4), 'kW'],
           ['Estimated Shaft Power', 'Ps', results.shaftPower_kW.toFixed(4), 'kW'],
+        ],
+      },
+      {
+        title: 'Pipe Sizing & Hydraulic Design Evaluation',
+        headers: ['Specification / Outcome', 'Symbol', 'Value', 'Unit / Note'],
+        rows: [
+          [
+            'Max Allowable Frictional Pressure Loss',
+            'DeltaP_f,max',
+            designConstraints.maxFrictionalPressureLoss_kPa.toFixed(2),
+            'kPa (excludes static elevation Delta_z)',
+          ],
+          [
+            'Max Allowable Fluid Velocity',
+            'v_max',
+            designConstraints.maxVelocity_m_s.toFixed(2),
+            'm/s',
+          ],
+          [
+            'Overall Design Constraint Status',
+            'Status',
+            experimentEvaluation.statusLabel,
+            experimentEvaluation.candidate.isApplicable
+              ? `DeltaP margin: ${experimentEvaluation.candidate.pressureMargin_kPa.toFixed(
+                  2
+                )} kPa; v margin: ${experimentEvaluation.candidate.velocityMargin_m_s.toFixed(2)} m/s`
+              : 'Inapplicable operating condition',
+          ],
+          [
+            'Minimum Feasible Diameter Within Modeled Range',
+            'D_min',
+            experimentEvaluation.minimumFeasible.minFeasibleDiameter_m !== null
+              ? experimentEvaluation.minimumFeasible.minFeasibleDiameter_m.toFixed(4)
+              : 'None within modeled range',
+            `m (modeled range ${experimentEvaluation.minimumFeasible.searchBounds.minDiameter_m.toFixed(
+              3
+            )}-${experimentEvaluation.minimumFeasible.searchBounds.maxDiameter_m.toFixed(3)} m)`,
+          ],
         ],
       },
       {
@@ -485,8 +553,18 @@ export function FluidMechanicsLab() {
           }
         />
 
-        {/* RIGHT COLUMN: Piping Schematic -> Primary 4 KPIs -> Additional Metrics -> Charts */}
+        {/* RIGHT COLUMN: Pipe Sizing Objective -> Piping Schematic -> Primary 4 KPIs -> Additional Metrics -> Charts */}
         <div className="lg:col-span-8 min-w-0 space-y-5">
+          {/* 0. Pipe Sizing & Hydraulic Design Objective Scorecard */}
+          <FluidMechanicsExperimentPanel
+            inputs={inputs}
+            results={results}
+            constraints={designConstraints}
+            evaluation={experimentEvaluation}
+            onChangeMaxPressureLoss={handleChangeMaxPressureLoss}
+            onChangeMaxVelocity={handleChangeMaxVelocity}
+          />
+
           {/* 1. Primary Piping Schematic */}
           <FluidMechanicsSchematic inputs={inputs} results={results} />
 
@@ -623,6 +701,8 @@ export function FluidMechanicsLab() {
           <FluidMechanicsCharts
             inputs={inputs}
             results={results}
+            constraints={designConstraints}
+            evaluation={experimentEvaluation}
             savedScenarios={savedScenarios}
             onSaveCurrentScenario={handleSaveCurrentScenario}
             onRemoveScenario={handleRemoveScenario}
