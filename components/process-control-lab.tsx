@@ -27,9 +27,19 @@ import {
 } from '@/components/lab-shared';
 import { ProcessControlSchematic } from './process-control-schematic';
 import {
+  ControlChartTab,
   ProcessControlCharts,
   SavedControlScenario,
 } from './process-control-charts';
+import { ProcessControlExperimentPanel } from './process-control-experiment-panel';
+import {
+  ControllerPerformanceSpec,
+  DEFAULT_CONTROLLER_PERFORMANCE_SPEC,
+  evaluateAntiWindupComparison,
+  evaluateControlScenarioComparisons,
+  evaluateControllerPerformance,
+  generateGainTuningSensitivity,
+} from '@/lib/process-control-experiment';
 import { Activity, Sliders, ShieldAlert } from 'lucide-react';
 
 const DEFAULT_CONTROL_INPUTS: ProcessControlInputs =
@@ -72,6 +82,10 @@ export function ProcessControlLab() {
     useState<SensitivityParameterKey>('controllerGain_Kc');
   const [showAnalyticalReference, setShowAnalyticalReference] =
     useState<boolean>(true);
+  const [performanceSpec, setPerformanceSpec] =
+    useState<ControllerPerformanceSpec>(DEFAULT_CONTROLLER_PERFORMANCE_SPEC);
+  const [activeChartTab, setActiveChartTab] =
+    useState<ControlChartTab>('response');
 
   const results = useMemo(() => simulateProcessControl(inputs), [inputs]);
 
@@ -85,12 +99,42 @@ export function ProcessControlLab() {
     [inputs, sensitivityParameter]
   );
 
+  const experimentEvaluation = useMemo(
+    () => evaluateControllerPerformance(inputs, results, performanceSpec),
+    [inputs, results, performanceSpec]
+  );
+
+  const gainSensitivity = useMemo(
+    () => generateGainTuningSensitivity(inputs, performanceSpec, 21),
+    [inputs, performanceSpec]
+  );
+
+  const antiWindupComparison = useMemo(
+    () => evaluateAntiWindupComparison(inputs, results, performanceSpec),
+    [inputs, results, performanceSpec]
+  );
+
+  const scenarioComparison = useMemo(
+    () =>
+      evaluateControlScenarioComparisons(
+        savedScenarios,
+        inputs,
+        results,
+        performanceSpec
+      ),
+    [savedScenarios, inputs, results, performanceSpec]
+  );
+
   const updateInput = <K extends keyof ProcessControlInputs>(
     key: K,
     value: ProcessControlInputs[K]
   ) => {
     setInputs((prev) => ({ ...prev, [key]: value }));
     setActivePresetId('custom');
+  };
+
+  const handleUpdateSpec = (patch: Partial<ControllerPerformanceSpec>) => {
+    setPerformanceSpec((prev) => ({ ...prev, ...patch }));
   };
 
   const handleApplyPreset = (presetId: string) => {
@@ -101,14 +145,19 @@ export function ProcessControlLab() {
     }
   };
 
-  const handleSaveScenario = () => {
+  const handleSaveScenario = (customLabel?: string) => {
     if (!results.isValid) return;
+    const trimmedCustom =
+      typeof customLabel === 'string' ? customLabel.trim() : '';
     const presetObj = PROCESS_CONTROL_PRESETS.find(
       (p) => p.id === activePresetId
     );
-    const label = presetObj
-      ? `${presetObj.name.replace(/^\d+\.\s*/, '')}`
-      : `${inputs.controllerMode} (K_c=${inputs.controllerGain_Kc.toFixed(1)}, θ=${inputs.deadTime_theta_s.toFixed(1)}s)`;
+    const label =
+      trimmedCustom.length > 0
+        ? trimmedCustom
+        : presetObj
+          ? `${presetObj.name.replace(/^\d+\.\s*/, '')}`
+          : `${inputs.controllerMode} (Kc=${inputs.controllerGain_Kc.toFixed(1)}, θ=${inputs.deadTime_theta_s.toFixed(1)}s)`;
 
     const newScenario: SavedControlScenario = {
       id: `ctrl-${Date.now()}-${savedScenarios.length + 1}`,
@@ -180,8 +229,121 @@ export function ProcessControlLab() {
           ['Integral Time-Weighted Absolute Error (ITAE)', metrics.itae.toFixed(3), '% PV * s^2'],
           ['Actuator Total Variation (TV_u)', metrics.controlEffort_TV.toFixed(3), '% MV'],
           ['Actuator Saturation Duration', metrics.saturationDuration_s.toFixed(2), `s (${metrics.saturationPercent.toFixed(1)}%)`],
+          ['Peak Unconstrained Command u_cmd', experimentEvaluation.actuatorSummary.maxCommand_Ucmd.toFixed(2), '% MV'],
+          ['Peak Actual Actuator Output U_act', experimentEvaluation.actuatorSummary.maxActual_Uact.toFixed(2), '% MV'],
         ],
       },
+      {
+        title: 'Controller Performance Specifications & Finite-Horizon Evaluation',
+        headers: ['Specification / Check', 'Limit', 'Actual', 'Status'],
+        rows: [
+          ['Overall Evaluation Status', '-', '-', experimentEvaluation.statusLabel],
+          [
+            'Maximum Percent Overshoot (% relative to |Δr|)',
+            `${performanceSpec.maxOvershootPercent.toFixed(2)}%`,
+            experimentEvaluation.checks.overshoot.actualValue !== null
+              ? `${experimentEvaluation.checks.overshoot.actualValue.toFixed(2)}%`
+              : 'N/A',
+            experimentEvaluation.checks.overshoot.pass === null
+              ? 'Not Evaluated'
+              : experimentEvaluation.checks.overshoot.pass
+                ? 'PASS'
+                : 'FAIL',
+          ],
+          [
+            'Maximum ±2% Settling Time (s)',
+            `${performanceSpec.maxSettlingTime_s.toFixed(2)} s`,
+            experimentEvaluation.checks.settling.actualValue !== null
+              ? `${experimentEvaluation.checks.settling.actualValue.toFixed(2)} s`
+              : experimentEvaluation.checks.settling.applicable
+                ? 'Unsettled'
+                : 'N/A',
+            experimentEvaluation.checks.settling.pass === null
+              ? 'Not Evaluated'
+              : experimentEvaluation.checks.settling.pass
+                ? 'PASS'
+                : 'FAIL',
+          ],
+          [
+            `Maximum Finite-Horizon Final Tracking Error |e_final| at t = ${inputs.simulationDuration_s.toFixed(0)} s (% PV)`,
+            `${performanceSpec.maxFinalError_pct.toFixed(3)}% PV`,
+            experimentEvaluation.checks.finalError.actualValue !== null
+              ? `${experimentEvaluation.checks.finalError.actualValue.toFixed(4)}% PV`
+              : 'N/A',
+            experimentEvaluation.checks.finalError.pass === null
+              ? 'Not Evaluated'
+              : experimentEvaluation.checks.finalError.pass
+                ? 'PASS'
+                : 'FAIL',
+          ],
+          [
+            'Optional Actuator Saturation Duration Limit (s)',
+            performanceSpec.enableSaturationConstraint
+              ? `${performanceSpec.maxSaturationDuration_s.toFixed(2)} s`
+              : 'Disabled',
+            `${metrics.saturationDuration_s.toFixed(2)} s`,
+            !performanceSpec.enableSaturationConstraint
+              ? 'Disabled (Informational)'
+              : experimentEvaluation.checks.saturation.pass
+                ? 'PASS'
+                : 'FAIL',
+          ],
+        ],
+      },
+      ...(savedScenarios.length > 0
+        ? [
+            {
+              title: `Saved Controller Scenarios Comparison (${
+                scenarioComparison.allComparable
+                  ? 'Comparable Test Conditions'
+                  : scenarioComparison.comparisonWarning ??
+                    'Different Test Conditions — Not Directly Ranked'
+              })`,
+              headers: [
+                'Scenario',
+                'Mode',
+                'Anti-Windup',
+                'Kp / tau / theta',
+                'Kc / Ti / Td',
+                'Overshoot (%)',
+                'Settling 2% (s)',
+                'Final Error e_final (% PV)',
+                'IAE (%*s)',
+                'Sat. Duration (s)',
+                'Spec Status',
+                'Comparable To Live Test',
+              ],
+              rows: scenarioComparison.rows.map((row) => [
+                row.label,
+                row.inputs.controllerMode,
+                row.inputs.controllerMode === 'PI' ||
+                row.inputs.controllerMode === 'PID'
+                  ? row.inputs.antiWindupEnabled
+                    ? 'ON'
+                    : 'OFF'
+                  : 'N/A',
+                `${row.inputs.processGain_Kp.toFixed(2)} / ${row.inputs.timeConstant_tau_s.toFixed(1)} / ${row.inputs.deadTime_theta_s.toFixed(1)}`,
+                row.inputs.controllerMode === 'open-loop'
+                  ? `du=${row.inputs.openLoopStep_du.toFixed(1)}%`
+                  : `${row.inputs.controllerGain_Kc.toFixed(2)} / ${row.inputs.controllerMode === 'P' ? 'N/A' : row.inputs.integralTime_Ti_s.toFixed(1)} / ${row.inputs.controllerMode === 'PID' ? row.inputs.derivativeTime_Td_s.toFixed(1) : 'N/A'}`,
+                row.results.metrics.overshootPercent !== null
+                  ? row.results.metrics.overshootPercent.toFixed(2)
+                  : 'N/A',
+                row.results.metrics.isSettledWithinWindow &&
+                row.results.metrics.settlingTime_2pct_s !== null
+                  ? row.results.metrics.settlingTime_2pct_s.toFixed(2)
+                  : 'Unsettled',
+                row.results.metrics.steadyStateError_ess.toFixed(4),
+                row.results.metrics.iae.toFixed(2),
+                row.results.metrics.saturationDuration_s.toFixed(2),
+                row.evaluation.statusLabel,
+                row.isComparableToReference
+                  ? 'Yes'
+                  : `No (${row.conditionDifferences.join('; ')})`,
+              ]),
+            },
+          ]
+        : []),
       {
         title: 'Simulated Time-Series Trajectory Data',
         headers: [
@@ -233,7 +395,7 @@ export function ProcessControlLab() {
         <LabWorkspaceHeader
           kickerItems={['Lab 06', 'Process Control', 'FOPDT & PID']}
           title="Process Dynamics & Control Virtual Laboratory"
-          description="Simulate first-order-plus-dead-time dynamics under Open-Loop, P, PI, and PID feedback control with disturbances and anti-windup."
+          description="Simulate first-order-plus-dead-time dynamics under Open-Loop, P, PI, and PID feedback control with performance specifications, disturbances, and anti-windup."
           presets={PROCESS_CONTROL_PRESETS.map((p) => ({
             id: p.id,
             name: p.name,
@@ -242,7 +404,7 @@ export function ProcessControlLab() {
           }))}
           selectedPresetId={activePresetId}
           onSelectPreset={handleApplyPreset}
-          onSaveScenario={handleSaveScenario}
+          onSaveScenario={() => handleSaveScenario()}
           savedCount={savedScenarios.length}
           canSave={results.isValid}
           onDownloadCsv={handleExportCsv}
@@ -250,6 +412,7 @@ export function ProcessControlLab() {
           onReset={() => {
             setInputs(DEFAULT_CONTROL_INPUTS);
             setActivePresetId('pi-integral-action');
+            setPerformanceSpec(DEFAULT_CONTROLLER_PERFORMANCE_SPEC);
           }}
           learningObjectives={[
             {
@@ -958,9 +1121,24 @@ export function ProcessControlLab() {
             </div>
           </div>
 
-          {/* RIGHT COLUMN: Simulation-First Hierarchy (Charts -> 4 Primary KPIs -> Block Schematic -> Additional Metrics -> Saved Scenarios) */}
+          {/* RIGHT COLUMN: Simulation-First Hierarchy (Objective Scorecard -> 5-Tab Dynamic Charts -> 4 Primary KPIs -> Block Schematic -> Kc Gain Sensitivity -> Additional Metrics -> Target-Aware Fair Scenario Comparison) */}
           <div className="space-y-5 lg:col-span-8" data-testid="process-control-right-col">
-            {/* 1. Primary 5-Tab Dynamic Charts First */}
+            {/* 0. Compact Controller Performance Objective & Specification Scorecard */}
+            <ProcessControlExperimentPanel
+              inputs={inputs}
+              results={results}
+              spec={performanceSpec}
+              evaluation={experimentEvaluation}
+              antiWindupComparison={antiWindupComparison}
+              onUpdateSpec={handleUpdateSpec}
+              onToggleAntiWindup={(enabled) =>
+                updateInput('antiWindupEnabled', enabled)
+              }
+              onLoadSaturationPreset={(presetId) => handleApplyPreset(presetId)}
+              onFocusActuatorTab={() => setActiveChartTab('actuator')}
+            />
+
+            {/* 1. Primary 5-Tab Dynamic Charts */}
             <ProcessControlCharts
               results={results}
               modeComparison={modeComparison}
@@ -978,6 +1156,8 @@ export function ProcessControlLab() {
                 setSavedScenarios((prev) => prev.filter((s) => s.id !== id))
               }
               onClearScenarios={() => setSavedScenarios([])}
+              activeTab={activeChartTab}
+              onSelectTab={setActiveChartTab}
               renderSection="charts"
             />
 
@@ -1023,12 +1203,12 @@ export function ProcessControlLab() {
               />
 
               <LabMetricCard
-                label="Steady-State Error ($e_{\mathrm{ss}}$)"
+                label="Final Tracking Error ($e_{\mathrm{final}}$)"
                 value={`${formatSignedZero(results.metrics.steadyStateError_ess, 2, { positivePrefix: true })}%`}
                 subtext={
                   results.metrics.theoreticalProportionalOffset_ess !== null
                     ? `Theoretical P offset: ${formatSignedZero(results.metrics.theoreticalProportionalOffset_ess, 2)}%`
-                    : `Final Y = ${results.metrics.finalOutput_Y.toFixed(2)}% (Target ${results.metrics.finalTarget_Y.toFixed(1)}%)`
+                    : `Final Y = ${results.metrics.finalOutput_Y.toFixed(2)}% @ t = ${inputs.simulationDuration_s.toFixed(0)} s`
                 }
                 testId="kpi-pc-ess"
               />
@@ -1037,7 +1217,30 @@ export function ProcessControlLab() {
             {/* 3. Interactive Feedback Block Diagram Schematic */}
             <ProcessControlSchematic results={results} />
 
-            {/* 4. Additional Metrics Disclosure (4 secondary KPIs) */}
+            {/* 4. Interactive Controller Gain (Kc) Tuning Sensitivity Chart */}
+            <ProcessControlCharts
+              results={results}
+              modeComparison={modeComparison}
+              sensitivityParameter={sensitivityParameter}
+              onSelectSensitivityParameter={setSensitivityParameter}
+              sensitivitySweep={sensitivitySweep}
+              showAnalyticalReference={showAnalyticalReference}
+              onToggleAnalyticalReference={setShowAnalyticalReference}
+              savedScenarios={savedScenarios}
+              onLoadScenario={(sc) => {
+                setInputs({ ...sc.inputs });
+                setActivePresetId('custom');
+              }}
+              onRemoveScenario={(id) =>
+                setSavedScenarios((prev) => prev.filter((s) => s.id !== id))
+              }
+              onClearScenarios={() => setSavedScenarios([])}
+              performanceSpec={performanceSpec}
+              gainSensitivity={gainSensitivity}
+              renderSection="gain-sensitivity"
+            />
+
+            {/* 5. Additional Metrics Disclosure (4 secondary KPIs) */}
             <LabAdditionalMetricsDisclosure
               count={4}
               summary="Rise time ($t_r$), integral error ($\mathrm{IAE}/\mathrm{ITAE}$), actuator saturation, & $\theta/\tau$ loop gain"
@@ -1078,7 +1281,7 @@ export function ProcessControlLab() {
               </div>
             </LabAdditionalMetricsDisclosure>
 
-            {/* 5. Saved Scenarios Comparison Table (shown when scenarios > 0) */}
+            {/* 6. Target-Aware & Fair Scenario Comparison Table */}
             <ProcessControlCharts
               results={results}
               modeComparison={modeComparison}
@@ -1096,6 +1299,9 @@ export function ProcessControlLab() {
                 setSavedScenarios((prev) => prev.filter((s) => s.id !== id))
               }
               onClearScenarios={() => setSavedScenarios([])}
+              onSaveScenario={handleSaveScenario}
+              performanceSpec={performanceSpec}
+              scenarioComparison={scenarioComparison}
               renderSection="saved"
             />
           </div>

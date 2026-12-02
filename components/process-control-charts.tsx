@@ -11,6 +11,7 @@ import {
   Tooltip,
   Legend,
   ReferenceLine,
+  ReferenceDot,
 } from 'recharts';
 import {
   ProcessControlInputs,
@@ -19,10 +20,25 @@ import {
   SensitivityParameterKey,
   SensitivitySweepResult,
 } from '@/lib/process-control';
+import {
+  ControlScenarioComparisonSummary,
+  ControllerEvaluationStatus,
+  ControllerPerformanceSpec,
+  GainSensitivityResult,
+} from '@/lib/process-control-experiment';
 import { MathInline } from '@/components/lab-shared/math';
 import { formatSignedZero } from '@/lib/navigation';
 import { getNextTabIndex } from '@/lib/numeric-input';
-import { RotateCcw, Trash2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  BookmarkPlus,
+  CheckCircle2,
+  Info,
+  RotateCcw,
+  SlidersHorizontal,
+  Trash2,
+  XCircle,
+} from 'lucide-react';
 
 export interface SavedControlScenario {
   id: string;
@@ -30,6 +46,13 @@ export interface SavedControlScenario {
   inputs: ProcessControlInputs;
   results: ProcessControlResults;
 }
+
+export type ControlChartTab =
+  | 'response'
+  | 'actuator'
+  | 'error'
+  | 'comparison'
+  | 'sensitivity';
 
 interface ProcessControlChartsProps {
   results: ProcessControlResults;
@@ -43,15 +66,77 @@ interface ProcessControlChartsProps {
   onLoadScenario: (scenario: SavedControlScenario) => void;
   onRemoveScenario: (id: string) => void;
   onClearScenarios: () => void;
-  renderSection?: 'all' | 'charts' | 'saved';
+  onSaveScenario?: (customLabel?: string) => void;
+  activeTab?: ControlChartTab;
+  onSelectTab?: (tab: ControlChartTab) => void;
+  performanceSpec?: ControllerPerformanceSpec;
+  gainSensitivity?: GainSensitivityResult;
+  scenarioComparison?: ControlScenarioComparisonSummary;
+  renderSection?: 'all' | 'charts' | 'gain-sensitivity' | 'saved';
 }
 
-type ControlChartTab =
-  | 'response'
-  | 'actuator'
-  | 'error'
-  | 'comparison'
-  | 'sensitivity';
+function getCompactStatusBadge(status: ControllerEvaluationStatus): {
+  label: string;
+  classes: string;
+  icon: React.ReactNode;
+} {
+  switch (status) {
+    case 'meets_all':
+      return {
+        label: 'Meets Specs',
+        classes: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        icon: <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />,
+      };
+    case 'excessive_overshoot':
+      return {
+        label: 'High Overshoot',
+        classes: 'bg-amber-50 text-amber-900 border-amber-200',
+        icon: <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />,
+      };
+    case 'settling_exceeded':
+      return {
+        label: 'Slow Settling',
+        classes: 'bg-amber-50 text-amber-900 border-amber-200',
+        icon: <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />,
+      };
+    case 'tracking_error_exceeded':
+      return {
+        label: 'Error Exceeded',
+        classes: 'bg-amber-50 text-amber-900 border-amber-200',
+        icon: <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />,
+      };
+    case 'saturation_exceeded':
+      return {
+        label: 'Sat. Exceeded',
+        classes: 'bg-amber-50 text-amber-900 border-amber-200',
+        icon: <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />,
+      };
+    case 'insufficient_horizon':
+      return {
+        label: 'Short Horizon',
+        classes: 'bg-amber-50 text-amber-900 border-amber-200',
+        icon: <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />,
+      };
+    case 'multiple_violated':
+      return {
+        label: 'Multiple Fail',
+        classes: 'bg-rose-50 text-rose-800 border-rose-200',
+        icon: <XCircle className="h-3 w-3 shrink-0" aria-hidden="true" />,
+      };
+    case 'invalid_operating_conditions':
+      return {
+        label: 'Invalid',
+        classes: 'bg-rose-50 text-rose-800 border-rose-200',
+        icon: <XCircle className="h-3 w-3 shrink-0" aria-hidden="true" />,
+      };
+    default:
+      return {
+        label: 'Not Evaluated',
+        classes: 'bg-slate-100 text-slate-700 border-slate-200',
+        icon: <Info className="h-3 w-3 shrink-0" aria-hidden="true" />,
+      };
+  }
+}
 
 export function ProcessControlCharts({
   results,
@@ -65,9 +150,25 @@ export function ProcessControlCharts({
   onLoadScenario,
   onRemoveScenario,
   onClearScenarios,
+  onSaveScenario,
+  activeTab: controlledTab,
+  onSelectTab,
+  performanceSpec,
+  gainSensitivity,
+  scenarioComparison,
   renderSection = 'all',
 }: ProcessControlChartsProps) {
-  const [activeTab, setActiveTab] = useState<ControlChartTab>('response');
+  const [internalTab, setInternalTab] = useState<ControlChartTab>('response');
+  const [gainChartMode, setGainChartMode] = useState<'overshoot' | 'settling'>('overshoot');
+  const [scenarioDraftLabel, setScenarioDraftLabel] = useState('');
+  const activeTab = controlledTab ?? internalTab;
+  const setActiveTab = (tab: ControlChartTab) => {
+    if (onSelectTab) {
+      onSelectTab(tab);
+    } else {
+      setInternalTab(tab);
+    }
+  };
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const { inputs, timeSeries, metrics } = results;
 
@@ -112,11 +213,10 @@ export function ProcessControlCharts({
   ];
 
   const showCharts = renderSection === 'all' || renderSection === 'charts';
+  const showGainSensitivity = renderSection === 'all' || renderSection === 'gain-sensitivity';
   const showSaved = renderSection === 'all' || renderSection === 'saved';
 
-  if (renderSection === 'saved' && savedScenarios.length === 0) {
-    return null;
-  }
+  const activeGainPoint = gainSensitivity?.points.find((p) => p.isActive) ?? null;
 
   return (
     <div className="space-y-5">
@@ -754,121 +854,501 @@ export function ProcessControlCharts({
         </div>
       )}
 
-      {/* Saved Scenarios Comparison Table */}
-      {showSaved && savedScenarios.length > 0 && (
+      {/* Controller Gain (Kc) Tuning Sensitivity Chart (Mode A: Overshoot vs Kc, Mode B: Settling Time vs Kc) */}
+      {showGainSensitivity && gainSensitivity && performanceSpec && (
         <div
-          className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs"
-          data-testid="process-control-saved-table"
+          className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs space-y-3"
+          data-testid="pc-gain-sensitivity-card"
         >
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 border-b border-slate-100 pb-3">
             <div>
-              <span className="text-[11px] font-bold tracking-wider text-teal-700 uppercase">
-                Saved Tuning &amp; Process Comparison Table
-              </span>
+              <div className="flex items-center gap-1.5">
+                <SlidersHorizontal className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+                <span className="text-[11px] font-bold tracking-wider text-teal-700 uppercase">
+                  Controller Tuning Sensitivity Sweep
+                </span>
+              </div>
               <h3 className="text-base font-bold text-slate-900">
-                Compare Saved Controller Scenarios ({savedScenarios.length})
+                Performance Trade-Off vs. Proportional Gain (<MathInline latex="K_c" />)
               </h3>
+              <p className="text-xs text-slate-600">
+                Direct FOPDT–PID sweep holding plant, step, actuator bounds,{' '}
+                <MathInline latex="\tau_I" />, and <MathInline latex="\tau_D" /> fixed (
+                {gainSensitivity.points.length} samples). Unsettled points are shown as gaps, never zero.
+              </p>
             </div>
-            <button
-              type="button"
-              onClick={onClearScenarios}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+
+            <div
+              className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 self-start sm:self-auto"
+              role="group"
+              aria-label="Gain sensitivity metric mode"
             >
-              <Trash2 className="h-3.5 w-3.5" />
-              Clear Saved Runs
-            </button>
+              <button
+                type="button"
+                onClick={() => setGainChartMode('overshoot')}
+                data-testid="pc-gain-mode-overshoot"
+                className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer ${
+                  gainChartMode === 'overshoot'
+                    ? 'bg-teal-700 text-white shadow-2xs'
+                    : 'text-slate-700 hover:bg-white'
+                }`}
+              >
+                Overshoot vs. K<sub>c</sub>
+              </button>
+              <button
+                type="button"
+                onClick={() => setGainChartMode('settling')}
+                data-testid="pc-gain-mode-settling"
+                className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer ${
+                  gainChartMode === 'settling'
+                    ? 'bg-teal-700 text-white shadow-2xs'
+                    : 'text-slate-700 hover:bg-white'
+                }`}
+              >
+                Settling Time vs. K<sub>c</sub>
+              </button>
+            </div>
           </div>
 
+          {!gainSensitivity.applicable ? (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-4 text-xs text-slate-600">
+              {gainSensitivity.inapplicableMessage}
+            </div>
+          ) : (
+            <>
+              <div className="h-[270px] w-full" data-testid="pc-gain-sensitivity-chart">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart
+                    data={gainSensitivity.points}
+                    margin={{ top: 12, right: 20, bottom: 20, left: 10 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                    <XAxis
+                      dataKey="kc"
+                      type="number"
+                      domain={[gainSensitivity.minKc, gainSensitivity.maxKc]}
+                      tick={{ fontSize: 11, fill: '#475569' }}
+                      tickFormatter={(v) => Number(v).toFixed(1)}
+                      label={{
+                        value: 'Controller Gain Kc (% MV / % PV)',
+                        position: 'insideBottom',
+                        offset: -12,
+                        fontSize: 11,
+                        fill: '#334155',
+                      }}
+                    />
+                    <YAxis
+                      width={66}
+                      tick={{ fontSize: 11, fill: '#475569' }}
+                      tickFormatter={(v) => Number(v).toFixed(0)}
+                      label={{
+                        value:
+                          gainChartMode === 'overshoot'
+                            ? 'Overshoot (% Δr)'
+                            : '±2% Settling Time (s)',
+                        angle: -90,
+                        position: 'insideLeft',
+                        offset: 6,
+                        style: { textAnchor: 'middle', fontSize: 11, fill: '#334155' },
+                      }}
+                    />
+                    <Tooltip
+                      content={({ active, payload }) => {
+                        if (!active || !payload || payload.length === 0) return null;
+                        const pt = payload[0].payload as GainSensitivityResult['points'][number];
+                        const badge = getCompactStatusBadge(pt.status);
+                        return (
+                          <div className="rounded-lg border border-slate-200 bg-white/95 p-2.5 shadow-md text-xs space-y-1">
+                            <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-1">
+                              <span className="font-mono font-bold text-slate-900">
+                                Kc = {pt.kc.toFixed(2)} {pt.isActive ? '(Active)' : ''}
+                              </span>
+                              <span
+                                className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold rounded border ${badge.classes}`}
+                              >
+                                {badge.label}
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 font-mono text-[11px] text-slate-700 tabular-nums">
+                              <span>Overshoot:</span>
+                              <span className="text-right font-semibold">
+                                {pt.overshootPercent !== null
+                                  ? `${pt.overshootPercent.toFixed(2)}%`
+                                  : 'N/A'}
+                              </span>
+                              <span>±2% Settling:</span>
+                              <span className="text-right font-semibold">
+                                {pt.settlingTime_2pct_s !== null
+                                  ? `${pt.settlingTime_2pct_s.toFixed(1)} s`
+                                  : 'Unsettled'}
+                              </span>
+                              <span>|e_final|:</span>
+                              <span className="text-right">{pt.finalAbsError_pct.toFixed(3)}%</span>
+                              <span>IAE:</span>
+                              <span className="text-right">{pt.iae.toFixed(1)} %·s</span>
+                              <span>Sat. Dur.:</span>
+                              <span className="text-right">{pt.saturationDuration_s.toFixed(1)} s</span>
+                            </div>
+                          </div>
+                        );
+                      }}
+                    />
+                    <Legend
+                      verticalAlign="top"
+                      height={26}
+                      wrapperStyle={{ fontSize: '11px' }}
+                    />
+
+                    {/* Allowable performance limit dashed line */}
+                    {gainChartMode === 'overshoot' ? (
+                      <ReferenceLine
+                        y={performanceSpec.maxOvershootPercent}
+                        stroke="#dc2626"
+                        strokeDasharray="6 4"
+                        strokeWidth={1.5}
+                        label={{
+                          value: `Max OS (${performanceSpec.maxOvershootPercent.toFixed(1)}%)`,
+                          position: 'insideTopRight',
+                          fontSize: 10,
+                          fill: '#b91c1c',
+                        }}
+                      />
+                    ) : (
+                      <ReferenceLine
+                        y={performanceSpec.maxSettlingTime_s}
+                        stroke="#dc2626"
+                        strokeDasharray="6 4"
+                        strokeWidth={1.5}
+                        label={{
+                          value: `Max ts (${performanceSpec.maxSettlingTime_s.toFixed(0)} s)`,
+                          position: 'insideTopLeft',
+                          fontSize: 10,
+                          fill: '#b91c1c',
+                        }}
+                      />
+                    )}
+
+                    {/* Current operating Kc vertical reference */}
+                    <ReferenceLine
+                      x={gainSensitivity.activeKc}
+                      stroke="#64748b"
+                      strokeDasharray="3 3"
+                      strokeWidth={1.2}
+                    />
+
+                    {gainChartMode === 'overshoot' ? (
+                      <Line
+                        type="monotone"
+                        dataKey="overshootPercent"
+                        name="Percent Overshoot (%)"
+                        stroke="#0d9488"
+                        strokeWidth={2.4}
+                        dot={{ r: 2.5, fill: '#0d9488', strokeWidth: 0 }}
+                        activeDot={{ r: 5 }}
+                        connectNulls={false}
+                        isAnimationActive={false}
+                      />
+                    ) : (
+                      <Line
+                        type="monotone"
+                        dataKey="settlingTime_2pct_s"
+                        name="±2% Settling Time (s)"
+                        stroke="#2563eb"
+                        strokeWidth={2.4}
+                        dot={{ r: 2.5, fill: '#2563eb', strokeWidth: 0 }}
+                        activeDot={{ r: 5 }}
+                        connectNulls={false}
+                        isAnimationActive={false}
+                      />
+                    )}
+
+                    {/* Active Kc operating point marker */}
+                    {activeGainPoint &&
+                      gainChartMode === 'overshoot' &&
+                      activeGainPoint.overshootPercent !== null && (
+                        <ReferenceDot
+                          x={activeGainPoint.kc}
+                          y={activeGainPoint.overshootPercent}
+                          r={6}
+                          fill="#dc2626"
+                          stroke="#ffffff"
+                          strokeWidth={2}
+                        />
+                      )}
+                    {activeGainPoint &&
+                      gainChartMode === 'settling' &&
+                      activeGainPoint.settlingTime_2pct_s !== null && (
+                        <ReferenceDot
+                          x={activeGainPoint.kc}
+                          y={activeGainPoint.settlingTime_2pct_s}
+                          r={6}
+                          fill="#dc2626"
+                          stroke="#ffffff"
+                          strokeWidth={2}
+                        />
+                      )}
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+                <p className="leading-snug flex-1 min-w-[220px]">{gainSensitivity.summaryNote}</p>
+                {gainChartMode === 'settling' &&
+                  activeGainPoint &&
+                  activeGainPoint.settlingTime_2pct_s === null && (
+                    <span className="inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
+                      <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                      Active Kc = {activeGainPoint.kc.toFixed(2)} is unsettled within t_sim
+                    </span>
+                  )}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Target-Aware & Fair Scenario Comparison Table */}
+      {showSaved && (
+        <div
+          className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-xs space-y-3"
+          data-testid="process-control-saved-table"
+        >
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-100 pb-3">
+            <div>
+              <span className="text-[11px] font-bold tracking-wider text-teal-700 uppercase">
+                Target-Aware &amp; Fair Controller Comparison
+              </span>
+              <h3 className="text-base font-bold text-slate-900">
+                Compare Saved Controller Scenarios ({savedScenarios.length} saved + Live)
+              </h3>
+              <p className="text-xs text-slate-600">
+                All rows are evaluated against the currently active performance specifications;
+                changing limits re-evaluates pass/fail badges without altering historical trajectories.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {onSaveScenario && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    onSaveScenario(scenarioDraftLabel.trim() || undefined);
+                    setScenarioDraftLabel('');
+                  }}
+                  className="flex items-center gap-1.5"
+                >
+                  <input
+                    type="text"
+                    value={scenarioDraftLabel}
+                    onChange={(e) => setScenarioDraftLabel(e.target.value)}
+                    placeholder="Scenario label (optional)"
+                    aria-label="Custom scenario label"
+                    data-testid="pc-scenario-label-input"
+                    className="w-40 sm:w-44 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  />
+                  <button
+                    type="submit"
+                    data-testid="pc-save-scenario-inline"
+                    className="inline-flex items-center gap-1 rounded-lg border border-teal-600 bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700 transition cursor-pointer whitespace-nowrap"
+                  >
+                    <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                    Save Current
+                  </button>
+                </form>
+              )}
+              {savedScenarios.length > 0 && (
+                <button
+                  type="button"
+                  onClick={onClearScenarios}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Fair Comparison Banner or Comparable Trade-Off Summary */}
+          {scenarioComparison && !scenarioComparison.allComparable ? (
+            <div
+              className="flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs text-amber-950"
+              role="alert"
+              data-testid="pc-comparison-warning"
+            >
+              <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-0.5">
+                <div className="font-bold text-amber-900">
+                  {scenarioComparison.comparisonWarning}
+                </div>
+                <p className="text-amber-900/90 leading-snug">
+                  {scenarioComparison.tradeoffNote}
+                </p>
+              </div>
+            </div>
+          ) : scenarioComparison ? (
+            <div
+              className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 leading-snug"
+              data-testid="pc-comparison-summary"
+            >
+              {scenarioComparison.tradeoffNote}
+            </div>
+          ) : null}
+
           <div
-            className="overflow-x-auto rounded-lg focus-visible:outline-2 focus-visible:outline-teal-700"
+            className="overflow-x-auto rounded-lg border border-slate-200/80 focus-visible:outline-2 focus-visible:outline-teal-700"
             role="region"
             aria-label="Process Control Scenario Comparison Table"
             tabIndex={0}
           >
-            <table className="w-full min-w-[780px] border-collapse text-left text-xs">
+            <table className="w-full min-w-[780px] border-collapse text-left text-[11px]">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-slate-700">
-                  <th className="px-3 py-2.5 font-semibold whitespace-nowrap">Scenario</th>
-                  <th className="px-3 py-2.5 font-semibold whitespace-nowrap">Mode</th>
-                  <th className="px-3 py-2.5 font-semibold whitespace-nowrap">
-                    Plant (<MathInline latex="K_p, \tau, \theta" />)
+                  <th className="px-2 py-2 font-semibold whitespace-nowrap">Scenario</th>
+                  <th className="px-2 py-2 font-semibold whitespace-nowrap">Mode</th>
+                  <th className="px-2 py-2 font-semibold whitespace-nowrap">
+                    Plant (<MathInline latex="K_p,\tau,\theta" />)
                   </th>
-                  <th className="px-3 py-2.5 font-semibold whitespace-nowrap">
-                    Tuning (<MathInline latex="K_c, \tau_I, \tau_D" />)
+                  <th className="px-2 py-2 font-semibold whitespace-nowrap">
+                    Tuning (<MathInline latex="K_c,\tau_I,\tau_D" />)
                   </th>
-                  <th className="px-3 py-2.5 font-semibold whitespace-nowrap">Overshoot</th>
-                  <th className="px-3 py-2.5 font-semibold whitespace-nowrap">Settling (2%)</th>
-                  <th className="px-3 py-2.5 font-semibold whitespace-nowrap">
-                    Offset <MathInline latex="e_{\mathrm{ss}}" />
+                  <th className="px-2 py-2 font-semibold whitespace-nowrap">OS</th>
+                  <th className="px-2 py-2 font-semibold whitespace-nowrap">t<sub>s</sub> (2%)</th>
+                  <th className="px-2 py-2 font-semibold whitespace-nowrap">
+                    <MathInline latex="e_{\mathrm{final}}" />
                   </th>
-                  <th className="px-3 py-2.5 font-semibold whitespace-nowrap">IAE</th>
-                  <th className="px-3 py-2.5 font-semibold whitespace-nowrap">Actions</th>
+                  <th className="px-2 py-2 font-semibold whitespace-nowrap">IAE</th>
+                  <th className="px-2 py-2 font-semibold whitespace-nowrap">Sat.</th>
+                  <th className="px-2 py-2 font-semibold whitespace-nowrap">Status</th>
+                  <th className="px-2 py-2 font-semibold whitespace-nowrap">Act.</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
-                {savedScenarios.map((sc) => {
-                  const m = sc.results.metrics;
-                  const inp = sc.inputs;
+                {(scenarioComparison?.rows ?? []).map((row) => {
+                  const m = row.results.metrics;
+                  const inp = row.inputs;
+                  const badge = getCompactStatusBadge(row.evaluation.status);
+                  const isLowestIae =
+                    scenarioComparison?.allComparable &&
+                    scenarioComparison.lowestIaeRowId === row.id &&
+                    savedScenarios.length > 0;
+                  const matchingSaved = !row.isLive
+                    ? savedScenarios.find((s) => s.id === row.id)
+                    : undefined;
+
                   return (
-                    <tr key={sc.id} className="hover:bg-slate-50/80">
-                      <td className="px-3 py-2.5 font-semibold text-slate-900 whitespace-nowrap">
-                        {sc.label}
+                    <tr
+                      key={row.id}
+                      className={
+                        row.isLive
+                          ? 'bg-teal-50/40 hover:bg-teal-50/60'
+                          : 'hover:bg-slate-50/80'
+                      }
+                    >
+                      <td className="px-2 py-2 font-semibold text-slate-900 whitespace-nowrap">
+                        <div className="flex items-center gap-1">
+                          <span className="max-w-[140px] truncate" title={row.label}>
+                            {row.label}
+                          </span>
+                          {row.isLive && (
+                            <span className="rounded bg-teal-100 px-1 py-0.5 text-[9px] font-semibold text-teal-900">
+                              Live
+                            </span>
+                          )}
+                          {!row.isComparableToReference && (
+                            <span
+                              title={`Differs from active test in: ${row.conditionDifferences.join(', ')}`}
+                              className="rounded border border-amber-300 bg-amber-50 px-1 py-0.5 text-[9px] font-semibold text-amber-900"
+                            >
+                              Diff.
+                            </span>
+                          )}
+                        </div>
                       </td>
-                      <td className="px-3 py-2.5 font-mono font-semibold text-teal-800 whitespace-nowrap">
+                      <td className="px-2 py-2 font-mono font-semibold text-teal-800 whitespace-nowrap">
                         {inp.controllerMode}
+                        {inp.controllerMode === 'PI' || inp.controllerMode === 'PID'
+                          ? inp.antiWindupEnabled
+                            ? '·AW'
+                            : '·NoAW'
+                          : ''}
                       </td>
-                      <td className="px-3 py-2.5 font-mono text-slate-700 whitespace-nowrap">
-                        {inp.processGain_Kp.toFixed(2)} / {inp.timeConstant_tau_s.toFixed(0)}s /{' '}
-                        {inp.deadTime_theta_s.toFixed(1)}s
+                      <td className="px-2 py-2 font-mono text-slate-700 whitespace-nowrap tabular-nums">
+                        {inp.processGain_Kp.toFixed(1)}/{inp.timeConstant_tau_s.toFixed(0)}/
+                        {inp.deadTime_theta_s.toFixed(0)}
                       </td>
-                      <td className="px-3 py-2.5 font-mono text-slate-700 whitespace-nowrap">
+                      <td className="px-2 py-2 font-mono text-slate-700 whitespace-nowrap tabular-nums">
                         {inp.controllerMode === 'open-loop'
-                          ? `Δu = ${inp.openLoopStep_du.toFixed(1)}%`
-                          : `${inp.controllerGain_Kc.toFixed(2)} / ${
+                          ? `Δu=${inp.openLoopStep_du.toFixed(0)}%`
+                          : `${inp.controllerGain_Kc.toFixed(1)}/${
                               inp.controllerMode === 'P'
                                 ? '—'
-                                : `${inp.integralTime_Ti_s.toFixed(1)}s`
-                            } / ${
+                                : `${inp.integralTime_Ti_s.toFixed(0)}`
+                            }/${
                               inp.controllerMode === 'PID'
-                                ? `${inp.derivativeTime_Td_s.toFixed(1)}s`
+                                ? `${inp.derivativeTime_Td_s.toFixed(1)}`
                                 : '—'
                             }`}
                       </td>
-                      <td className="px-3 py-2.5 font-mono text-slate-700 whitespace-nowrap">
+                      <td className="px-2 py-2 font-mono text-slate-700 whitespace-nowrap tabular-nums">
                         {m.overshootPercent !== null
                           ? `${m.overshootPercent.toFixed(1)}%`
-                          : '—'}
+                          : 'N/A'}
                       </td>
-                      <td className="px-3 py-2.5 font-mono text-slate-700 whitespace-nowrap">
-                        {m.settlingTime_2pct_s !== null
-                          ? `${m.settlingTime_2pct_s.toFixed(1)} s`
-                          : 'Unsettled'}
+                      <td className="px-2 py-2 font-mono text-slate-700 whitespace-nowrap tabular-nums">
+                        {m.isSettledWithinWindow && m.settlingTime_2pct_s !== null
+                          ? `${m.settlingTime_2pct_s.toFixed(1)}s`
+                          : 'Unset.'}
                       </td>
-                      <td className="px-3 py-2.5 font-mono text-slate-700 whitespace-nowrap">
+                      <td className="px-2 py-2 font-mono text-slate-700 whitespace-nowrap tabular-nums">
                         {formatSignedZero(m.steadyStateError_ess, 2)}%
                       </td>
-                      <td className="px-3 py-2.5 font-mono text-slate-700 whitespace-nowrap">
-                        {m.iae.toFixed(1)}
+                      <td className="px-2 py-2 font-mono text-slate-700 whitespace-nowrap tabular-nums">
+                        <span>{m.iae.toFixed(0)}</span>
+                        {isLowestIae && (
+                          <span className="ml-1 rounded bg-slate-100 border border-slate-300 px-1 py-0.5 text-[9px] font-sans font-semibold text-slate-700">
+                            Min
+                          </span>
+                        )}
                       </td>
-                      <td className="px-3 py-2.5 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => onLoadScenario(sc)}
-                            className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
-                          >
-                            <RotateCcw className="h-3 w-3" />
-                            Restore
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onRemoveScenario(sc.id)}
-                            aria-label={`Remove ${sc.label}`}
-                            className="rounded border border-slate-200 bg-white p-1 text-slate-500 hover:bg-rose-50 hover:text-rose-700"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </button>
-                        </div>
+                      <td className="px-2 py-2 font-mono text-slate-700 whitespace-nowrap tabular-nums">
+                        {m.saturationDuration_s > 1e-6
+                          ? `${m.saturationDuration_s.toFixed(1)}s`
+                          : '0s'}
+                      </td>
+                      <td className="px-2 py-2 whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${badge.classes}`}
+                        >
+                          {badge.icon}
+                          {badge.label}
+                        </span>
+                      </td>
+                      <td className="px-2 py-2 whitespace-nowrap">
+                        {row.isLive ? (
+                          <span className="text-[10px] text-slate-500">Live</span>
+                        ) : matchingSaved ? (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => onLoadScenario(matchingSaved)}
+                              title={`Restore ${matchingSaved.label}`}
+                              aria-label={`Restore ${matchingSaved.label}`}
+                              className="inline-flex items-center rounded border border-slate-200 bg-white p-1 text-slate-700 hover:bg-slate-100 cursor-pointer"
+                            >
+                              <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onRemoveScenario(matchingSaved.id)}
+                              title={`Remove ${matchingSaved.label}`}
+                              aria-label={`Remove ${matchingSaved.label}`}
+                              className="rounded border border-slate-200 bg-white p-1 text-slate-500 hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
+                            >
+                              <Trash2 className="h-3 w-3" aria-hidden="true" />
+                            </button>
+                          </div>
+                        ) : null}
                       </td>
                     </tr>
                   );
