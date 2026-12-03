@@ -13,6 +13,8 @@ import {
   Tooltip,
   Legend,
   ReferenceDot,
+  ReferenceLine,
+  ReferenceArea,
   Cell,
 } from 'recharts';
 import {
@@ -20,9 +22,20 @@ import {
   DistillationResults,
   equilibriumVaporY,
   generateProductFlowsVsFeedSeries,
-  generateRefluxVsStagesSeries,
   generateRelativeVolatilityComparisonSeries,
 } from '@/lib/distillation';
+import {
+  DEFAULT_DISTILLATION_CONSTRAINTS,
+  DistillationDesignConstraints,
+  DistillationDesignEvaluation,
+  DistillationScenarioComparisonSummary,
+  EvaluatedDistillationScenario,
+  INTERNAL_FLOW_DISCLAIMER,
+  TargetAwareRefluxSensitivityResult,
+  evaluateDistillationDesign,
+  evaluateDistillationScenarioComparisons,
+  generateTargetAwareRefluxSensitivity,
+} from '@/lib/distillation-experiment';
 import { LabChartCard, MathInline } from '@/components/lab-shared';
 import { truncateScenarioTickLabel } from '@/lib/navigation';
 import {
@@ -57,6 +70,10 @@ interface DistillationChartsProps {
   onLoadScenario: (inputs: DistillationInputs) => void;
   onClearScenarios: () => void;
   renderSection?: 'all' | 'diagram' | 'secondary';
+  designConstraints?: DistillationDesignConstraints;
+  designEvaluation?: DistillationDesignEvaluation;
+  refluxSensitivity?: TargetAwareRefluxSensitivityResult;
+  scenarioComparison?: DistillationScenarioComparisonSummary;
 }
 
 export function DistillationCharts({
@@ -68,8 +85,13 @@ export function DistillationCharts({
   onLoadScenario,
   onClearScenarios,
   renderSection = 'all',
+  designConstraints,
+  designEvaluation,
+  refluxSensitivity,
+  scenarioComparison,
 }: DistillationChartsProps) {
   const [customScenarioLabel, setCustomScenarioLabel] = useState('');
+  const [sensitivityMode, setSensitivityMode] = useState<'stages' | 'vapor'>('stages');
   // null means "Show All Stages"; a positive number (1..N) steps up to that stage
   const [visibleStageLimit, setVisibleStageLimit] = useState<number | null>(null);
   const [inspectedStageNumber, setInspectedStageNumber] = useState<number | null>(null);
@@ -100,9 +122,36 @@ export function DistillationCharts({
     [inputs.relativeVolatility_alpha]
   );
 
-  const refluxVsStagesSeries = useMemo(
-    () => generateRefluxVsStagesSeries(inputs, 26),
-    [inputs]
+  const effectiveConstraints = designConstraints ?? DEFAULT_DISTILLATION_CONSTRAINTS;
+
+  const effectiveEvaluation = useMemo(
+    () =>
+      designEvaluation ??
+      evaluateDistillationDesign(inputs, results, effectiveConstraints),
+    [designEvaluation, inputs, results, effectiveConstraints]
+  );
+
+  const effectiveSensitivity = useMemo(
+    () =>
+      refluxSensitivity ??
+      generateTargetAwareRefluxSensitivity(
+        inputs,
+        effectiveConstraints,
+        effectiveEvaluation
+      ),
+    [refluxSensitivity, inputs, effectiveConstraints, effectiveEvaluation]
+  );
+
+  const effectiveComparison = useMemo(
+    () =>
+      scenarioComparison ??
+      evaluateDistillationScenarioComparisons(
+        savedScenarios,
+        inputs,
+        results,
+        effectiveConstraints
+      ),
+    [scenarioComparison, savedScenarios, inputs, results, effectiveConstraints]
   );
 
   const productFlowSeries = useMemo(
@@ -111,34 +160,82 @@ export function DistillationCharts({
   );
 
   const scenarioComparisonBars = useMemo(() => {
-    const rows = savedScenarios
-      .filter((s) => s.fractionalTheoreticalStages !== null)
-      .map((s) => ({
-        name: s.label,
-        shortName: truncateScenarioTickLabel(s.label, 16),
-        fullName: s.label,
-        fractionalStages: Number((s.fractionalTheoreticalStages ?? 0).toFixed(2)),
-        refluxRatio: Number(s.inputs.refluxRatio_R.toFixed(2)),
-        isLive: false,
+    return effectiveComparison.rows
+      .filter((row) => row.totalTheoreticalStages !== null && row.fractionalTheoreticalStages !== null)
+      .map((row) => ({
+        id: row.id,
+        name: row.label,
+        shortName: truncateScenarioTickLabel(row.isLive ? 'Current Live' : row.label, 16),
+        fullName: row.label,
+        integerStages: row.totalTheoreticalStages ?? 0,
+        fractionalStages: Number((row.fractionalTheoreticalStages ?? 0).toFixed(2)),
+        refluxRatio: Number(row.inputs.refluxRatio_R.toFixed(2)),
+        vaporFlowV: Number(row.rectifyingVapor_V_kmol_h.toFixed(1)),
+        meetsAllConstraints: row.meetsAllConstraints,
+        isLive: row.isLive,
       }));
-    if (
-      results.isValid &&
-      results.stageCalculation.converged &&
-      results.stageCalculation.fractionalTheoreticalStages !== null
-    ) {
-      rows.push({
-        name: 'Current Live Run',
-        shortName: 'Current Live',
-        fullName: 'Current Live Run',
-        fractionalStages: Number(
-          results.stageCalculation.fractionalTheoreticalStages.toFixed(2)
-        ),
-        refluxRatio: Number(inputs.refluxRatio_R.toFixed(2)),
-        isLive: true,
-      });
+  }, [effectiveComparison.rows]);
+
+  const evaluatedRowById = useMemo(() => {
+    const map = new Map<string, EvaluatedDistillationScenario>();
+    for (const row of effectiveComparison.rows) {
+      map.set(row.id, row);
     }
-    return rows;
-  }, [savedScenarios, results, inputs.refluxRatio_R]);
+    return map;
+  }, [effectiveComparison.rows]);
+
+  const liveEvaluatedRow = evaluatedRowById.get('live') ?? null;
+
+  const renderScenarioStatusBadge = (row: EvaluatedDistillationScenario | undefined) => {
+    if (!row) return null;
+    if (row.meetsAllConstraints) {
+      return (
+        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-sans font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap">
+          Meets Limits
+        </span>
+      );
+    }
+    if (row.operatingPointStatus === 'below_minimum_reflux') {
+      return (
+        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-sans font-semibold bg-rose-50 text-rose-800 border border-rose-200 whitespace-nowrap">
+          Below R_min
+        </span>
+      );
+    }
+    if (row.operatingPointStatus === 'unconverged_stages') {
+      return (
+        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-sans font-semibold bg-rose-50 text-rose-800 border border-rose-200 whitespace-nowrap">
+          Unconverged
+        </span>
+      );
+    }
+    if (row.operatingPointStatus === 'exceeds_stage_budget') {
+      return (
+        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-sans font-semibold bg-amber-50 text-amber-900 border border-amber-200 whitespace-nowrap">
+          Exceeds N
+        </span>
+      );
+    }
+    if (row.operatingPointStatus === 'exceeds_reflux_limit') {
+      return (
+        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-sans font-semibold bg-amber-50 text-amber-900 border border-amber-200 whitespace-nowrap">
+          Exceeds R
+        </span>
+      );
+    }
+    if (row.operatingPointStatus === 'exceeds_multiple') {
+      return (
+        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-sans font-semibold bg-rose-50 text-rose-800 border border-rose-200 whitespace-nowrap">
+          Exceeds N &amp; R
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-sans font-semibold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">
+        Invalid
+      </span>
+    );
+  };
 
   if (!results.isValid) {
     if (renderSection === 'secondary') {
@@ -723,686 +820,1156 @@ export function DistillationCharts({
       </div>
       )}
 
-      {/* ==================== SECONDARY CHARTS ROW 1: VLE & REFLUX vs STAGES ==================== */}
+      {/* ==================== SECONDARY SECTION: TARGET-AWARE REFLUX SENSITIVITY ==================== */}
       {renderSection !== 'diagram' && (
         <>
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Secondary Chart 1: VLE Curves for Different Relative Volatilities */}
-        <LabChartCard
-          className="lg:col-span-6"
-          title="Vapor–Liquid Equilibrium Curves Across Relative Volatilities ($\alpha$)"
-          subtitle="Compares $y^*(x) = \frac{\alpha x}{1 + (\alpha - 1)x}$ for close-boiling ($\alpha = 1.5$), moderate ($\alpha = 2.5$), high ($\alpha = 4.0$), and active $\alpha$."
-          rightMeta={`Active $\\alpha = ${inputs.relativeVolatility_alpha.toFixed(2)}$`}
-          footer={
-            <>
-              <span>
-                <MathInline latex="\alpha \to 1" /> collapses onto <MathInline latex="y = x" />{' '}
-                (unseparable)
-              </span>
-              <span>
-                Larger <MathInline latex="\alpha" /> widens VLE driving force
-              </span>
-            </>
-          }
-        >
-          <div className="h-[260px] w-full" data-testid="vle-volatility-comparison-chart">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart
-                data={volatilitySeries}
-                margin={{ top: 10, right: 16, left: 8, bottom: 20 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis
-                  dataKey="x"
-                  type="number"
-                  domain={[0, 1]}
-                  tick={{ fontSize: 11, fill: '#475569' }}
-                  label={{
-                    value: 'Liquid Mole Fraction x (mol/mol)',
-                    position: 'insideBottom',
-                    offset: -10,
-                    fontSize: 11,
-                    fill: '#475569',
-                  }}
-                />
-                <YAxis
-                  width={52}
-                  domain={[0, 1]}
-                  tick={{ fontSize: 11, fill: '#475569' }}
-                  label={{
-                    value: 'Vapor Mole Fraction y*',
-                    angle: -90,
-                    position: 'insideLeft',
-                    offset: 4,
-                    style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' },
-                  }}
-                />
-                <Tooltip
-                  formatter={(val, name) => [Number(val ?? 0).toFixed(3), String(name ?? '')]}
-                  labelFormatter={(label) => `Liquid x = ${Number(label ?? 0).toFixed(2)}`}
-                />
-                <Legend
-                  verticalAlign="bottom"
-                  wrapperStyle={{ fontSize: 11, paddingTop: 14 }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="diagonal_y"
-                  name="Diagonal y = x (α = 1.0)"
-                  stroke="#94A3B8"
-                  strokeWidth={1.5}
-                  strokeDasharray="4 4"
-                  dot={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="alpha_1_5"
-                  name="α = 1.5 (Close-Boiling)"
-                  stroke="#D97706"
-                  strokeWidth={1.8}
-                  dot={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="alpha_2_5"
-                  name="α = 2.5 (Moderate)"
-                  stroke="#0284C7"
-                  strokeWidth={1.8}
-                  dot={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="alpha_4_0"
-                  name="α = 4.0 (Easy)"
-                  stroke="#64748B"
-                  strokeWidth={1.8}
-                  strokeDasharray="3 3"
-                  dot={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="active_alpha_y"
-                  name={`Active (α = ${inputs.relativeVolatility_alpha.toFixed(2)})`}
-                  stroke="#0F766E"
-                  strokeWidth={3}
-                  dot={false}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </LabChartCard>
+          <div
+            className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3"
+            data-testid="reflux-sensitivity-card"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 pb-2.5 border-b border-slate-100">
+              <div className="min-w-0 space-y-0.5">
+                <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                  {sensitivityMode === 'stages'
+                    ? 'Target-Aware Reflux–Stage Trade-Off: Integer & Fractional Stages vs. Reflux Ratio (R)'
+                    : 'Modeled Internal Vapor Circulation (V, V̄) vs. Reflux Ratio (R)'}
+                </h3>
+                <p className="text-xs text-slate-600 leading-snug">
+                  {sensitivityMode === 'stages' ? (
+                    <>
+                      Plots step-function integer stages <MathInline latex="N" /> (which govern{' '}
+                      <MathInline latex={`N \\le ${effectiveConstraints.maxTheoreticalStages}`} />)
+                      alongside fractional <MathInline latex="N_{\mathrm{frac}}" />, showing{' '}
+                      <MathInline latex="R_{\min}" />, Fenske <MathInline latex="N_{\min}" />,
+                      allowable <MathInline latex="R_{\max}" />, and the feasible reflux window.
+                    </>
+                  ) : (
+                    <>
+                      Plots Constant Molar Overflow internal vapor flows{' '}
+                      <MathInline latex="V = (R+1)D" /> and{' '}
+                      <MathInline latex="\bar{V} = V - (1-q)F" /> in kmol/h — a qualitative internal
+                      circulation load indicator, not condenser/reboiler heat duty (kW).
+                    </>
+                  )}
+                </p>
+              </div>
 
-        {/* Secondary Chart 2: Theoretical Stages vs Reflux Ratio */}
-        <LabChartCard
-          className="lg:col-span-6"
-          title="Theoretical Stages ($N$) vs. Operating Reflux Ratio ($R$)"
-          subtitle="Illustrates the capital-vs-energy trade-off: stages diverge as $R \to R_{\min}$ and approach Fenske $N_{\min}$ at high $R$."
-          rightMeta={
-            results.minimumReflux.minimumRefluxRatio_Rmin !== null
-              ? `$R_{\\min} = ${results.minimumReflux.minimumRefluxRatio_Rmin.toFixed(3)}$`
-              : '—'
-          }
-          footer={
-            <>
-              <span>
-                Fenske <MathInline latex="N_{\min}" />:{' '}
-                {results.minimumReflux.fenskeMinimumStages_Nmin !== null
-                  ? results.minimumReflux.fenskeMinimumStages_Nmin.toFixed(2)
-                  : '—'}
-              </span>
-              <span>
-                Active <MathInline latex="N" />:{' '}
-                {results.stageCalculation.fractionalTheoreticalStages !== null
-                  ? `${results.stageCalculation.fractionalTheoreticalStages.toFixed(2)} stages`
-                  : 'Pinched'}
-              </span>
-            </>
-          }
-        >
-          <div className="h-[260px] w-full" data-testid="reflux-vs-stages-chart">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart
-                data={refluxVsStagesSeries}
-                margin={{ top: 10, right: 16, left: 8, bottom: 20 }}
+              <div
+                className="inline-flex items-center self-start rounded-lg bg-slate-100 p-0.5 border border-slate-200 shrink-0"
+                role="tablist"
+                aria-label="Reflux sensitivity chart mode"
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis
-                  dataKey="refluxRatio_R"
-                  type="number"
-                  domain={['dataMin', 'dataMax']}
-                  tick={{ fontSize: 11, fill: '#475569' }}
-                  label={{
-                    value: 'Reflux Ratio R = L / D',
-                    position: 'insideBottom',
-                    offset: -10,
-                    fontSize: 11,
-                    fill: '#475569',
-                  }}
-                />
-                <YAxis
-                  width={50}
-                  tick={{ fontSize: 11, fill: '#475569' }}
-                  label={{
-                    value: 'Theoretical Stages N',
-                    angle: -90,
-                    position: 'insideLeft',
-                    offset: 4,
-                    style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' },
-                  }}
-                />
-                <Tooltip
-                  formatter={(val, name) => [Number(val ?? 0).toFixed(2), String(name ?? '')]}
-                  labelFormatter={(label) => `Reflux Ratio R = ${Number(label ?? 0).toFixed(3)}`}
-                />
-                <Legend
-                  verticalAlign="bottom"
-                  wrapperStyle={{ fontSize: 11, paddingTop: 14 }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="fractionalStages_N"
-                  name="Required Fractional Stages N(R)"
-                  stroke="#0F766E"
-                  strokeWidth={2.5}
-                  dot={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="fenskeMinimum_Nmin"
-                  name="Fenske Minimum Stages (Nmin at R → ∞)"
-                  stroke="#64748B"
-                  strokeWidth={1.8}
-                  strokeDasharray="5 4"
-                  dot={false}
-                />
-                {results.stageCalculation.converged &&
-                  results.stageCalculation.fractionalTheoreticalStages !== null && (
-                    <ReferenceDot
-                      x={Number(inputs.refluxRatio_R.toFixed(3))}
-                      y={Number(
-                        results.stageCalculation.fractionalTheoreticalStages.toFixed(2)
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={sensitivityMode === 'stages'}
+                  onClick={() => setSensitivityMode('stages')}
+                  data-testid="dist-sens-mode-stages"
+                  className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                    sensitivityMode === 'stages'
+                      ? 'bg-teal-700 text-white shadow-xs'
+                      : 'text-slate-700 hover:text-slate-900'
+                  }`}
+                >
+                  Stages vs. R
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={sensitivityMode === 'vapor'}
+                  onClick={() => setSensitivityMode('vapor')}
+                  data-testid="dist-sens-mode-vapor"
+                  className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                    sensitivityMode === 'vapor'
+                      ? 'bg-teal-700 text-white shadow-xs'
+                      : 'text-slate-700 hover:text-slate-900'
+                  }`}
+                >
+                  Vapor Flow V vs. R
+                </button>
+              </div>
+            </div>
+
+            {sensitivityMode === 'stages' ? (
+              <div className="h-[290px] w-full" data-testid="reflux-vs-stages-chart">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart
+                    data={effectiveSensitivity.points}
+                    margin={{ top: 14, right: 20, left: 12, bottom: 24 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                    <XAxis
+                      dataKey="refluxRatio_R"
+                      type="number"
+                      domain={[effectiveSensitivity.plotMinR, effectiveSensitivity.plotMaxR]}
+                      tickFormatter={(v: number) => v.toFixed(1)}
+                      tick={{ fontSize: 11, fill: '#475569' }}
+                      label={{
+                        value: 'External Reflux Ratio R = L / D',
+                        position: 'insideBottom',
+                        offset: -12,
+                        fontSize: 11,
+                        fill: '#475569',
+                      }}
+                    />
+                    <YAxis
+                      width={58}
+                      domain={[0, effectiveSensitivity.yAxisMaxStages]}
+                      tick={{ fontSize: 11, fill: '#475569' }}
+                      label={{
+                        value: 'Theoretical Stages N',
+                        angle: -90,
+                        position: 'insideLeft',
+                        offset: 6,
+                        style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' },
+                      }}
+                    />
+                    <Tooltip
+                      content={({ active, payload }) => {
+                        if (!active || !payload || payload.length === 0) return null;
+                        const pt = payload[0].payload as (typeof effectiveSensitivity.points)[number];
+                        return (
+                          <div className="bg-white border border-slate-300 rounded-lg shadow-md px-3 py-2 text-xs space-y-1">
+                            <div className="font-mono font-bold text-slate-900">
+                              Reflux R = {pt.refluxRatio_R.toFixed(3)}
+                            </div>
+                            {pt.isConverged && pt.integerStages_N !== null ? (
+                              <>
+                                <div className="font-mono text-slate-800">
+                                  Integer N: <strong>{pt.integerStages_N}</strong> (
+                                  {pt.fractionalStages_N?.toFixed(2)} frac)
+                                </div>
+                                <div className="font-mono text-slate-700">
+                                  Rectifying V: {pt.rectifyingVapor_V_kmol_h.toFixed(1)} kmol/h
+                                </div>
+                                <div
+                                  className={`font-semibold ${
+                                    pt.meetsAllConstraints ? 'text-emerald-700' : 'text-amber-700'
+                                  }`}
+                                >
+                                  {pt.meetsAllConstraints
+                                    ? 'Meets N_max & R_max'
+                                    : !pt.meetsStageBudget && !pt.meetsRefluxLimit
+                                      ? 'Exceeds N_max & R_max'
+                                      : !pt.meetsStageBudget
+                                        ? `Exceeds N_max (${effectiveConstraints.maxTheoreticalStages})`
+                                        : `Exceeds R_max (${effectiveConstraints.maxRefluxRatio.toFixed(2)})`}
+                                </div>
+                              </>
+                            ) : (
+                              <div className="font-semibold text-rose-700">
+                                {pt.isBelowOrAtRmin
+                                  ? 'Pinched (R ≤ R_min — infinite stages)'
+                                  : 'Unconverged (>120 safeguard stages)'}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      }}
+                    />
+                    <Legend
+                      verticalAlign="bottom"
+                      wrapperStyle={{ fontSize: 11, paddingTop: 16 }}
+                    />
+
+                    {/* Shaded Feasible Operating Region (when feasible window exists in plot range) */}
+                    {effectiveSensitivity.feasibleWindow &&
+                      effectiveSensitivity.feasibleWindow.minR <= effectiveSensitivity.plotMaxR && (
+                        <ReferenceArea
+                          x1={Math.max(
+                            effectiveSensitivity.plotMinR,
+                            effectiveSensitivity.feasibleWindow.minR
+                          )}
+                          x2={Math.min(
+                            effectiveSensitivity.plotMaxR,
+                            effectiveSensitivity.feasibleWindow.maxR
+                          )}
+                          y1={0}
+                          y2={effectiveConstraints.maxTheoreticalStages}
+                          fill="#10B981"
+                          fillOpacity={0.12}
+                          stroke="#059669"
+                          strokeOpacity={0.35}
+                          strokeDasharray="3 3"
+                        />
                       )}
+
+                    {/* Stage Budget Horizontal Reference Line */}
+                    <ReferenceLine
+                      y={effectiveConstraints.maxTheoreticalStages}
+                      stroke="#D97706"
+                      strokeWidth={1.8}
+                      strokeDasharray="6 4"
+                      label={{
+                        value: `Max N = ${effectiveConstraints.maxTheoreticalStages}`,
+                        position: 'insideTopRight',
+                        dy: -6,
+                        fill: '#B45309',
+                        fontSize: 10,
+                        fontWeight: 700,
+                      }}
+                    />
+
+                    {/* Fenske Minimum Stages Horizontal Reference Line */}
+                    {effectiveSensitivity.fenskeMinimumStages_Nmin !== null && (
+                      <ReferenceLine
+                        y={effectiveSensitivity.fenskeMinimumStages_Nmin}
+                        stroke="#64748B"
+                        strokeWidth={1.5}
+                        strokeDasharray="3 3"
+                        label={{
+                          value: `Fenske N_min = ${effectiveSensitivity.fenskeMinimumStages_Nmin.toFixed(2)}`,
+                          position: 'insideBottomRight',
+                          fill: '#475569',
+                          fontSize: 10,
+                        }}
+                      />
+                    )}
+
+                    {/* Minimum Reflux Vertical Line */}
+                    {effectiveSensitivity.minimumReflux_Rmin !== null && (
+                      <ReferenceLine
+                        x={effectiveSensitivity.minimumReflux_Rmin}
+                        stroke="#BE123C"
+                        strokeWidth={1.6}
+                        strokeDasharray="4 3"
+                        label={{
+                          value: `R_min = ${effectiveSensitivity.minimumReflux_Rmin.toFixed(2)}`,
+                          position: 'insideTopLeft',
+                          fill: '#BE123C',
+                          fontSize: 10,
+                          fontWeight: 700,
+                        }}
+                      />
+                    )}
+
+                    {/* Allowable Reflux Limit Vertical Line */}
+                    {effectiveConstraints.maxRefluxRatio >= effectiveSensitivity.plotMinR &&
+                      effectiveConstraints.maxRefluxRatio <= effectiveSensitivity.plotMaxR && (
+                        <ReferenceLine
+                          x={effectiveConstraints.maxRefluxRatio}
+                          stroke="#4338CA"
+                          strokeWidth={1.6}
+                          strokeDasharray="5 3"
+                          label={{
+                            value: `Max R = ${effectiveConstraints.maxRefluxRatio.toFixed(2)}`,
+                            position: 'insideTopRight',
+                            fill: '#3730A3',
+                            fontSize: 10,
+                            fontWeight: 700,
+                          }}
+                        />
+                      )}
+
+                    {/* Estimated Required Reflux Vertical Line (when inside plot domain) */}
+                    {effectiveSensitivity.estimatedRequiredReflux_R !== null &&
+                      effectiveSensitivity.estimatedRequiredReflux_R >= effectiveSensitivity.plotMinR &&
+                      effectiveSensitivity.estimatedRequiredReflux_R <= effectiveSensitivity.plotMaxR && (
+                        <ReferenceLine
+                          x={effectiveSensitivity.estimatedRequiredReflux_R}
+                          stroke="#0F766E"
+                          strokeWidth={1.4}
+                          strokeDasharray="2 3"
+                          label={{
+                            value: `Est. R_req = ${effectiveSensitivity.estimatedRequiredReflux_R.toFixed(2)}`,
+                            position: 'insideBottomLeft',
+                            fill: '#0F766E',
+                            fontSize: 10,
+                            fontWeight: 600,
+                          }}
+                        />
+                      )}
+
+                    <Line
+                      type="stepAfter"
+                      dataKey="integerStages_N"
+                      name="Integer Stages N (governs N_max)"
+                      stroke="#0F172A"
+                      strokeWidth={2.25}
+                      dot={false}
+                      connectNulls={false}
+                      isAnimationActive={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="fractionalStages_N"
+                      name="Fractional Stages N_frac"
+                      stroke="#0F766E"
+                      strokeWidth={2}
+                      strokeDasharray="5 3"
+                      dot={false}
+                      connectNulls={false}
+                      isAnimationActive={false}
+                    />
+
+                    {/* Current Operating Point Marker */}
+                    {results.stageCalculation.converged &&
+                      results.stageCalculation.totalTheoreticalStages !== null &&
+                      inputs.refluxRatio_R >= effectiveSensitivity.plotMinR &&
+                      inputs.refluxRatio_R <= effectiveSensitivity.plotMaxR && (
+                        <ReferenceDot
+                          x={Number(inputs.refluxRatio_R.toFixed(4))}
+                          y={results.stageCalculation.totalTheoreticalStages}
+                          r={6}
+                          fill="#E11D48"
+                          stroke="#FFFFFF"
+                          strokeWidth={2}
+                        />
+                      )}
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <div className="h-[290px] w-full" data-testid="reflux-vs-vapor-chart">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart
+                    data={effectiveSensitivity.points}
+                    margin={{ top: 14, right: 20, left: 16, bottom: 24 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                    <XAxis
+                      dataKey="refluxRatio_R"
+                      type="number"
+                      domain={[effectiveSensitivity.plotMinR, effectiveSensitivity.plotMaxR]}
+                      tickFormatter={(v: number) => v.toFixed(1)}
+                      tick={{ fontSize: 11, fill: '#475569' }}
+                      label={{
+                        value: 'External Reflux Ratio R = L / D',
+                        position: 'insideBottom',
+                        offset: -12,
+                        fontSize: 11,
+                        fill: '#475569',
+                      }}
+                    />
+                    <YAxis
+                      width={64}
+                      tick={{ fontSize: 11, fill: '#475569' }}
+                      label={{
+                        value: 'Vapor Flow (kmol/h)',
+                        angle: -90,
+                        position: 'insideLeft',
+                        offset: 6,
+                        style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' },
+                      }}
+                    />
+                    <Tooltip
+                      formatter={(val, name) => [
+                        `${Number(val ?? 0).toFixed(1)} kmol/h`,
+                        String(name ?? ''),
+                      ]}
+                      labelFormatter={(label) => `Reflux Ratio R = ${Number(label ?? 0).toFixed(3)}`}
+                    />
+                    <Legend
+                      verticalAlign="bottom"
+                      wrapperStyle={{ fontSize: 11, paddingTop: 16 }}
+                    />
+
+                    {effectiveSensitivity.feasibleWindow &&
+                      effectiveSensitivity.feasibleWindow.minR <= effectiveSensitivity.plotMaxR && (
+                        <ReferenceArea
+                          x1={Math.max(
+                            effectiveSensitivity.plotMinR,
+                            effectiveSensitivity.feasibleWindow.minR
+                          )}
+                          x2={Math.min(
+                            effectiveSensitivity.plotMaxR,
+                            effectiveSensitivity.feasibleWindow.maxR
+                          )}
+                          fill="#10B981"
+                          fillOpacity={0.1}
+                        />
+                      )}
+
+                    {effectiveSensitivity.minimumReflux_Rmin !== null && (
+                      <ReferenceLine
+                        x={effectiveSensitivity.minimumReflux_Rmin}
+                        stroke="#BE123C"
+                        strokeWidth={1.6}
+                        strokeDasharray="4 3"
+                        label={{
+                          value: `R_min = ${effectiveSensitivity.minimumReflux_Rmin.toFixed(2)}`,
+                          position: 'insideTopLeft',
+                          fill: '#BE123C',
+                          fontSize: 10,
+                          fontWeight: 700,
+                        }}
+                      />
+                    )}
+
+                    {effectiveConstraints.maxRefluxRatio >= effectiveSensitivity.plotMinR &&
+                      effectiveConstraints.maxRefluxRatio <= effectiveSensitivity.plotMaxR && (
+                        <ReferenceLine
+                          x={effectiveConstraints.maxRefluxRatio}
+                          stroke="#4338CA"
+                          strokeWidth={1.6}
+                          strokeDasharray="5 3"
+                          label={{
+                            value: `Max R = ${effectiveConstraints.maxRefluxRatio.toFixed(2)}`,
+                            position: 'insideTopRight',
+                            fill: '#3730A3',
+                            fontSize: 10,
+                            fontWeight: 700,
+                          }}
+                        />
+                      )}
+
+                    <Line
+                      type="monotone"
+                      dataKey="rectifyingVapor_V_kmol_h"
+                      name="Rectifying Vapor V = (R+1)D (kmol/h)"
+                      stroke="#0F766E"
+                      strokeWidth={2.5}
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="strippingVapor_Vbar_kmol_h"
+                      name="Stripping Vapor V̄ (kmol/h)"
+                      stroke="#334155"
+                      strokeWidth={2}
+                      strokeDasharray="5 3"
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+
+                    {inputs.refluxRatio_R >= effectiveSensitivity.plotMinR &&
+                      inputs.refluxRatio_R <= effectiveSensitivity.plotMaxR && (
+                        <ReferenceDot
+                          x={Number(inputs.refluxRatio_R.toFixed(4))}
+                          y={Number(results.internalFlows.rectifyingVapor_V_kmol_h.toFixed(2))}
+                          r={6}
+                          fill="#E11D48"
+                          stroke="#FFFFFF"
+                          strokeWidth={2}
+                        />
+                      )}
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-600">
+              <span>
+                {sensitivityMode === 'stages'
+                  ? 'Honest chart gap at R ≤ R_min reflects infinite stage requirement (never plotted as zero). Crimson dot = active operating point.'
+                  : INTERNAL_FLOW_DISCLAIMER}
+              </span>
+              <span className="font-mono tabular-nums text-slate-700">
+                Active: R = {inputs.refluxRatio_R.toFixed(2)} · N ={' '}
+                {results.stageCalculation.totalTheoreticalStages ?? 'Pinched'} · V ={' '}
+                {results.internalFlows.rectifyingVapor_V_kmol_h.toFixed(1)} kmol/h
+              </span>
+            </div>
+          </div>
+
+          {/* ==================== SECONDARY CHARTS ROW 1: VLE & PRODUCT FLOWS ==================== */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            {/* Secondary Chart 1: VLE Curves for Different Relative Volatilities */}
+            <LabChartCard
+              className="lg:col-span-6"
+              title="Vapor–Liquid Equilibrium Curves Across Relative Volatilities ($\alpha$)"
+              subtitle="Compares $y^*(x) = \frac{\alpha x}{1 + (\alpha - 1)x}$ for close-boiling ($\alpha = 1.5$), moderate ($\alpha = 2.5$), high ($\alpha = 4.0$), and active $\alpha$."
+              rightMeta={`Active $\\alpha = ${inputs.relativeVolatility_alpha.toFixed(2)}$`}
+              footer={
+                <>
+                  <span>
+                    <MathInline latex="\alpha \to 1" /> collapses onto <MathInline latex="y = x" />{' '}
+                    (unseparable)
+                  </span>
+                  <span>
+                    Larger <MathInline latex="\alpha" /> widens VLE driving force
+                  </span>
+                </>
+              }
+            >
+              <div className="h-[250px] w-full" data-testid="vle-volatility-comparison-chart">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart
+                    data={volatilitySeries}
+                    margin={{ top: 10, right: 16, left: 8, bottom: 20 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                    <XAxis
+                      dataKey="x"
+                      type="number"
+                      domain={[0, 1]}
+                      tick={{ fontSize: 11, fill: '#475569' }}
+                      label={{
+                        value: 'Liquid Mole Fraction x (mol/mol)',
+                        position: 'insideBottom',
+                        offset: -10,
+                        fontSize: 11,
+                        fill: '#475569',
+                      }}
+                    />
+                    <YAxis
+                      width={52}
+                      domain={[0, 1]}
+                      tick={{ fontSize: 11, fill: '#475569' }}
+                      label={{
+                        value: 'Vapor Mole Fraction y*',
+                        angle: -90,
+                        position: 'insideLeft',
+                        offset: 4,
+                        style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' },
+                      }}
+                    />
+                    <Tooltip
+                      formatter={(val, name) => [Number(val ?? 0).toFixed(3), String(name ?? '')]}
+                      labelFormatter={(label) => `Liquid x = ${Number(label ?? 0).toFixed(2)}`}
+                    />
+                    <Legend
+                      verticalAlign="bottom"
+                      wrapperStyle={{ fontSize: 11, paddingTop: 14 }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="diagonal_y"
+                      name="Diagonal y = x (α = 1.0)"
+                      stroke="#94A3B8"
+                      strokeWidth={1.5}
+                      strokeDasharray="4 4"
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="alpha_1_5"
+                      name="α = 1.5 (Close-Boiling)"
+                      stroke="#D97706"
+                      strokeWidth={1.8}
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="alpha_2_5"
+                      name="α = 2.5 (Moderate)"
+                      stroke="#0284C7"
+                      strokeWidth={1.8}
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="alpha_4_0"
+                      name="α = 4.0 (Easy)"
+                      stroke="#64748B"
+                      strokeWidth={1.8}
+                      strokeDasharray="3 3"
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="active_alpha_y"
+                      name={`Active (α = ${inputs.relativeVolatility_alpha.toFixed(2)})`}
+                      stroke="#0F766E"
+                      strokeWidth={3}
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </LabChartCard>
+
+            {/* Secondary Chart 2: Product Flow Rates vs Feed Composition */}
+            <LabChartCard
+              className="lg:col-span-6"
+              title="Product Molar Flow Rates ($D$ & $B$) vs. Feed Composition ($z_F$)"
+              subtitle={`Material balance lever rule $D = F\\frac{z_F - x_B}{x_D - x_B}$ for fixed $F = ${inputs.feedFlow_kmol_h.toFixed(0)}\\,\\mathrm{kmol/h}$, $x_D = ${inputs.distillateComposition_xD.toFixed(2)}$, $x_B = ${inputs.bottomsComposition_xB.toFixed(2)}$.`}
+              rightMeta={`$D = ${results.materialBalance.distillateFlow_kmol_h.toFixed(1)},\\; B = ${results.materialBalance.bottomsFlow_kmol_h.toFixed(1)}\\,\\mathrm{kmol/h}$`}
+              footer={
+                <>
+                  <span>
+                    Valid window: <MathInline latex="x_B < z_F < x_D" />
+                  </span>
+                  <span>
+                    Total <MathInline latex="F = D + B" /> = {inputs.feedFlow_kmol_h.toFixed(1)}{' '}
+                    kmol/h
+                  </span>
+                </>
+              }
+            >
+              <div className="h-[250px] w-full" data-testid="product-flows-vs-feed-chart">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart
+                    data={productFlowSeries}
+                    margin={{ top: 10, right: 16, left: 8, bottom: 20 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                    <XAxis
+                      dataKey="feedComposition_zF"
+                      type="number"
+                      domain={[inputs.bottomsComposition_xB, inputs.distillateComposition_xD]}
+                      tickFormatter={(v: number) => v.toFixed(2)}
+                      tick={{ fontSize: 11, fill: '#475569' }}
+                      label={{
+                        value: 'Feed Mole Fraction zF (mol/mol)',
+                        position: 'insideBottom',
+                        offset: -10,
+                        fontSize: 11,
+                        fill: '#475569',
+                      }}
+                    />
+                    <YAxis
+                      width={52}
+                      domain={[0, inputs.feedFlow_kmol_h]}
+                      tick={{ fontSize: 11, fill: '#475569' }}
+                      label={{
+                        value: 'Flow Rate (kmol/h)',
+                        angle: -90,
+                        position: 'insideLeft',
+                        offset: 4,
+                        style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' },
+                      }}
+                    />
+                    <Tooltip
+                      formatter={(val, name) => [
+                        `${Number(val ?? 0).toFixed(2)} kmol/h`,
+                        String(name ?? ''),
+                      ]}
+                      labelFormatter={(label) => `Feed zF = ${Number(label ?? 0).toFixed(3)}`}
+                    />
+                    <Legend
+                      verticalAlign="bottom"
+                      wrapperStyle={{ fontSize: 11, paddingTop: 14 }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="distillateFlow_D_kmol_h"
+                      name="Distillate Flow D (kmol/h)"
+                      stroke="#0F766E"
+                      strokeWidth={2.5}
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="bottomsFlow_B_kmol_h"
+                      name="Bottoms Flow B (kmol/h)"
+                      stroke="#334155"
+                      strokeWidth={2.2}
+                      strokeDasharray="5 3"
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                    <ReferenceDot
+                      x={Number(inputs.feedComposition_zF.toFixed(4))}
+                      y={Number(results.materialBalance.distillateFlow_kmol_h.toFixed(2))}
                       r={5}
-                      fill="#E11D48"
+                      fill="#0F766E"
                       stroke="#FFFFFF"
                       strokeWidth={1.5}
                     />
-                  )}
-              </LineChart>
-            </ResponsiveContainer>
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </LabChartCard>
           </div>
-        </LabChartCard>
-      </div>
 
-      {/* ==================== SECONDARY CHARTS ROW 2: PRODUCT FLOWS & SCENARIO COMPARISON ==================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Secondary Chart 3: Product Flow Rates vs Feed Composition */}
-        <LabChartCard
-          className="lg:col-span-6"
-          title="Product Molar Flow Rates ($D$ & $B$) vs. Feed Composition ($z_F$)"
-          subtitle={`Material balance lever rule $D = F\\frac{z_F - x_B}{x_D - x_B}$ for fixed $F = ${inputs.feedFlow_kmol_h.toFixed(0)}\\,\\mathrm{kmol/h}$, $x_D = ${inputs.distillateComposition_xD.toFixed(2)}$, $x_B = ${inputs.bottomsComposition_xB.toFixed(2)}$.`}
-          rightMeta={`$D = ${results.materialBalance.distillateFlow_kmol_h.toFixed(1)},\\; B = ${results.materialBalance.bottomsFlow_kmol_h.toFixed(1)}\\,\\mathrm{kmol/h}$`}
-          footer={
-            <>
-              <span>
-                Valid window: <MathInline latex="x_B < z_F < x_D" />
-              </span>
-              <span>
-                Total <MathInline latex="F = D + B" /> = {inputs.feedFlow_kmol_h.toFixed(1)} kmol/h
-              </span>
-            </>
-          }
-        >
-          <div className="h-[250px] w-full" data-testid="product-flows-vs-feed-chart">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart
-                data={productFlowSeries}
-                margin={{ top: 10, right: 16, left: 8, bottom: 20 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis
-                  dataKey="feedComposition_zF"
-                  type="number"
-                  domain={[inputs.bottomsComposition_xB, inputs.distillateComposition_xD]}
-                  tickFormatter={(v: number) => v.toFixed(2)}
-                  tick={{ fontSize: 11, fill: '#475569' }}
-                  label={{
-                    value: 'Feed Mole Fraction zF (mol/mol)',
-                    position: 'insideBottom',
-                    offset: -10,
-                    fontSize: 11,
-                    fill: '#475569',
+          {/* ==================== SCENARIO COMPARISON BAR CHART (TARGET-AWARE) ==================== */}
+          <LabChartCard
+            title="Scenario Comparison: Required Integer Theoretical Stages ($N$) vs. Stage Budget"
+            subtitle={`Compares converged saved runs and the current live configuration against the active stage budget ($N \\le ${effectiveConstraints.maxTheoreticalStages}$). Pinched/unconverged runs are omitted from stage bars and flagged in the table below.`}
+            rightMeta={`${savedScenarios.length} Saved Run${savedScenarios.length === 1 ? '' : 's'} · ${effectiveComparison.passingCount} Passing`}
+            footer={
+              <>
+                <span>Emerald = meets both active limits · Amber/Slate = fails active limits</span>
+                <span>Includes partial reboiler (1 stage); dashed line = Max N</span>
+              </>
+            }
+          >
+            <div className="h-[240px] w-full" data-testid="distillation-scenario-barchart">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={scenarioComparisonBars}
+                  margin={{ top: 12, right: 18, left: 10, bottom: 20 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                  <XAxis
+                    dataKey="shortName"
+                    interval={0}
+                    tick={{ fontSize: 10, fill: '#475569' }}
+                  />
+                  <YAxis
+                    width={54}
+                    tick={{ fontSize: 11, fill: '#475569' }}
+                    label={{
+                      value: 'Integer Stages N',
+                      angle: -90,
+                      position: 'insideLeft',
+                      offset: 4,
+                      style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' },
+                    }}
+                  />
+                  <Tooltip
+                    labelFormatter={(label, payload) =>
+                      payload?.[0]?.payload?.fullName ?? String(label)
+                    }
+                    formatter={(val, _name, item) => {
+                      const p = item?.payload;
+                      return [
+                        `${Number(val ?? 0)} integer (${p?.fractionalStages?.toFixed(2) ?? '—'} frac) · R=${p?.refluxRatio?.toFixed(2) ?? '—'} · V=${p?.vaporFlowV?.toFixed(1) ?? '—'} kmol/h`,
+                        'Theoretical Stages',
+                      ];
+                    }}
+                  />
+                  <ReferenceLine
+                    y={effectiveConstraints.maxTheoreticalStages}
+                    stroke="#D97706"
+                    strokeWidth={1.8}
+                    strokeDasharray="6 4"
+                    label={{
+                      value: `Max N = ${effectiveConstraints.maxTheoreticalStages}`,
+                      position: 'insideTopRight',
+                      fill: '#B45309',
+                      fontSize: 10,
+                      fontWeight: 700,
+                    }}
+                  />
+                  <Bar
+                    dataKey="integerStages"
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={54}
+                    isAnimationActive={false}
+                  >
+                    {scenarioComparisonBars.map((entry, idx) => (
+                      <Cell
+                        key={idx}
+                        fill={
+                          entry.meetsAllConstraints
+                            ? entry.isLive
+                              ? '#059669'
+                              : '#0F766E'
+                            : entry.isLive
+                              ? '#D97706'
+                              : '#64748B'
+                        }
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </LabChartCard>
+
+          {/* ==================== OPERATING SCENARIO COMPARISON TABLE (TARGET-AWARE & FAIR) ==================== */}
+          <div
+            className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4"
+            data-testid="distillation-scenario-comparison-card"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Distillation Scenario Comparison Table
+                </h3>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  All saved runs and the current live run are evaluated against the{' '}
+                  <strong className="text-slate-800">currently active</strong> constraints (
+                  <MathInline latex={`N \\le ${effectiveConstraints.maxTheoreticalStages}`} />,{' '}
+                  <MathInline latex={`R \\le ${effectiveConstraints.maxRefluxRatio.toFixed(2)}`} />)
+                  without modifying stored run outputs.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={customScenarioLabel}
+                  onChange={(e) => setCustomScenarioLabel(e.target.value)}
+                  placeholder="Optional custom label..."
+                  aria-label="Optional custom scenario label"
+                  className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-teal-700 w-44"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSaveCurrentScenario(customScenarioLabel);
+                    setCustomScenarioLabel('');
                   }}
-                />
-                <YAxis
-                  width={52}
-                  domain={[0, inputs.feedFlow_kmol_h]}
-                  tick={{ fontSize: 11, fill: '#475569' }}
-                  label={{
-                    value: 'Flow Rate (kmol/h)',
-                    angle: -90,
-                    position: 'insideLeft',
-                    offset: 4,
-                    style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' },
-                  }}
-                />
-                <Tooltip
-                  formatter={(val, name) => [`${Number(val ?? 0).toFixed(2)} kmol/h`, String(name ?? '')]}
-                  labelFormatter={(label) => `Feed zF = ${Number(label ?? 0).toFixed(3)}`}
-                />
-                <Legend
-                  verticalAlign="bottom"
-                  wrapperStyle={{ fontSize: 11, paddingTop: 14 }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="distillateFlow_D_kmol_h"
-                  name="Distillate Flow D (kmol/h)"
-                  stroke="#0F766E"
-                  strokeWidth={2.5}
-                  dot={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="bottomsFlow_B_kmol_h"
-                  name="Bottoms Flow B (kmol/h)"
-                  stroke="#334155"
-                  strokeWidth={2.2}
-                  strokeDasharray="5 3"
-                  dot={false}
-                />
-                <ReferenceDot
-                  x={Number(inputs.feedComposition_zF.toFixed(4))}
-                  y={Number(results.materialBalance.distillateFlow_kmol_h.toFixed(2))}
-                  r={5}
-                  fill="#0F766E"
-                  stroke="#FFFFFF"
-                  strokeWidth={1.5}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </LabChartCard>
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Save Labeled Run
+                </button>
+                {savedScenarios.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={onClearScenarios}
+                    className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Reset Table
+                  </button>
+                )}
+              </div>
+            </div>
 
-        {/* Secondary Chart 4: Scenario Comparison Bar Chart */}
-        <LabChartCard
-          className="lg:col-span-6"
-          title="Scenario Comparison: Required Theoretical Stages ($N$)"
-          subtitle="Compares fractional equilibrium stage requirements across saved distillation runs and the current live configuration."
-          rightMeta={`${savedScenarios.length} Saved Run${savedScenarios.length === 1 ? '' : 's'}`}
-          footer={
-            <>
-              <span>Teal bar = Current live operating point</span>
-              <span>Includes partial reboiler (1 stage)</span>
-            </>
-          }
-        >
-          <div className="h-[250px] w-full" data-testid="distillation-scenario-barchart">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={scenarioComparisonBars}
-                margin={{ top: 10, right: 16, left: 8, bottom: 20 }}
+            {/* Fair Comparison Guardrail Banner or Comparable Trade-Off Summary */}
+            {!effectiveComparison.isComparable && effectiveComparison.comparisonWarning ? (
+              <div
+                className="flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950"
+                data-testid="dist-comparison-warning"
+                role="status"
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis
-                  dataKey="shortName"
-                  interval={0}
-                  tick={{ fontSize: 10, fill: '#475569' }}
-                />
-                <YAxis
-                  width={50}
-                  tick={{ fontSize: 11, fill: '#475569' }}
-                  label={{
-                    value: 'Fractional Stages N',
-                    angle: -90,
-                    position: 'insideLeft',
-                    offset: 4,
-                    style: { textAnchor: 'middle', fontSize: 11, fill: '#475569' },
-                  }}
-                />
-                <Tooltip
-                  labelFormatter={(label, payload) =>
-                    payload?.[0]?.payload?.fullName ?? String(label)
-                  }
-                  formatter={(val) => [`${Number(val ?? 0).toFixed(2)} stages`, 'Theoretical Stages']}
-                />
-                <Bar dataKey="fractionalStages" radius={[6, 6, 0, 0]} maxBarSize={54}>
-                  {scenarioComparisonBars.map((entry, idx) => (
-                    <Cell
-                      key={idx}
-                      fill={entry.isLive ? '#0F766E' : '#334155'}
-                    />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </LabChartCard>
-      </div>
-
-      {/* ==================== OPERATING SCENARIO COMPARISON TABLE ==================== */}
-      <div
-        className="bg-white border border-slate-200 rounded-xl p-6 space-y-4"
-        data-testid="distillation-scenario-comparison-card"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-          <div>
-            <h3 className="text-base font-bold text-slate-900">
-              Distillation Scenario Comparison Table
-            </h3>
-            <p className="text-xs text-slate-600 mt-0.5">
-              Snapshot distillation operating configurations to compare reflux ratio{' '}
-              <MathInline latex="R" />, minimum reflux <MathInline latex="R_{\min}" />, stage
-              requirements <MathInline latex="N" />, feed stage <MathInline latex="N_F" />, and
-              distillate/bottoms splits.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="text"
-              value={customScenarioLabel}
-              onChange={(e) => setCustomScenarioLabel(e.target.value)}
-              placeholder="Optional custom label..."
-              aria-label="Optional custom scenario label"
-              className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-teal-700 w-44"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                onSaveCurrentScenario(customScenarioLabel);
-                setCustomScenarioLabel('');
-              }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-teal-700 rounded-lg hover:bg-teal-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Save Labeled Run
-            </button>
-            {savedScenarios.length > 1 && (
-              <button
-                type="button"
-                onClick={onClearScenarios}
-                className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors whitespace-nowrap shrink-0"
+                <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="space-y-0.5">
+                  <div className="font-bold">{effectiveComparison.comparisonWarning}</div>
+                  <p className="text-amber-900 leading-snug">
+                    {effectiveComparison.tradeoffSummary}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-700 leading-snug"
+                data-testid="dist-comparison-summary"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-                Reset Table
-              </button>
+                <strong className="text-slate-900">Comparable Trade-Off Summary:</strong>{' '}
+                {effectiveComparison.tradeoffSummary}
+              </div>
             )}
-          </div>
-        </div>
 
-        {/* Mobile Stacked Scenario Cards (< 640px) — Zero Cramped Multi-Line Cells */}
-        <div className="sm:hidden space-y-3" data-testid="distillation-scenario-mobile-cards">
-          {savedScenarios.map((s) => (
-            <div
-              key={`mob-${s.id}`}
-              className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 space-y-2.5 text-xs"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-slate-900">{s.label}</span>
-                <div className="inline-flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => onLoadScenario(s.inputs)}
-                    className="px-2.5 py-1 text-[11px] font-semibold text-teal-800 bg-teal-50 border border-teal-200 rounded-md hover:bg-teal-100"
+            {/* Mobile Stacked Scenario Cards (< 640px) — Zero Cramped Multi-Line Cells */}
+            <div className="sm:hidden space-y-3" data-testid="distillation-scenario-mobile-cards">
+              {savedScenarios.map((s) => {
+                const evalRow = evaluatedRowById.get(s.id);
+                return (
+                  <div
+                    key={`mob-${s.id}`}
+                    className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 space-y-2.5 text-xs"
                   >
-                    Load
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onRemoveScenario(s.id)}
-                    aria-label={`Remove ${s.label}`}
-                    className="p-1 text-slate-500 hover:text-rose-700"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2 font-mono text-[11px] tabular-nums">
-                <div className="bg-white rounded-lg p-2.5 border border-slate-200/80 min-w-0">
-                  <div className="text-[10px] font-sans text-slate-500">α &amp; Feed q</div>
-                  <div className="font-semibold text-slate-900 leading-snug flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                    <span>α = {s.inputs.relativeVolatility_alpha.toFixed(2)}</span>
-                    <span className="text-slate-400">·</span>
-                    <span>q = {s.inputs.feedQuality_q.toFixed(2)}</span>
-                  </div>
-                </div>
-                <div className="bg-white rounded-lg p-2.5 border border-slate-200/80 min-w-0">
-                  <div className="text-[10px] font-sans text-slate-500">Reflux R (Rmin)</div>
-                  <div className="font-semibold text-slate-900 leading-snug break-words">
-                    {s.inputs.refluxRatio_R.toFixed(2)} (
-                    {s.minimumReflux_Rmin !== null ? s.minimumReflux_Rmin.toFixed(2) : '—'})
-                  </div>
-                </div>
-                <div className="bg-white rounded-lg p-2.5 border border-slate-200/80 min-w-0">
-                  <div className="text-[10px] font-sans text-slate-500">zF → xD / xB</div>
-                  <div className="font-semibold text-slate-900 leading-snug flex flex-wrap items-center gap-x-1 gap-y-0.5">
-                    <span>{s.inputs.feedComposition_zF.toFixed(2)} →</span>
-                    <span>
-                      {s.inputs.distillateComposition_xD.toFixed(2)} /{' '}
-                      {s.inputs.bottomsComposition_xB.toFixed(2)}
-                    </span>
-                  </div>
-                </div>
-                <div className="bg-white rounded-lg p-2.5 border border-slate-200/80 min-w-0">
-                  <div className="text-[10px] font-sans text-slate-500">Stages N (Feed NF)</div>
-                  <div className="font-semibold text-teal-800 leading-snug flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                    {s.totalTheoreticalStages !== null && s.fractionalTheoreticalStages !== null ? (
-                      <>
-                        <span>
-                          {s.totalTheoreticalStages} ({s.fractionalTheoreticalStages.toFixed(2)})
-                        </span>
-                        <span>· NF={s.feedStageNumber ?? '—'}</span>
-                      </>
-                    ) : (
-                      <span>Pinched</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-
-          {/* Current Live Run Mobile Card */}
-          <div className="rounded-xl border-2 border-teal-600/70 bg-teal-50/40 p-3.5 space-y-2.5 text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-bold text-teal-950">Current Live Run</span>
-              <span className="px-2 py-0.5 rounded bg-teal-700 text-white text-[10px] font-semibold">
-                Active
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-2 font-mono text-[11px] tabular-nums">
-              <div className="bg-white rounded-lg p-2.5 border border-teal-200/80 min-w-0">
-                <div className="text-[10px] font-sans text-slate-500">α &amp; Feed q</div>
-                <div className="font-semibold text-slate-900 leading-snug flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                  <span>α = {inputs.relativeVolatility_alpha.toFixed(2)}</span>
-                  <span className="text-slate-400">·</span>
-                  <span>q = {inputs.feedQuality_q.toFixed(2)}</span>
-                </div>
-              </div>
-              <div className="bg-white rounded-lg p-2.5 border border-teal-200/80 min-w-0">
-                <div className="text-[10px] font-sans text-slate-500">Reflux R (Rmin)</div>
-                <div className="font-semibold text-slate-900 leading-snug break-words">
-                  {inputs.refluxRatio_R.toFixed(2)} (
-                  {results.minimumReflux.minimumRefluxRatio_Rmin !== null
-                    ? results.minimumReflux.minimumRefluxRatio_Rmin.toFixed(2)
-                    : '—'}
-                  )
-                </div>
-              </div>
-              <div className="bg-white rounded-lg p-2.5 border border-teal-200/80 min-w-0">
-                <div className="text-[10px] font-sans text-slate-500">zF → xD / xB</div>
-                <div className="font-semibold text-slate-900 leading-snug flex flex-wrap items-center gap-x-1 gap-y-0.5">
-                  <span>{inputs.feedComposition_zF.toFixed(2)} →</span>
-                  <span>
-                    {inputs.distillateComposition_xD.toFixed(2)} /{' '}
-                    {inputs.bottomsComposition_xB.toFixed(2)}
-                  </span>
-                </div>
-              </div>
-              <div className="bg-white rounded-lg p-2.5 border border-teal-200/80 min-w-0">
-                <div className="text-[10px] font-sans text-slate-500">Stages N (Feed NF)</div>
-                <div className="font-semibold text-teal-900 leading-snug flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                  {results.stageCalculation.totalTheoreticalStages !== null &&
-                  results.stageCalculation.fractionalTheoreticalStages !== null ? (
-                    <>
-                      <span>
-                        {results.stageCalculation.totalTheoreticalStages} (
-                        {results.stageCalculation.fractionalTheoreticalStages.toFixed(2)})
-                      </span>
-                      <span>· NF={results.stageCalculation.feedStageNumber ?? '—'}</span>
-                    </>
-                  ) : (
-                    <span>Pinched</span>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Tablet & Desktop Full Comparison Table */}
-        <div
-          className="hidden sm:block overflow-x-auto rounded-lg focus-visible:outline-2 focus-visible:outline-teal-700"
-          role="region"
-          aria-label="Distillation Scenario Comparison Table"
-          tabIndex={0}
-          data-testid="distillation-comparison-table-scroller"
-        >
-          <table className="w-full text-left border-collapse text-xs font-mono tabular-nums">
-            <thead>
-              <tr className="border-b border-slate-200 text-slate-700 font-sans">
-                <th className="py-2 px-2 font-semibold whitespace-nowrap">Scenario</th>
-                <th className="py-2 px-1.5 font-semibold whitespace-nowrap">
-                  <MathInline latex="\alpha" />
-                </th>
-                <th className="py-2 px-1.5 font-semibold whitespace-nowrap">
-                  <MathInline latex="q" />
-                </th>
-                <th className="py-2 px-1.5 font-semibold whitespace-nowrap">
-                  <MathInline latex="R\,(R_{\min})" />
-                </th>
-                <th className="py-2 px-1.5 font-semibold whitespace-nowrap">
-                  <MathInline latex="z_F \to x_D / x_B" />
-                </th>
-                <th className="py-2 px-1.5 font-semibold whitespace-nowrap">D / B</th>
-                <th className="py-2 px-1.5 font-semibold whitespace-nowrap">
-                  Stages <MathInline latex="N" />
-                </th>
-                <th className="py-2 px-1.5 font-semibold whitespace-nowrap">
-                  Feed <MathInline latex="N_F" />
-                </th>
-                <th className="py-2 px-2 font-semibold text-right whitespace-nowrap sticky right-0 bg-white">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {savedScenarios.map((s) => (
-                <tr key={s.id} className="hover:bg-slate-50/80">
-                  <td className="py-2 px-2 font-sans font-medium text-slate-900 max-w-[165px] whitespace-normal leading-snug">
-                    {s.label}
-                  </td>
-                  <td className="py-2 px-1.5 text-slate-700 whitespace-nowrap">
-                    {s.inputs.relativeVolatility_alpha.toFixed(2)}
-                  </td>
-                  <td className="py-2 px-1.5 text-slate-700 whitespace-nowrap">
-                    {s.inputs.feedQuality_q.toFixed(2)}
-                  </td>
-                  <td className="py-2 px-1.5 text-slate-800 whitespace-nowrap">
-                    {s.inputs.refluxRatio_R.toFixed(2)}{' '}
-                    <span className="text-slate-600">
-                      ({s.minimumReflux_Rmin !== null ? s.minimumReflux_Rmin.toFixed(2) : '—'})
-                    </span>
-                  </td>
-                  <td className="py-2 px-1.5 text-slate-700 whitespace-nowrap">
-                    {s.inputs.feedComposition_zF.toFixed(2)}→
-                    {s.inputs.distillateComposition_xD.toFixed(2)}/
-                    {s.inputs.bottomsComposition_xB.toFixed(2)}
-                  </td>
-                  <td className="py-2 px-1.5 text-slate-700 whitespace-nowrap">
-                    {s.distillateFlow_kmol_h.toFixed(1)}/{s.bottomsFlow_kmol_h.toFixed(1)}
-                  </td>
-                  <td className="py-2 px-1.5 font-semibold text-teal-800 whitespace-nowrap">
-                    {s.totalTheoreticalStages !== null && s.fractionalTheoreticalStages !== null
-                      ? `${s.totalTheoreticalStages} (${s.fractionalTheoreticalStages.toFixed(2)})`
-                      : 'Pinched'}
-                  </td>
-                  <td className="py-2 px-1.5 text-slate-800 whitespace-nowrap">
-                    {s.feedStageNumber !== null ? `Stg ${s.feedStageNumber}` : '—'}
-                  </td>
-                  <td className="py-2 px-2 text-right whitespace-nowrap sticky right-0 bg-white">
-                    <div className="inline-flex items-center gap-1 font-sans">
-                      <button
-                        type="button"
-                        onClick={() => onLoadScenario(s.inputs)}
-                        aria-label={`Load ${s.label}`}
-                        className="px-2 py-1 text-[11px] font-semibold text-teal-800 bg-teal-50 border border-teal-200 rounded hover:bg-teal-100 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-700"
-                      >
-                        Load
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onRemoveScenario(s.id)}
-                        aria-label={`Remove ${s.label}`}
-                        className="p-1 text-slate-600 hover:text-rose-700 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-700 rounded"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      </button>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                        <span className="font-semibold text-slate-900">{s.label}</span>
+                        {renderScenarioStatusBadge(evalRow)}
+                      </div>
+                      <div className="inline-flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => onLoadScenario(s.inputs)}
+                          className="px-2.5 py-1 text-[11px] font-semibold text-teal-800 bg-teal-50 border border-teal-200 rounded-md hover:bg-teal-100"
+                        >
+                          Load
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onRemoveScenario(s.id)}
+                          aria-label={`Remove ${s.label}`}
+                          className="p-1 text-slate-500 hover:text-rose-700"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
-                  </td>
-                </tr>
-              ))}
+                    <div className="grid grid-cols-2 gap-2 font-mono text-[11px] tabular-nums">
+                      <div className="bg-white rounded-lg p-2.5 border border-slate-200/80 min-w-0">
+                        <div className="text-[10px] font-sans text-slate-500">α &amp; Feed q</div>
+                        <div className="font-semibold text-slate-900 leading-snug flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                          <span>α = {s.inputs.relativeVolatility_alpha.toFixed(2)}</span>
+                          <span className="text-slate-400">·</span>
+                          <span>q = {s.inputs.feedQuality_q.toFixed(2)}</span>
+                        </div>
+                      </div>
+                      <div className="bg-white rounded-lg p-2.5 border border-slate-200/80 min-w-0">
+                        <div className="text-[10px] font-sans text-slate-500">Reflux R (Rmin)</div>
+                        <div className="font-semibold text-slate-900 leading-snug break-words">
+                          {s.inputs.refluxRatio_R.toFixed(2)} (
+                          {s.minimumReflux_Rmin !== null ? s.minimumReflux_Rmin.toFixed(2) : '—'})
+                        </div>
+                      </div>
+                      <div className="bg-white rounded-lg p-2.5 border border-slate-200/80 min-w-0">
+                        <div className="text-[10px] font-sans text-slate-500">Stages N (Feed NF)</div>
+                        <div className="font-semibold text-teal-800 leading-snug flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                          {s.totalTheoreticalStages !== null &&
+                          s.fractionalTheoreticalStages !== null ? (
+                            <>
+                              <span>
+                                {s.totalTheoreticalStages} (
+                                {s.fractionalTheoreticalStages.toFixed(2)})
+                              </span>
+                              <span>· NF={s.feedStageNumber ?? '—'}</span>
+                            </>
+                          ) : (
+                            <span className="text-rose-700">
+                              {evalRow?.operatingPointStatus === 'unconverged_stages'
+                                ? 'Unconverged'
+                                : 'Pinched'}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="bg-white rounded-lg p-2.5 border border-slate-200/80 min-w-0">
+                        <div className="text-[10px] font-sans text-slate-500">Vapor V (kmol/h)</div>
+                        <div className="font-semibold text-slate-900 leading-snug">
+                          {evalRow ? `${evalRow.rectifyingVapor_V_kmol_h.toFixed(1)} kmol/h` : '—'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
 
-              {/* Current Live Run Row */}
-              <tr className="bg-teal-50/40 font-semibold">
-                <td className="py-2 px-2 font-sans text-teal-950 max-w-[165px] whitespace-normal leading-snug">
-                  Current Live Run
-                </td>
-                <td className="py-2 px-1.5 text-slate-900 whitespace-nowrap">
-                  {inputs.relativeVolatility_alpha.toFixed(2)}
-                </td>
-                <td className="py-2 px-1.5 text-slate-900 whitespace-nowrap">
-                  {inputs.feedQuality_q.toFixed(2)}
-                </td>
-                <td className="py-2 px-1.5 text-slate-900 whitespace-nowrap">
-                  {inputs.refluxRatio_R.toFixed(2)}{' '}
-                  <span className="text-slate-600 font-normal">
-                    (
-                    {results.minimumReflux.minimumRefluxRatio_Rmin !== null
-                      ? results.minimumReflux.minimumRefluxRatio_Rmin.toFixed(2)
-                      : '—'}
-                    )
+              {/* Current Live Run Mobile Card */}
+              <div className="rounded-xl border-2 border-teal-600/70 bg-teal-50/40 p-3.5 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                    <span className="font-bold text-teal-950">Current Live Run</span>
+                    {renderScenarioStatusBadge(liveEvaluatedRow ?? undefined)}
+                  </div>
+                  <span className="px-2 py-0.5 rounded bg-teal-700 text-white text-[10px] font-semibold shrink-0">
+                    Active
                   </span>
-                </td>
-                <td className="py-2 px-1.5 text-slate-900 whitespace-nowrap">
-                  {inputs.feedComposition_zF.toFixed(2)}→
-                  {inputs.distillateComposition_xD.toFixed(2)}/
-                  {inputs.bottomsComposition_xB.toFixed(2)}
-                </td>
-                <td className="py-2 px-1.5 text-slate-900 whitespace-nowrap">
-                  {results.materialBalance.distillateFlow_kmol_h.toFixed(1)}/
-                  {results.materialBalance.bottomsFlow_kmol_h.toFixed(1)}
-                </td>
-                <td className="py-2 px-1.5 text-teal-900 whitespace-nowrap">
-                  {results.stageCalculation.totalTheoreticalStages !== null &&
-                  results.stageCalculation.fractionalTheoreticalStages !== null
-                    ? `${results.stageCalculation.totalTheoreticalStages} (${results.stageCalculation.fractionalTheoreticalStages.toFixed(2)})`
-                    : 'Pinched'}
-                </td>
-                <td className="py-2 px-1.5 text-slate-900 whitespace-nowrap">
-                  {results.stageCalculation.feedStageNumber !== null
-                    ? `Stg ${results.stageCalculation.feedStageNumber}`
-                    : '—'}
-                </td>
-                <td className="py-2 px-2 text-right font-sans text-[11px] text-teal-800 whitespace-nowrap sticky right-0 bg-teal-50/95">
-                  Active
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2 font-mono text-[11px] tabular-nums">
+                  <div className="bg-white rounded-lg p-2.5 border border-teal-200/80 min-w-0">
+                    <div className="text-[10px] font-sans text-slate-500">α &amp; Feed q</div>
+                    <div className="font-semibold text-slate-900 leading-snug flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                      <span>α = {inputs.relativeVolatility_alpha.toFixed(2)}</span>
+                      <span className="text-slate-400">·</span>
+                      <span>q = {inputs.feedQuality_q.toFixed(2)}</span>
+                    </div>
+                  </div>
+                  <div className="bg-white rounded-lg p-2.5 border border-teal-200/80 min-w-0">
+                    <div className="text-[10px] font-sans text-slate-500">Reflux R (Rmin)</div>
+                    <div className="font-semibold text-slate-900 leading-snug break-words">
+                      {inputs.refluxRatio_R.toFixed(2)} (
+                      {results.minimumReflux.minimumRefluxRatio_Rmin !== null
+                        ? results.minimumReflux.minimumRefluxRatio_Rmin.toFixed(2)
+                        : '—'}
+                      )
+                    </div>
+                  </div>
+                  <div className="bg-white rounded-lg p-2.5 border border-teal-200/80 min-w-0">
+                    <div className="text-[10px] font-sans text-slate-500">Stages N (Feed NF)</div>
+                    <div className="font-semibold text-teal-900 leading-snug flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                      {results.stageCalculation.totalTheoreticalStages !== null &&
+                      results.stageCalculation.fractionalTheoreticalStages !== null ? (
+                        <>
+                          <span>
+                            {results.stageCalculation.totalTheoreticalStages} (
+                            {results.stageCalculation.fractionalTheoreticalStages.toFixed(2)})
+                          </span>
+                          <span>· NF={results.stageCalculation.feedStageNumber ?? '—'}</span>
+                        </>
+                      ) : (
+                        <span className="text-rose-700">
+                          {liveEvaluatedRow?.operatingPointStatus === 'unconverged_stages'
+                            ? 'Unconverged'
+                            : 'Pinched'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="bg-white rounded-lg p-2.5 border border-teal-200/80 min-w-0">
+                    <div className="text-[10px] font-sans text-slate-500">Vapor V (kmol/h)</div>
+                    <div className="font-semibold text-slate-900 leading-snug">
+                      {results.internalFlows.rectifyingVapor_V_kmol_h.toFixed(1)} kmol/h
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Tablet & Desktop Full Comparison Table */}
+            <div
+              className="hidden sm:block overflow-x-auto rounded-lg focus-visible:outline-2 focus-visible:outline-teal-700"
+              role="region"
+              aria-label="Distillation Scenario Comparison Table"
+              tabIndex={0}
+              data-testid="distillation-comparison-table-scroller"
+            >
+              <table className="w-full text-left border-collapse text-xs font-mono tabular-nums">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-700 font-sans">
+                    <th className="py-2 px-2 font-semibold whitespace-nowrap">Scenario</th>
+                    <th className="py-2 px-1.5 font-semibold whitespace-nowrap">
+                      <MathInline latex="\alpha / q" />
+                    </th>
+                    <th className="py-2 px-1.5 font-semibold whitespace-nowrap">
+                      <MathInline latex="R\,(R_{\min})" />
+                    </th>
+                    <th className="py-2 px-1.5 font-semibold whitespace-nowrap">
+                      <MathInline latex="z_F \to x_D / x_B" />
+                    </th>
+                    <th className="py-2 px-1.5 font-semibold whitespace-nowrap">
+                      Stages <MathInline latex="N" />
+                    </th>
+                    <th className="py-2 px-1.5 font-semibold whitespace-nowrap">
+                      Feed <MathInline latex="N_F" />
+                    </th>
+                    <th className="py-2 px-1.5 font-semibold whitespace-nowrap">
+                      Vapor <MathInline latex="V" /> (kmol/h)
+                    </th>
+                    <th className="py-2 px-1.5 font-semibold whitespace-nowrap">Design Status</th>
+                    <th className="py-2 px-2 font-semibold text-right whitespace-nowrap sticky right-0 bg-white">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {savedScenarios.map((s) => {
+                    const evalRow = evaluatedRowById.get(s.id);
+                    const isLowestR =
+                      effectiveComparison.isComparable &&
+                      effectiveComparison.lowestRefluxPassingId === s.id;
+                    const isLowestN =
+                      effectiveComparison.isComparable &&
+                      effectiveComparison.lowestStagesPassingId === s.id;
+
+                    return (
+                      <tr key={s.id} className="hover:bg-slate-50/80">
+                        <td className="py-2 px-2 font-sans font-medium text-slate-900 max-w-[175px] whitespace-normal leading-snug">
+                          <div>{s.label}</div>
+                          {(isLowestR || isLowestN) && (
+                            <div className="flex flex-wrap gap-1 mt-0.5">
+                              {isLowestR && (
+                                <span className="px-1.5 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-semibold">
+                                  Lowest R / V
+                                </span>
+                              )}
+                              {isLowestN && (
+                                <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200 text-[10px] font-semibold">
+                                  Fewest N
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-2 px-1.5 text-slate-700 whitespace-nowrap">
+                          {s.inputs.relativeVolatility_alpha.toFixed(2)} /{' '}
+                          {s.inputs.feedQuality_q.toFixed(2)}
+                        </td>
+                        <td className="py-2 px-1.5 text-slate-800 whitespace-nowrap">
+                          {s.inputs.refluxRatio_R.toFixed(2)}{' '}
+                          <span className="text-slate-600">
+                            ({s.minimumReflux_Rmin !== null ? s.minimumReflux_Rmin.toFixed(2) : '—'})
+                          </span>
+                        </td>
+                        <td className="py-2 px-1.5 text-slate-700 whitespace-nowrap">
+                          {s.inputs.feedComposition_zF.toFixed(2)}→
+                          {s.inputs.distillateComposition_xD.toFixed(2)}/
+                          {s.inputs.bottomsComposition_xB.toFixed(2)}
+                        </td>
+                        <td className="py-2 px-1.5 font-semibold text-teal-800 whitespace-nowrap">
+                          {s.totalTheoreticalStages !== null &&
+                          s.fractionalTheoreticalStages !== null ? (
+                            `${s.totalTheoreticalStages} (${s.fractionalTheoreticalStages.toFixed(2)})`
+                          ) : (
+                            <span className="text-rose-700">
+                              {evalRow?.operatingPointStatus === 'unconverged_stages'
+                                ? 'Unconverged'
+                                : 'Pinched'}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2 px-1.5 text-slate-800 whitespace-nowrap">
+                          {s.feedStageNumber !== null ? `Stg ${s.feedStageNumber}` : '—'}
+                        </td>
+                        <td className="py-2 px-1.5 text-slate-800 whitespace-nowrap">
+                          {evalRow ? evalRow.rectifyingVapor_V_kmol_h.toFixed(1) : '—'}
+                        </td>
+                        <td className="py-2 px-1.5 whitespace-nowrap">
+                          {renderScenarioStatusBadge(evalRow)}
+                        </td>
+                        <td className="py-2 px-2 text-right whitespace-nowrap sticky right-0 bg-white">
+                          <div className="inline-flex items-center gap-1 font-sans">
+                            <button
+                              type="button"
+                              onClick={() => onLoadScenario(s.inputs)}
+                              aria-label={`Load ${s.label}`}
+                              className="px-2 py-1 text-[11px] font-semibold text-teal-800 bg-teal-50 border border-teal-200 rounded hover:bg-teal-100 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-700"
+                            >
+                              Load
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onRemoveScenario(s.id)}
+                              aria-label={`Remove ${s.label}`}
+                              className="p-1 text-slate-600 hover:text-rose-700 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-700 rounded"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+
+                  {/* Current Live Run Row */}
+                  <tr className="bg-teal-50/40 font-semibold">
+                    <td className="py-2 px-2 font-sans text-teal-950 max-w-[175px] whitespace-normal leading-snug">
+                      <div>Current Live Run</div>
+                      {effectiveComparison.isComparable &&
+                        (effectiveComparison.lowestRefluxPassingId === 'live' ||
+                          effectiveComparison.lowestStagesPassingId === 'live') && (
+                          <div className="flex flex-wrap gap-1 mt-0.5">
+                            {effectiveComparison.lowestRefluxPassingId === 'live' && (
+                              <span className="px-1.5 py-0.5 rounded bg-teal-100 text-teal-900 border border-teal-300 text-[10px] font-semibold">
+                                Lowest R / V
+                              </span>
+                            )}
+                            {effectiveComparison.lowestStagesPassingId === 'live' && (
+                              <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200 text-[10px] font-semibold">
+                                Fewest N
+                              </span>
+                            )}
+                          </div>
+                        )}
+                    </td>
+                    <td className="py-2 px-1.5 text-slate-900 whitespace-nowrap">
+                      {inputs.relativeVolatility_alpha.toFixed(2)} /{' '}
+                      {inputs.feedQuality_q.toFixed(2)}
+                    </td>
+                    <td className="py-2 px-1.5 text-slate-900 whitespace-nowrap">
+                      {inputs.refluxRatio_R.toFixed(2)}{' '}
+                      <span className="text-slate-600 font-normal">
+                        (
+                        {results.minimumReflux.minimumRefluxRatio_Rmin !== null
+                          ? results.minimumReflux.minimumRefluxRatio_Rmin.toFixed(2)
+                          : '—'}
+                        )
+                      </span>
+                    </td>
+                    <td className="py-2 px-1.5 text-slate-900 whitespace-nowrap">
+                      {inputs.feedComposition_zF.toFixed(2)}→
+                      {inputs.distillateComposition_xD.toFixed(2)}/
+                      {inputs.bottomsComposition_xB.toFixed(2)}
+                    </td>
+                    <td className="py-2 px-1.5 text-teal-900 whitespace-nowrap">
+                      {results.stageCalculation.totalTheoreticalStages !== null &&
+                      results.stageCalculation.fractionalTheoreticalStages !== null ? (
+                        `${results.stageCalculation.totalTheoreticalStages} (${results.stageCalculation.fractionalTheoreticalStages.toFixed(2)})`
+                      ) : (
+                        <span className="text-rose-700">
+                          {liveEvaluatedRow?.operatingPointStatus === 'unconverged_stages'
+                            ? 'Unconverged'
+                            : 'Pinched'}
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-2 px-1.5 text-slate-900 whitespace-nowrap">
+                      {results.stageCalculation.feedStageNumber !== null
+                        ? `Stg ${results.stageCalculation.feedStageNumber}`
+                        : '—'}
+                    </td>
+                    <td className="py-2 px-1.5 text-slate-900 whitespace-nowrap">
+                      {results.internalFlows.rectifyingVapor_V_kmol_h.toFixed(1)}
+                    </td>
+                    <td className="py-2 px-1.5 whitespace-nowrap">
+                      {renderScenarioStatusBadge(liveEvaluatedRow ?? undefined)}
+                    </td>
+                    <td className="py-2 px-2 text-right font-sans text-[11px] text-teal-800 whitespace-nowrap sticky right-0 bg-teal-50/95">
+                      Active
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </>
       )}
     </div>

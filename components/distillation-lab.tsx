@@ -22,6 +22,15 @@ import {
   LabWorkspaceHeader,
   MathInline,
 } from '@/components/lab-shared';
+import {
+  DEFAULT_DISTILLATION_CONSTRAINTS,
+  DistillationDesignConstraints,
+  INTERNAL_FLOW_DISCLAIMER,
+  evaluateDistillationDesign,
+  evaluateDistillationScenarioComparisons,
+  generateTargetAwareRefluxSensitivity,
+} from '@/lib/distillation-experiment';
+import { DistillationExperimentPanel } from './distillation-experiment-panel';
 import { DistillationSchematic } from './distillation-schematic';
 import {
   DistillationCharts,
@@ -242,12 +251,43 @@ export function DistillationLab() {
   const [inputs, setInputs] = useState<DistillationInputs>({
     ...DEFAULT_DISTILLATION_INPUTS,
   });
+  const [designConstraints, setDesignConstraints] = useState<DistillationDesignConstraints>({
+    ...DEFAULT_DISTILLATION_CONSTRAINTS,
+  });
   const [selectedPresetId, setSelectedPresetId] = useState<string>('baseline-moderate-alpha');
   const [savedScenarios, setSavedScenarios] = useState<SavedDistillationScenario[]>(() => [
     buildInitialDistillationScenario(),
   ]);
 
   const results = useMemo(() => calculateDistillation(inputs), [inputs]);
+
+  const designEvaluation = useMemo(
+    () => evaluateDistillationDesign(inputs, results, designConstraints),
+    [inputs, results, designConstraints]
+  );
+
+  const refluxSensitivity = useMemo(
+    () => generateTargetAwareRefluxSensitivity(inputs, designConstraints, designEvaluation),
+    [inputs, designConstraints, designEvaluation]
+  );
+
+  const scenarioComparison = useMemo(
+    () =>
+      evaluateDistillationScenarioComparisons(
+        savedScenarios,
+        inputs,
+        results,
+        designConstraints
+      ),
+    [savedScenarios, inputs, results, designConstraints]
+  );
+
+  const handleUpdateDesignConstraints = (patch: Partial<DistillationDesignConstraints>) => {
+    setDesignConstraints((prev) => ({
+      ...prev,
+      ...patch,
+    }));
+  };
 
   const handleInputChange = (
     key: Extract<keyof DistillationInputs, string>,
@@ -273,6 +313,7 @@ export function DistillationLab() {
   const handleReset = () => {
     setSelectedPresetId('baseline-moderate-alpha');
     setInputs({ ...DEFAULT_DISTILLATION_INPUTS });
+    setDesignConstraints({ ...DEFAULT_DISTILLATION_CONSTRAINTS });
   };
 
   const handleSelectPreset = (presetId: string) => {
@@ -321,6 +362,9 @@ export function DistillationLab() {
     if (!results.isValid) return;
     const { materialBalance, internalFlows, operatingLines, minimumReflux, stageCalculation } =
       results;
+    const { operatingPointCheck, feasibilitySearch } = designEvaluation;
+    const { requiredReflux, feasibleWindow } = feasibilitySearch;
+    const evaluatedById = new Map(scenarioComparison.rows.map((r) => [r.id, r]));
 
     downloadSimulationCsv('entrolume-binary-distillation-mccabe-thiele', [
       {
@@ -329,8 +373,25 @@ export function DistillationLab() {
         rows: [
           ['Thermodynamic Model', 'Hypothetical binary mixture (A more volatile than B), Constant Relative Volatility alpha'],
           ['Column Flow Model', 'Steady-State Constant Molar Overflow (CMO), Adiabatic Column Sections'],
-          ['Stage Convention', 'Total Condenser = 0 Equilibrium Stages; Partial Reboiler = 1 Equilibrium Stage'],
-          ['Feasibility Status', results.feasibilityLabel],
+          ['Stage Convention', 'Total Condenser = 0 Equilibrium Stages; Partial Reboiler = 1 Equilibrium Stage (Ideal Theoretical Stages != Physical Trays)'],
+          ['Internal Vapor Flow Scope', INTERNAL_FLOW_DISCLAIMER],
+          ['Solver Feasibility Status', results.feasibilityLabel],
+          ['Column Design Evaluation Status', designEvaluation.statusLabel],
+        ],
+      },
+      {
+        title: 'Column Design Constraints & Feasibility Evaluation',
+        headers: ['Design Quantity', 'Value', 'Unit / Note'],
+        rows: [
+          ['Maximum Theoretical Stages (N_max)', designConstraints.maxTheoreticalStages, 'integer stages (incl. partial reboiler, excl. condenser)'],
+          ['Maximum Allowable Reflux Ratio (R_max)', designConstraints.maxRefluxRatio.toFixed(3), 'L / D'],
+          ['Current Operating-Point Status', operatingPointCheck.statusLabel, operatingPointCheck.meetsAllConstraints ? 'PASS' : 'FAIL'],
+          ['Stage Budget Check', operatingPointCheck.stageCheck.pass === null ? 'Not Evaluated' : operatingPointCheck.stageCheck.pass ? 'PASS' : 'FAIL', operatingPointCheck.stageCheck.summary],
+          ['Reflux Limit Check', operatingPointCheck.refluxCheck.pass === null ? 'Not Evaluated' : operatingPointCheck.refluxCheck.pass ? 'PASS' : 'FAIL', operatingPointCheck.refluxCheck.summary],
+          ['Overall Feasibility Search', feasibilitySearch.statusLabel, feasibleWindow ? `Feasible R in [${feasibleWindow.minR.toFixed(3)}, ${feasibleWindow.maxR.toFixed(3)}]` : 'No feasible window within active R_max'],
+          ['Estimated Min. Reflux for Stage Budget (R_req)', requiredReflux.found && requiredReflux.estimatedRequiredReflux_R !== null ? requiredReflux.estimatedRequiredReflux_R.toFixed(3) : 'None in explored range', 'distinct from infinite-stage R_min'],
+          ['Explored Validated Reflux Domain', `[${requiredReflux.exploredMinR.toFixed(3)}, ${requiredReflux.exploredMaxR.toFixed(2)}]`, 'model search bounds'],
+          ['Scenario Set Fair Comparability', scenarioComparison.isComparable ? 'Comparable (only R varies)' : scenarioComparison.comparisonWarning ?? 'Not Comparable', scenarioComparison.isComparable ? `${scenarioComparison.passingCount} of ${scenarioComparison.rows.length} runs meet active limits` : `Differs in: ${scenarioComparison.differingParameters.join('; ')}`],
         ],
       },
       {
@@ -354,9 +415,9 @@ export function DistillationLab() {
           ['Bottoms Molar Flow Rate', 'B', materialBalance.bottomsFlow_kmol_h.toFixed(4), 'kmol/h'],
           ['Light Component Recovery in Distillate', 'Recovery_A', materialBalance.lightRecoveryInDistillate_pct.toFixed(2), '%'],
           ['Rectifying Liquid Flow', 'L', internalFlows.rectifyingLiquid_L_kmol_h.toFixed(4), 'kmol/h'],
-          ['Rectifying Vapor Flow', 'V', internalFlows.rectifyingVapor_V_kmol_h.toFixed(4), 'kmol/h'],
+          ['Rectifying Vapor Flow (CMO Circulation Indicator)', 'V', internalFlows.rectifyingVapor_V_kmol_h.toFixed(4), 'kmol/h (not kW heat duty)'],
           ['Stripping Liquid Flow', 'L_bar', internalFlows.strippingLiquid_Lbar_kmol_h.toFixed(4), 'kmol/h'],
-          ['Stripping Vapor Flow', 'V_bar', internalFlows.strippingVapor_Vbar_kmol_h.toFixed(4), 'kmol/h'],
+          ['Stripping Vapor Flow (CMO Circulation Indicator)', 'V_bar', internalFlows.strippingVapor_Vbar_kmol_h.toFixed(4), 'kmol/h (not kW heat duty)'],
           ['Minimum Reflux Ratio', 'R_min', minimumReflux.minimumRefluxRatio_Rmin !== null ? minimumReflux.minimumRefluxRatio_Rmin.toFixed(4) : 'N/A', 'L_min / D'],
           ['Operating-to-Minimum Reflux Ratio', 'R / R_min', minimumReflux.operatingToMinRefluxRatio !== null ? minimumReflux.operatingToMinRefluxRatio.toFixed(4) : 'N/A', 'dimensionless'],
           ['Fenske Minimum Stages (Total Reflux)', 'N_min', minimumReflux.fenskeMinimumStages_Nmin !== null ? minimumReflux.fenskeMinimumStages_Nmin.toFixed(4) : 'N/A', 'stages'],
@@ -380,23 +441,28 @@ export function DistillationLab() {
         ]),
       },
       {
-        title: 'Saved Scenario Comparison Runs',
-        headers: ['Scenario Label', 'alpha', 'q', 'R', 'R_min', 'zF', 'xD', 'xB', 'D (kmol/h)', 'B (kmol/h)', 'N_total', 'N_frac', 'Feed Stage NF'],
-        rows: savedScenarios.map((s) => [
-          s.label,
-          s.inputs.relativeVolatility_alpha.toFixed(2),
-          s.inputs.feedQuality_q.toFixed(2),
-          s.inputs.refluxRatio_R.toFixed(2),
-          s.minimumReflux_Rmin !== null ? s.minimumReflux_Rmin.toFixed(3) : 'N/A',
-          s.inputs.feedComposition_zF.toFixed(2),
-          s.inputs.distillateComposition_xD.toFixed(2),
-          s.inputs.bottomsComposition_xB.toFixed(2),
-          s.distillateFlow_kmol_h.toFixed(2),
-          s.bottomsFlow_kmol_h.toFixed(2),
-          s.totalTheoreticalStages ?? 'Pinched',
-          s.fractionalTheoreticalStages !== null ? s.fractionalTheoreticalStages.toFixed(2) : 'Pinched',
-          s.feedStageNumber ?? 'N/A',
-        ]),
+        title: 'Saved Scenario Comparison Runs (Evaluated Against Active Constraints)',
+        headers: ['Scenario Label', 'alpha', 'q', 'R', 'R_min', 'zF', 'xD', 'xB', 'D (kmol/h)', 'B (kmol/h)', 'V (kmol/h)', 'N_total', 'N_frac', 'Feed Stage NF', 'Design Status'],
+        rows: savedScenarios.map((s) => {
+          const evalRow = evaluatedById.get(s.id);
+          return [
+            s.label,
+            s.inputs.relativeVolatility_alpha.toFixed(2),
+            s.inputs.feedQuality_q.toFixed(2),
+            s.inputs.refluxRatio_R.toFixed(2),
+            s.minimumReflux_Rmin !== null ? s.minimumReflux_Rmin.toFixed(3) : 'N/A',
+            s.inputs.feedComposition_zF.toFixed(2),
+            s.inputs.distillateComposition_xD.toFixed(2),
+            s.inputs.bottomsComposition_xB.toFixed(2),
+            s.distillateFlow_kmol_h.toFixed(2),
+            s.bottomsFlow_kmol_h.toFixed(2),
+            evalRow ? evalRow.rectifyingVapor_V_kmol_h.toFixed(2) : 'N/A',
+            s.totalTheoreticalStages ?? (evalRow?.operatingPointStatus === 'unconverged_stages' ? 'Unconverged' : 'Pinched'),
+            s.fractionalTheoreticalStages !== null ? s.fractionalTheoreticalStages.toFixed(2) : (evalRow?.operatingPointStatus === 'unconverged_stages' ? 'Unconverged' : 'Pinched'),
+            s.feedStageNumber ?? 'N/A',
+            evalRow ? evalRow.statusLabel : s.feasibilityLabel,
+          ];
+        }),
       },
     ]);
   };
@@ -519,8 +585,17 @@ export function DistillationLab() {
           />
         </div>
 
-        {/* RIGHT COLUMN: McCabe-Thiele Diagram -> Primary 4 KPIs -> Additional Metrics -> Column Schematic & Secondary Charts */}
+        {/* RIGHT COLUMN: Column Design Scorecard -> McCabe-Thiele Diagram -> Primary 4 KPIs -> Additional Metrics -> Column Schematic & Secondary Charts */}
         <div className="lg:col-span-8 min-w-0 space-y-5">
+          {/* 0. Compact Column Design Objective & Specification Scorecard */}
+          <DistillationExperimentPanel
+            inputs={inputs}
+            results={results}
+            constraints={designConstraints}
+            evaluation={designEvaluation}
+            onUpdateConstraints={handleUpdateDesignConstraints}
+          />
+
           {/* 1. Primary Interactive McCabe–Thiele Graphical Diagram */}
           <DistillationCharts
             inputs={inputs}
@@ -703,6 +778,10 @@ export function DistillationLab() {
             onLoadScenario={handleApplyGuidedInputs}
             onClearScenarios={handleClearScenarios}
             renderSection="secondary"
+            designConstraints={designConstraints}
+            designEvaluation={designEvaluation}
+            refluxSensitivity={refluxSensitivity}
+            scenarioComparison={scenarioComparison}
           />
         </div>
       </div>
