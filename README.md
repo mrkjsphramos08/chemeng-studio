@@ -180,5 +180,3 @@ npm run build
     - Context-aware AI tutoring grounded directly in verified simulation states and calculation engines.
 14. **Phase 4 — Machine Learning Workspace** *(Planned)*
     - Engineering dataset upload, regression modeling, evaluation, and comparison with first-principles conservation models.
-15. **Phase 5 — Academic SaaS Features** *(Planned)*
-    - Student accounts, instructor dashboards, course assignments, experiment submissions, and institutional subscriptions.

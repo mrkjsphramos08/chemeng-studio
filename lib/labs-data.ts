@@ -2524,17 +2524,5 @@ export const DEVELOPMENT_ROADMAP: RoadmapPhaseItem[] = [
       'Physics-informed comparisons against first-principles simulations',
     ],
   },
-  {
-    phase: 'Phase 5',
-    title: 'Academic SaaS Features',
-    status: 'Planned',
-    summary:
-      'Full institutional classroom infrastructure for university departments, faculty, and enrolled undergraduate cohorts.',
-    items: [
-      'Student authentication, profiles, and learning progress tracking',
-      'Instructor dashboards, course management, and virtual lab assignments',
-      'Experiment submissions, institutional administration, and subscriptions',
-    ],
-  },
 ];
 
