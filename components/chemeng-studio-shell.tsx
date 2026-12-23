@@ -1,24 +1,77 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
 import { Navbar, ActiveView } from '@/components/navbar';
 import { LandingSections } from '@/components/landing-sections';
 import { LabsDirectory, AvailableLabId } from '@/components/labs-directory';
-import { HeatExchangerLab } from '@/components/heat-exchanger-lab';
-import { FluidMechanicsLab } from '@/components/fluid-mechanics-lab';
-import { ReactionEngineeringLab } from '@/components/reaction-engineering-lab';
-import { DistillationLab } from '@/components/distillation-lab';
-import { ThermodynamicsLab } from '@/components/thermodynamics-lab';
-import { ProcessControlLab } from '@/components/process-control-lab';
+import {
+  CommandSwitcher,
+  StudioShellNavContext,
+} from '@/components/lab-shared';
 import { buildViewUrl, parseViewFromSearch } from '@/lib/navigation';
+
+function LabLoadingFallback() {
+  return (
+    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 py-8">
+      <div className="h-12 w-full rounded-xl bg-slate-200/70 dark:bg-slate-800/70 animate-pulse mb-4" />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-4 h-[520px] rounded-2xl bg-slate-200/60 dark:bg-slate-800/60 animate-pulse" />
+        <div className="lg:col-span-8 space-y-4">
+          <div className="h-32 rounded-2xl bg-slate-200/60 dark:bg-slate-800/60 animate-pulse" />
+          <div className="h-[360px] rounded-2xl bg-slate-200/60 dark:bg-slate-800/60 animate-pulse" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const HeatExchangerLab = dynamic(
+  () => import('@/components/heat-exchanger-lab').then((m) => m.HeatExchangerLab),
+  { loading: () => <LabLoadingFallback /> }
+);
+const FluidMechanicsLab = dynamic(
+  () => import('@/components/fluid-mechanics-lab').then((m) => m.FluidMechanicsLab),
+  { loading: () => <LabLoadingFallback /> }
+);
+const ReactionEngineeringLab = dynamic(
+  () => import('@/components/reaction-engineering-lab').then((m) => m.ReactionEngineeringLab),
+  { loading: () => <LabLoadingFallback /> }
+);
+const DistillationLab = dynamic(
+  () => import('@/components/distillation-lab').then((m) => m.DistillationLab),
+  { loading: () => <LabLoadingFallback /> }
+);
+const ThermodynamicsLab = dynamic(
+  () => import('@/components/thermodynamics-lab').then((m) => m.ThermodynamicsLab),
+  { loading: () => <LabLoadingFallback /> }
+);
+const ProcessControlLab = dynamic(
+  () => import('@/components/process-control-lab').then((m) => m.ProcessControlLab),
+  { loading: () => <LabLoadingFallback /> }
+);
 
 interface ChemEngStudioShellProps {
   initialView: ActiveView;
 }
 
+const LAB_VIEWS = new Set<ActiveView>([
+  'heat-exchanger',
+  'fluid-mechanics',
+  'reaction-engineering',
+  'distillation',
+  'thermodynamics',
+  'process-control',
+]);
+
 export function ChemEngStudioShell({ initialView }: ChemEngStudioShellProps) {
+  const router = useRouter();
   const [activeView, setActiveView] = useState<ActiveView>(initialView);
+  const [commandOpen, setCommandOpen] = useState(false);
   const mainRef = useRef<HTMLElement | null>(null);
+
+  const isStudioLabView = LAB_VIEWS.has(activeView);
 
   // Sync with browser URL on mount and browser Back / Forward (popstate)
   useEffect(() => {
@@ -36,7 +89,19 @@ export function ChemEngStudioShell({ initialView }: ChemEngStudioShellProps) {
     };
   }, []);
 
-  const handleSelectView = (view: ActiveView, sectionId?: string) => {
+  // Global ⌘K / Ctrl+K shortcut for quick switcher
+  useEffect(() => {
+    const handleGlobalKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKey);
+    return () => window.removeEventListener('keydown', handleGlobalKey);
+  }, []);
+
+  const handleSelectView = useCallback((view: ActiveView, sectionId?: string) => {
     setActiveView(view);
     if (typeof window !== 'undefined') {
       const nextUrl = buildViewUrl(view, sectionId);
@@ -56,12 +121,19 @@ export function ChemEngStudioShell({ initialView }: ChemEngStudioShellProps) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     }
-  };
+  }, []);
 
-  const handleOpenLab = (labId?: string) => {
-    const validLabId = (labId ?? 'heat-exchanger') as AvailableLabId;
-    handleSelectView(validLabId);
-  };
+  const handleOpenLab = useCallback(
+    (labId?: string) => {
+      const validLabId = (labId ?? 'heat-exchanger') as AvailableLabId;
+      handleSelectView(validLabId);
+    },
+    [handleSelectView]
+  );
+
+  const handleOpenCommandPalette = useCallback(() => {
+    setCommandOpen(true);
+  }, []);
 
   const handleSkipToMain = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
@@ -73,47 +145,70 @@ export function ChemEngStudioShell({ initialView }: ChemEngStudioShellProps) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-900 overflow-x-clip">
-      <a
-        href="#main-content"
-        onClick={handleSkipToMain}
-        data-testid="skip-to-main-link"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:inline-flex focus:items-center focus:rounded-lg focus:bg-slate-900 focus:px-4 focus:py-2.5 focus:text-xs focus:font-semibold focus:text-white focus:shadow-lg focus:ring-2 focus:ring-teal-400 focus:ring-offset-2 focus:outline-none"
-      >
-        Skip to main content
-      </a>
+    <StudioShellNavContext.Provider
+      value={{
+        activeView,
+        selectView: handleSelectView,
+        openCommandPalette: handleOpenCommandPalette,
+      }}
+    >
+      <div className="min-h-screen flex flex-col bg-[#F8FAFC] dark:bg-slate-950 text-slate-900 dark:text-slate-100 overflow-x-clip">
+        <a
+          href="#main-content"
+          onClick={handleSkipToMain}
+          data-testid="skip-to-main-link"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[130] focus:inline-flex focus:items-center focus:rounded-lg focus:bg-slate-900 focus:px-4 focus:py-2.5 focus:text-xs focus:font-semibold focus:text-white focus:shadow-lg focus:ring-2 focus:ring-teal-400 focus:ring-offset-2 focus:outline-none"
+        >
+          Skip to main content
+        </a>
 
-      <Navbar activeView={activeView} onSelectView={handleSelectView} />
-
-      <main
-        id="main-content"
-        ref={mainRef}
-        tabIndex={-1}
-        className="flex-1 min-w-0 focus:outline-none"
-      >
-        {activeView === 'overview' && (
-          <LandingSections
-            onOpenLab={handleOpenLab}
-            onOpenDirectory={() => handleSelectView('directory')}
+        {/* Render marketing header ONLY on Overview and Directory views; Labs use the 48px Studio Top Bar */}
+        {!isStudioLabView && (
+          <Navbar
+            activeView={activeView}
+            onSelectView={handleSelectView}
+            onOpenCommandPalette={handleOpenCommandPalette}
           />
         )}
 
-        {activeView === 'directory' && (
-          <LabsDirectory onOpenLab={handleOpenLab} />
-        )}
+        <main
+          id="main-content"
+          ref={mainRef}
+          tabIndex={-1}
+          className="flex-1 min-w-0 focus:outline-none"
+        >
+          {activeView === 'overview' && (
+            <LandingSections
+              onOpenLab={handleOpenLab}
+              onOpenDirectory={() => handleSelectView('directory')}
+            />
+          )}
 
-        {activeView === 'heat-exchanger' && <HeatExchangerLab />}
+          {activeView === 'directory' && (
+            <LabsDirectory onOpenLab={handleOpenLab} />
+          )}
 
-        {activeView === 'fluid-mechanics' && <FluidMechanicsLab />}
+          {activeView === 'heat-exchanger' && <HeatExchangerLab />}
 
-        {activeView === 'reaction-engineering' && <ReactionEngineeringLab />}
+          {activeView === 'fluid-mechanics' && <FluidMechanicsLab />}
 
-        {activeView === 'distillation' && <DistillationLab />}
+          {activeView === 'reaction-engineering' && <ReactionEngineeringLab />}
 
-        {activeView === 'thermodynamics' && <ThermodynamicsLab />}
+          {activeView === 'distillation' && <DistillationLab />}
 
-        {activeView === 'process-control' && <ProcessControlLab />}
-      </main>
-    </div>
+          {activeView === 'thermodynamics' && <ThermodynamicsLab />}
+
+          {activeView === 'process-control' && <ProcessControlLab />}
+        </main>
+
+        <CommandSwitcher
+          open={commandOpen}
+          onClose={() => setCommandOpen(false)}
+          activeView={activeView}
+          onSelectView={handleSelectView}
+          onOpenChangelog={() => router.push('/changelog')}
+        />
+      </div>
+    </StudioShellNavContext.Provider>
   );
 }

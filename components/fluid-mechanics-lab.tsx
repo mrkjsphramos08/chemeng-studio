@@ -24,7 +24,7 @@ import {
   LabSliderControlConfig,
   LabTheoryDisclosureCard,
   LabValidationAlerts,
-  LabWorkspaceHeader,
+  LabWorkbenchShell,
   MathInline,
 } from '@/components/lab-shared';
 import { FluidMechanicsExperimentPanel } from './fluid-mechanics-experiment-panel';
@@ -34,8 +34,6 @@ import {
   SavedFluidScenario,
 } from './fluid-mechanics-charts';
 import { CheckCircle2, Info } from 'lucide-react';
-
-type FluidControlGroup = 'flow' | 'pipe' | 'fluid' | 'pumping';
 
 const FLUID_CONTROL_GROUPS: LabControlGroup[] = [
   { id: 'flow', title: 'Flow Condition' },
@@ -106,7 +104,8 @@ const FLUID_PARAMETER_CONTROLS: LabSliderControlConfig<
     inputMax: 50,
     inputStep: 'any',
     group: 'pipe',
-    helperText: 'Smooth tubing $\\approx 0.0015\\text{ mm}$ · Commercial steel $\\approx 0.045\\text{ mm}$ · Cast iron $\\approx 0.26\\text{–}0.8\\text{ mm}$',
+    helperText:
+      'Smooth tubing $\\approx 0.0015\\text{ mm}$ · Commercial steel $\\approx 0.045\\text{ mm}$ · Cast iron $\\approx 0.26\\text{–}0.8\\text{ mm}$',
   },
   {
     key: 'minorLossK',
@@ -151,7 +150,8 @@ const FLUID_PARAMETER_CONTROLS: LabSliderControlConfig<
     inputMax: 50,
     inputStep: 'any',
     group: 'fluid',
-    helperText: 'Water ($20\\,^\\circ\\mathrm{C}$) $\\approx 0.001002\\text{ Pa}\\cdot\\text{s}$ · Glycerin solution $\\approx 0.050\\text{ Pa}\\cdot\\text{s}$',
+    helperText:
+      'Water ($20\\,^\\circ\\mathrm{C}$) $\\approx 0.001002\\text{ Pa}\\cdot\\text{s}$ · Glycerin solution $\\approx 0.050\\text{ Pa}\\cdot\\text{s}$',
   },
   {
     key: 'elevationDiff_m',
@@ -184,44 +184,6 @@ const FLUID_PARAMETER_CONTROLS: LabSliderControlConfig<
   },
 ];
 
-const FLUID_LEARNING_OBJECTIVES = [
-  {
-    title: '1. Reynolds & Regimes:',
-    detail: 'Classify Laminar ($\\mathrm{Re} < 2,100$), Transitional ($2,100\\text{–}4,000$), and Turbulent ($\\mathrm{Re} > 4,000$) pipe flow.',
-  },
-  {
-    title: '2. Friction & Moody Chart:',
-    detail: 'Contrast roughness-independent $64/\\mathrm{Re}$ laminar flow against Colebrook–White turbulent drag.',
-  },
-  {
-    title: '3. Major vs. Minor Losses:',
-    detail: 'Evaluate $D^{-5}$ diameter sensitivity and compare straight-pipe $h_f$ with fitting losses $h_m$.',
-  },
-  {
-    title: '4. Pump Head & Power:',
-    detail: 'Distinguish frictional $\\Delta P_{\\mathrm{f}}$ from static elevation lift $\\Delta z$ and size required shaft power $P_s$.',
-  },
-];
-
-const FLUID_WORKFLOW_STEPS = [
-  {
-    title: 'Step 1 — Configure',
-    detail: 'Select a hydraulic preset or tune flow rate $Q$, pipe diameter $D$, roughness $\\varepsilon$, and fluid $\\mu$.',
-  },
-  {
-    title: 'Step 2 — Simulate',
-    detail: 'Inspect velocity $v$, Reynolds number $\\mathrm{Re}$, Darcy/Fanning friction factors, head losses, and pump power.',
-  },
-  {
-    title: 'Step 3 — Analyze',
-    detail: 'Examine $\\Delta P$ vs. $Q$, the log-log Moody diagram, pump head curves, and saved scenario rows.',
-  },
-  {
-    title: 'Step 4 — Reflect',
-    detail: 'Test the 5 guided fluid-mechanics hypotheses and verify your reasoning with self-checks.',
-  },
-];
-
 const FLUID_MODEL_ASSUMPTIONS = [
   {
     label: '1. Steady incompressible flow',
@@ -249,7 +211,7 @@ const FLUID_MODEL_ASSUMPTIONS = [
   },
   {
     label: '7. No $H\\text{–}Q$ curve / NPSH',
-    detail: 'Pump curves and cavitation margins planned for later modules',
+    detail: 'Centrifugal pump curves and cavitation margins are outside current model scope',
   },
 ];
 
@@ -481,12 +443,12 @@ export function FluidMechanicsLab() {
 
   const regimeColorClass =
     results.flowRegime === 'Turbulent'
-      ? 'text-2xl text-teal-800'
+      ? 'text-2xl text-blue-700 dark:text-blue-400'
       : results.flowRegime === 'Laminar'
-      ? 'text-2xl text-sky-800'
+      ? 'text-2xl text-sky-700 dark:text-sky-400'
       : results.flowRegime === 'Transitional'
-      ? 'text-2xl text-amber-800'
-      : 'text-2xl text-slate-600';
+      ? 'text-2xl text-amber-700 dark:text-amber-400'
+      : 'text-2xl text-slate-600 dark:text-slate-400';
 
   const frictionSplitMajorPct =
     results.totalFrictionHeadLoss_m > 0
@@ -494,543 +456,510 @@ export function FluidMechanicsLab() {
       : 0;
 
   return (
-    <section
-      aria-label="Fluid Mechanics Virtual Laboratory"
-      className="max-w-[1360px] mx-auto px-4 sm:px-6 py-5 lg:py-6 space-y-5"
-      data-testid="fluid-mechanics-lab-workspace"
-    >
-      {/* Shared Laboratory Workspace Header */}
-      <LabWorkspaceHeader
-        kickerItems={['Lab 02', 'Fluid Mechanics', 'SI Units']}
-        title="Fluid Flow & Pipe Hydraulics Virtual Laboratory"
-        description="Analyze incompressible pipe flow regimes, Darcy–Weisbach friction losses, and pumping head requirements."
-        presets={FLUID_MECHANICS_PRESETS}
-        selectedPresetId={selectedPresetId}
+    <div data-testid="fluid-mechanics-lab-workspace">
+      <LabWorkbenchShell
+        labId="fluid-mechanics"
+        labCode="02"
+        labTitle="Fluid Flow & Pipe Hydraulics Virtual Laboratory"
+        labShortTitle="Fluid Mechanics"
+        presets={FLUID_MECHANICS_PRESETS.map((p) => ({ id: p.id, label: p.name }))}
+        activePresetId={selectedPresetId === 'custom' ? '' : selectedPresetId}
         onSelectPreset={handleSelectPreset}
-        onSaveScenario={() => handleSaveCurrentScenario()}
-        savedCount={savedScenarios.length}
-        canSave={results.isValid}
-        onDownloadCsv={handleDownloadCsv}
-        canDownload={results.isValid}
+        onSaveRun={() => handleSaveCurrentScenario()}
+        canSaveRun={results.isValid}
+        onExportCsv={handleDownloadCsv}
+        canExportCsv={results.isValid}
         onReset={handleReset}
-        learningObjectives={FLUID_LEARNING_OBJECTIVES}
-        workflowSteps={FLUID_WORKFLOW_STEPS}
-      />
+        savedRunsCount={savedScenarios.length}
+        parameterPanel={
+          <LabParameterPanel<FluidMechanicsInputs>
+            subtitle="Consistent SI & metric inputs (instant hydraulic solver)"
+            groups={FLUID_CONTROL_GROUPS}
+            controls={FLUID_PARAMETER_CONTROLS}
+            values={inputs}
+            onChange={handleInputChange}
+            onReset={handleReset}
+            footerContent={
+              results.isValid ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 px-3 py-2 rounded-lg font-mono text-[11px] tabular-nums">
+                  <span className="inline-flex items-center gap-1.5 font-sans font-semibold text-slate-900 dark:text-slate-100">
+                    {results.flowRegime === 'Transitional' ? (
+                      <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                    ) : (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    )}
+                    Regime: {results.flowRegime}
+                  </span>
+                  <span>
+                    {results.flowRegime === 'Zero Flow'
+                      ? 'A = ' + (results.area_m2 * 1e4).toFixed(2) + ' cm²'
+                      : `f_D = ${results.darcyFrictionFactor.toFixed(4)}`}
+                  </span>
+                </div>
+              ) : null
+            }
+          />
+        }
+        alerts={
+          <LabValidationAlerts
+            issues={results.validationIssues}
+            warningTitle="Hydraulic Regime & Model Scope Advisory"
+          />
+        }
+        simulateContent={
+          <div className="space-y-4">
+            {/* Primary 4 KPI Summary */}
+            <div
+              className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"
+              data-testid="fluid-results-dashboard"
+            >
+              <LabMetricCard
+                label="Reynolds Number ($\mathrm{Re}$)"
+                value={
+                  results.isValid
+                    ? Math.round(results.reynoldsNumber).toLocaleString()
+                    : '—'
+                }
+                subtext={
+                  results.isValid
+                    ? `${results.flowRegime} · $\\varepsilon/D$ = ${results.relativeRoughness.toExponential(2)}`
+                    : '—'
+                }
+                testId="metric-reynolds"
+              />
+              <LabMetricCard
+                label="Darcy Friction Factor ($f_D$)"
+                value={
+                  results.isValid
+                    ? results.flowRegime === 'Zero Flow'
+                      ? '0.0000'
+                      : results.darcyFrictionFactor.toFixed(4)
+                    : '—'
+                }
+                subtext={
+                  results.isValid
+                    ? `Fanning $f_F = f_D/4$ = ${results.fanningFrictionFactor.toFixed(4)}`
+                    : '—'
+                }
+                testId="metric-friction-factor"
+              />
+              <LabMetricCard
+                label="Frictional Pressure Loss ($\Delta P_{\mathrm{f}}$)"
+                value={
+                  results.isValid
+                    ? `${results.frictionalPressureLoss_kPa.toFixed(2)} kPa`
+                    : '—'
+                }
+                subtext={
+                  results.isValid
+                    ? `Static $\\Delta z$ term: ${results.elevationPressure_kPa.toFixed(2)} kPa`
+                    : '—'
+                }
+                testId="metric-pressure-loss"
+                valueClassName="text-xl sm:text-2xl text-rose-700 dark:text-rose-400"
+              />
+              <LabMetricCard
+                label="Required Pump Head ($H$)"
+                value={results.isValid ? `${results.requiredPumpHead_m.toFixed(2)} m` : '—'}
+                subtext={
+                  results.isValid
+                    ? `$H = \\Delta z$ (${inputs.elevationDiff_m.toFixed(1)}) + friction (${results.totalFrictionHeadLoss_m.toFixed(2)})`
+                    : '—'
+                }
+                testId="metric-pump-head"
+                valueClassName="text-xl sm:text-2xl text-blue-700 dark:text-blue-400"
+              />
+            </div>
 
-      {/* Shared Validation Error & Regime / Scope Advisory Banners */}
-      <LabValidationAlerts
-        issues={results.validationIssues}
-        warningTitle="Hydraulic Regime & Model Scope Advisory"
-      />
+            {/* Pipe Sizing & Hydraulic Design Objective Scorecard */}
+            <FluidMechanicsExperimentPanel
+              inputs={inputs}
+              results={results}
+              constraints={designConstraints}
+              evaluation={experimentEvaluation}
+              onChangeMaxPressureLoss={handleChangeMaxPressureLoss}
+              onChangeMaxVelocity={handleChangeMaxVelocity}
+            />
 
-      {/* Main 2-Zone Sandbox Layout: Controls Deck (Left 4 cols) + Stage & Dashboard (Right 8 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <LabParameterPanel<FluidMechanicsInputs>
-          subtitle="Consistent SI & metric inputs (instant hydraulic solver)"
-          groups={FLUID_CONTROL_GROUPS}
-          controls={FLUID_PARAMETER_CONTROLS}
-          values={inputs}
-          onChange={handleInputChange}
-          onReset={handleReset}
-          footerContent={
-            results.isValid ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 text-slate-700 bg-slate-50 border border-slate-200 px-3 py-2.5 rounded-lg font-mono text-[11px] tabular-nums">
-                <span className="inline-flex items-center gap-1.5 font-sans font-semibold text-slate-900">
-                  {results.flowRegime === 'Transitional' ? (
-                    <Info className="w-4 h-4 text-amber-700 shrink-0" />
+            {/* Primary Physics-Driven Piping Schematic */}
+            <FluidMechanicsSchematic inputs={inputs} results={results} />
+
+            {/* Primary Target-Aware Pipe Diameter Sensitivity Chart */}
+            <FluidMechanicsCharts
+              section="primary"
+              inputs={inputs}
+              results={results}
+              constraints={designConstraints}
+              evaluation={experimentEvaluation}
+              savedScenarios={savedScenarios}
+              onSaveCurrentScenario={handleSaveCurrentScenario}
+              onRemoveScenario={handleRemoveScenario}
+              onLoadScenario={handleApplyGuidedInputs}
+              onClearScenarios={handleClearScenarios}
+            />
+
+            {/* Secondary KPIs (Collapsible Additional Metrics) */}
+            <LabAdditionalMetricsDisclosure
+              count={5}
+              summary="Flow Velocity ($v$), Flow Regime, Major/Minor Head Losses ($h_f, h_m$), and Shaft Power ($P_s$)"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 pt-2">
+                <LabMetricCard
+                  label="Flow Velocity ($v$)"
+                  value={results.isValid ? `${results.velocity_m_s.toFixed(2)} m/s` : '—'}
+                  subtext={
+                    results.isValid
+                      ? `$A$ = ${(results.area_m2 * 1e4).toFixed(2)} cm² · $v^2/(2g)$ = ${results.velocityHead_m.toFixed(2)} m`
+                      : '—'
+                  }
+                  testId="metric-velocity"
+                />
+                <LabMetricCard
+                  label="Flow Regime"
+                  value={results.isValid ? results.flowRegime : '—'}
+                  subtext={
+                    results.isValid
+                      ? results.flowRegime === 'Laminar'
+                        ? 'Exact Hagen–Poiseuille ($< 2,100$)'
+                        : results.flowRegime === 'Transitional'
+                        ? 'Uncertain band [$2,100\\text{–}4,000$]'
+                        : results.flowRegime === 'Turbulent'
+                        ? 'Colebrook–White ($> 4,000$)'
+                        : 'Static fluid column'
+                      : '—'
+                  }
+                  testId="metric-regime"
+                  valueClassName={regimeColorClass}
+                />
+                <LabMetricCard
+                  label="Major Head Loss ($h_f$)"
+                  value={results.isValid ? `${results.majorHeadLoss_m.toFixed(2)} m` : '—'}
+                  subtext={
+                    results.isValid
+                      ? `$L/D$ = ${(inputs.length_m / Math.max(inputs.diameter_m, 1e-6)).toFixed(0)} · straight pipe`
+                      : '—'
+                  }
+                  testId="metric-major-loss"
+                />
+                <LabMetricCard
+                  label="Minor Head Loss ($h_m$)"
+                  value={results.isValid ? `${results.minorHeadLoss_m.toFixed(2)} m` : '—'}
+                  subtext={
+                    results.isValid
+                      ? `$\\sum K$ = ${inputs.minorLossK.toFixed(1)} · valves & fittings`
+                      : '—'
+                  }
+                  testId="metric-minor-loss"
+                />
+                <LabMetricCard
+                  label="Estimated Shaft Power ($P_s$)"
+                  value={results.isValid ? `${results.shaftPower_kW.toFixed(2)} kW` : '—'}
+                  subtext={
+                    results.isValid
+                      ? `Hydraulic $P_h$ = ${results.hydraulicPower_kW.toFixed(2)} kW ($\\eta$=${inputs.pumpEfficiency_pct}%)`
+                      : '—'
+                  }
+                  testId="metric-shaft-power"
+                />
+              </div>
+            </LabAdditionalMetricsDisclosure>
+          </div>
+        }
+        analyzeContent={
+          <div className="space-y-5">
+            <FluidMechanicsCharts
+              section="analyze"
+              inputs={inputs}
+              results={results}
+              constraints={designConstraints}
+              evaluation={experimentEvaluation}
+              savedScenarios={savedScenarios}
+              onSaveCurrentScenario={handleSaveCurrentScenario}
+              onRemoveScenario={handleRemoveScenario}
+              onLoadScenario={handleApplyGuidedInputs}
+              onClearScenarios={handleClearScenarios}
+            />
+
+            {/* Live Hydraulic Interpretation Card */}
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+              <div>
+                <div className="text-xs font-medium text-blue-700 dark:text-blue-400 mb-1">
+                  Live Hydraulic Interpretation
+                </div>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-3">
+                  Physical Analysis of Current Hydraulic State
+                </h3>
+
+                {results.isValid ? (
+                  results.flowRegime === 'Zero Flow' ? (
+                    <div className="space-y-2.5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                      <p>
+                        Volumetric flow rate is zero (<MathInline latex="Q = 0\text{ L/s}" />), so
+                        fluid velocity and all viscous/turbulent friction losses vanish (
+                        <MathInline latex="h_f = h_m = 0\text{ m}" />,{' '}
+                        <MathInline latex="\Delta P_{\mathrm{f}} = 0.00\text{ kPa}" />).
+                      </p>
+                      <p>
+                        To hold the static liquid column across{' '}
+                        <span className="font-mono text-xs">
+                          <MathInline latex="\Delta z" /> = {inputs.elevationDiff_m.toFixed(1)} m
+                        </span>
+                        , the required static head is{' '}
+                        <strong className="font-mono text-slate-900 dark:text-slate-100">
+                          <MathInline latex="H" /> = {results.requiredPumpHead_m.toFixed(2)} m
+                        </strong>{' '}
+                        (<span className="font-mono text-xs">{results.elevationPressure_kPa.toFixed(2)} kPa</span>),
+                        with zero hydraulic or shaft power delivered to a flowing stream.
+                      </p>
+                    </div>
                   ) : (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-                  )}
-                  Regime: {results.flowRegime}
+                    <div className="space-y-2.5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                      <p>
+                        At{' '}
+                        <span className="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
+                          <MathInline latex="v" /> = {results.velocity_m_s.toFixed(2)} m/s
+                        </span>{' '}
+                        in a{' '}
+                        <span className="font-mono text-xs">
+                          <MathInline latex="D" /> = {inputs.diameter_m.toFixed(3)} m
+                        </span>{' '}
+                        pipe, the Reynolds number is{' '}
+                        <strong className="font-mono text-slate-900 dark:text-slate-100">
+                          <MathInline latex="\mathrm{Re}" /> ={' '}
+                          {Math.round(results.reynoldsNumber).toLocaleString()}
+                        </strong>{' '}
+                        ({results.flowRegime} regime). Using{' '}
+                        <span className="font-medium text-slate-900 dark:text-slate-100">
+                          {results.frictionCorrelationUsed}
+                        </span>
+                        , Darcy friction factor is{' '}
+                        <strong className="font-mono text-blue-700 dark:text-blue-400">
+                          <MathInline latex="f_D" /> = {results.darcyFrictionFactor.toFixed(4)}
+                        </strong>{' '}
+                        (Fanning{' '}
+                        <span className="font-mono text-xs">
+                          <MathInline latex="f_F" /> = {results.fanningFrictionFactor.toFixed(4)}
+                        </span>
+                        ).
+                      </p>
+                      <p>
+                        Total frictional head loss is{' '}
+                        <strong className="font-mono text-slate-900 dark:text-slate-100">
+                          {(results.majorHeadLoss_m + results.minorHeadLoss_m).toFixed(2)} m
+                        </strong>{' '}
+                        (yielding{' '}
+                        <strong className="font-mono text-rose-700 dark:text-rose-400">
+                          <MathInline latex="\Delta P_{\mathrm{f}}" /> ={' '}
+                          {results.frictionalPressureLoss_kPa.toFixed(2)} kPa
+                        </strong>
+                        ), where major wall friction contributes{' '}
+                        <span className="font-mono text-xs font-semibold">
+                          {frictionSplitMajorPct.toFixed(1)}%
+                        </span>{' '}
+                        (<MathInline latex="h_f" /> = {results.majorHeadLoss_m.toFixed(2)} m) and
+                        minor fitting losses contribute{' '}
+                        <span className="font-mono text-xs font-semibold">
+                          {(100 - frictionSplitMajorPct).toFixed(1)}%
+                        </span>{' '}
+                        (<MathInline latex="h_m" /> = {results.minorHeadLoss_m.toFixed(2)} m).
+                      </p>
+                      <p>
+                        Including static elevation lift (
+                        <span className="font-mono text-xs">
+                          <MathInline latex="\Delta z" /> = {inputs.elevationDiff_m.toFixed(1)} m
+                        </span>
+                        ), the pump must supply{' '}
+                        <strong className="font-mono text-blue-700 dark:text-blue-400">
+                          <MathInline latex="H" /> = {results.requiredPumpHead_m.toFixed(2)} m
+                        </strong>{' '}
+                        and{' '}
+                        <strong className="font-mono text-slate-900 dark:text-slate-100">
+                          <MathInline latex="P_s" /> = {results.shaftPower_kW.toFixed(2)} kW
+                        </strong>{' '}
+                        of shaft power at <MathInline latex="\eta" /> = {inputs.pumpEfficiency_pct}%.
+                      </p>
+                    </div>
+                  )
+                ) : (
+                  <p className="text-sm text-rose-700 dark:text-rose-400 font-medium">
+                    Simulation paused: resolve the physical input validation errors above to compute
+                    Reynolds numbers, friction factors, and pumping requirements.
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums">
+                <span>
+                  <MathInline latex="f_D = 4 f_F" /> (Darcy–Weisbach vs. Fanning convention verified)
                 </span>
                 <span>
-                  {results.flowRegime === 'Zero Flow'
-                    ? 'A = ' + (results.area_m2 * 1e4).toFixed(2) + ' cm²'
-                    : `f_D = ${results.darcyFrictionFactor.toFixed(4)}`}
+                  SI Units Verified (<MathInline latex="\rho g Q H" />)
                 </span>
               </div>
-            ) : null
-          }
-        />
-
-        {/* RIGHT COLUMN: Pipe Sizing Objective -> Piping Schematic -> Primary 4 KPIs -> Additional Metrics -> Charts */}
-        <div className="lg:col-span-8 min-w-0 space-y-5">
-          {/* 0. Pipe Sizing & Hydraulic Design Objective Scorecard */}
-          <FluidMechanicsExperimentPanel
-            inputs={inputs}
-            results={results}
-            constraints={designConstraints}
-            evaluation={experimentEvaluation}
-            onChangeMaxPressureLoss={handleChangeMaxPressureLoss}
-            onChangeMaxVelocity={handleChangeMaxVelocity}
-          />
-
-          {/* 1. Primary Piping Schematic */}
-          <FluidMechanicsSchematic inputs={inputs} results={results} />
-
-          {/* 2. Primary 4 KPI Summary */}
-          <div
-            className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"
-            data-testid="fluid-results-dashboard"
-          >
-            <LabMetricCard
-              label="Reynolds Number ($\mathrm{Re}$)"
-              value={
-                results.isValid
-                  ? Math.round(results.reynoldsNumber).toLocaleString()
-                  : '—'
-              }
-              subtext={
-                results.isValid
-                  ? `${results.flowRegime} · $\\varepsilon/D$ = ${results.relativeRoughness.toExponential(2)}`
-                  : '—'
-              }
-              testId="metric-reynolds"
-            />
-            <LabMetricCard
-              label="Darcy Friction Factor ($f_D$)"
-              value={
-                results.isValid
-                  ? results.flowRegime === 'Zero Flow'
-                    ? '0.0000'
-                    : results.darcyFrictionFactor.toFixed(4)
-                  : '—'
-              }
-              subtext={
-                results.isValid
-                  ? `Fanning $f_F = f_D/4$ = ${results.fanningFrictionFactor.toFixed(4)}`
-                  : '—'
-              }
-              testId="metric-friction-factor"
-            />
-            <LabMetricCard
-              label="Frictional Pressure Loss ($\Delta P_{\mathrm{f}}$)"
-              value={
-                results.isValid
-                  ? `${results.frictionalPressureLoss_kPa.toFixed(2)} kPa`
-                  : '—'
-              }
-              subtext={
-                results.isValid
-                  ? `Static $\\Delta z$ term: ${results.elevationPressure_kPa.toFixed(2)} kPa`
-                  : '—'
-              }
-              testId="metric-pressure-loss"
-              valueClassName="text-xl sm:text-2xl text-rose-700"
-            />
-            <LabMetricCard
-              label="Required Pump Head ($H$)"
-              value={results.isValid ? `${results.requiredPumpHead_m.toFixed(2)} m` : '—'}
-              subtext={
-                results.isValid
-                  ? `$H = \\Delta z$ (${inputs.elevationDiff_m.toFixed(1)}) + friction (${results.totalFrictionHeadLoss_m.toFixed(2)})`
-                  : '—'
-              }
-              testId="metric-pump-head"
-              valueClassName="text-xl sm:text-2xl text-teal-800"
-            />
-          </div>
-
-          {/* 3. Secondary KPIs (Collapsible Additional Metrics) */}
-          <LabAdditionalMetricsDisclosure
-            count={5}
-            summary="Flow Velocity ($v$), Flow Regime, Major/Minor Head Losses ($h_f, h_m$), and Shaft Power ($P_s$)"
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 pt-2">
-              <LabMetricCard
-                label="Flow Velocity ($v$)"
-                value={results.isValid ? `${results.velocity_m_s.toFixed(2)} m/s` : '—'}
-                subtext={
-                  results.isValid
-                    ? `$A$ = ${(results.area_m2 * 1e4).toFixed(2)} cm² · $v^2/(2g)$ = ${results.velocityHead_m.toFixed(2)} m`
-                    : '—'
-                }
-                testId="metric-velocity"
-              />
-              <LabMetricCard
-                label="Flow Regime"
-                value={results.isValid ? results.flowRegime : '—'}
-                subtext={
-                  results.isValid
-                    ? results.flowRegime === 'Laminar'
-                      ? 'Exact Hagen–Poiseuille ($< 2,100$)'
-                      : results.flowRegime === 'Transitional'
-                      ? 'Uncertain band [$2,100\\text{–}4,000$]'
-                      : results.flowRegime === 'Turbulent'
-                      ? 'Colebrook–White ($> 4,000$)'
-                      : 'Static fluid column'
-                    : '—'
-                }
-                testId="metric-regime"
-                valueClassName={regimeColorClass}
-              />
-              <LabMetricCard
-                label="Major Head Loss ($h_f$)"
-                value={results.isValid ? `${results.majorHeadLoss_m.toFixed(2)} m` : '—'}
-                subtext={
-                  results.isValid
-                    ? `$L/D$ = ${(inputs.length_m / Math.max(inputs.diameter_m, 1e-6)).toFixed(0)} · straight pipe`
-                    : '—'
-                }
-                testId="metric-major-loss"
-              />
-              <LabMetricCard
-                label="Minor Head Loss ($h_m$)"
-                value={results.isValid ? `${results.minorHeadLoss_m.toFixed(2)} m` : '—'}
-                subtext={
-                  results.isValid
-                    ? `$\\sum K$ = ${inputs.minorLossK.toFixed(1)} · valves & fittings`
-                    : '—'
-                }
-                testId="metric-minor-loss"
-              />
-              <LabMetricCard
-                label="Estimated Shaft Power ($P_s$)"
-                value={results.isValid ? `${results.shaftPower_kW.toFixed(2)} kW` : '—'}
-                subtext={
-                  results.isValid
-                    ? `Hydraulic $P_h$ = ${results.hydraulicPower_kW.toFixed(2)} kW ($\\eta$=${inputs.pumpEfficiency_pct}%)`
-                    : '—'
-                }
-                testId="metric-shaft-power"
-              />
-            </div>
-          </LabAdditionalMetricsDisclosure>
-
-          {/* 4. Secondary Hydraulic & Moody Charts */}
-          <FluidMechanicsCharts
-            inputs={inputs}
-            results={results}
-            constraints={designConstraints}
-            evaluation={experimentEvaluation}
-            savedScenarios={savedScenarios}
-            onSaveCurrentScenario={handleSaveCurrentScenario}
-            onRemoveScenario={handleRemoveScenario}
-            onLoadScenario={handleApplyGuidedInputs}
-            onClearScenarios={handleClearScenarios}
-          />
-        </div>
-      </div>
-
-      {/* Step 3 Physical Analysis & Documented Assumptions */}
-      <div className="space-y-8" data-testid="fluid-learning-panel">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div className="lg:col-span-7 min-w-0 bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between">
-            <div>
-              <div className="text-xs font-medium text-teal-800 mb-1">
-                Step 3 · Analyze — Live Hydraulic Interpretation
-              </div>
-              <h3 className="text-lg font-semibold text-slate-900 mb-3">
-                Physical Analysis of Current Hydraulic State
-              </h3>
-
-              {results.isValid ? (
-                results.flowRegime === 'Zero Flow' ? (
-                  <div className="space-y-3 text-sm text-slate-700 leading-relaxed">
-                    <p>
-                      Volumetric flow rate is zero (<MathInline latex="Q = 0\text{ L/s}" />), so
-                      fluid velocity and all viscous/turbulent friction losses vanish (
-                      <MathInline latex="h_f = h_m = 0\text{ m}" />,{' '}
-                      <MathInline latex="\Delta P_{\mathrm{f}} = 0.00\text{ kPa}" />).
-                    </p>
-                    <p>
-                      To hold the static liquid column across{' '}
-                      <span className="font-mono text-xs">
-                        <MathInline latex="\Delta z" /> = {inputs.elevationDiff_m.toFixed(1)} m
-                      </span>
-                      , the required static head is{' '}
-                      <strong className="font-mono text-slate-900">
-                        <MathInline latex="H" /> = {results.requiredPumpHead_m.toFixed(2)} m
-                      </strong>{' '}
-                      (<span className="font-mono text-xs">{results.elevationPressure_kPa.toFixed(2)} kPa</span>),
-                      with zero hydraulic or shaft power delivered to a flowing stream.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-3 text-sm text-slate-700 leading-relaxed">
-                    <p>
-                      At{' '}
-                      <span className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">
-                        <MathInline latex="v" /> = {results.velocity_m_s.toFixed(2)} m/s
-                      </span>{' '}
-                      in a{' '}
-                      <span className="font-mono text-xs">
-                        <MathInline latex="D" /> = {inputs.diameter_m.toFixed(3)} m
-                      </span>{' '}
-                      pipe, the Reynolds number is{' '}
-                      <strong className="font-mono text-slate-900">
-                        <MathInline latex="\mathrm{Re}" /> ={' '}
-                        {Math.round(results.reynoldsNumber).toLocaleString()}
-                      </strong>{' '}
-                      ({results.flowRegime} regime). Using{' '}
-                      <span className="font-medium text-slate-900">
-                        {results.frictionCorrelationUsed}
-                      </span>
-                      , Darcy friction factor is{' '}
-                      <strong className="font-mono text-teal-800">
-                        <MathInline latex="f_D" /> = {results.darcyFrictionFactor.toFixed(4)}
-                      </strong>{' '}
-                      (Fanning{' '}
-                      <span className="font-mono text-xs">
-                        <MathInline latex="f_F" /> = {results.fanningFrictionFactor.toFixed(4)}
-                      </span>
-                      ).
-                    </p>
-                    <p>
-                      Total frictional head loss is{' '}
-                      <strong className="font-mono text-slate-900">
-                        {(results.majorHeadLoss_m + results.minorHeadLoss_m).toFixed(2)} m
-                      </strong>{' '}
-                      (yielding{' '}
-                      <strong className="font-mono text-rose-700">
-                        <MathInline latex="\Delta P_{\mathrm{f}}" /> ={' '}
-                        {results.frictionalPressureLoss_kPa.toFixed(2)} kPa
-                      </strong>
-                      ), where major wall friction contributes{' '}
-                      <span className="font-mono text-xs font-semibold">
-                        {frictionSplitMajorPct.toFixed(1)}%
-                      </span>{' '}
-                      (<MathInline latex="h_f" /> = {results.majorHeadLoss_m.toFixed(2)} m) and
-                      minor fitting losses contribute{' '}
-                      <span className="font-mono text-xs font-semibold">
-                        {(100 - frictionSplitMajorPct).toFixed(1)}%
-                      </span>{' '}
-                      (<MathInline latex="h_m" /> = {results.minorHeadLoss_m.toFixed(2)} m).
-                    </p>
-                    <p>
-                      Including static elevation lift (
-                      <span className="font-mono text-xs">
-                        <MathInline latex="\Delta z" /> = {inputs.elevationDiff_m.toFixed(1)} m
-                      </span>
-                      ), the pump must supply{' '}
-                      <strong className="font-mono text-teal-800">
-                        <MathInline latex="H" /> = {results.requiredPumpHead_m.toFixed(2)} m
-                      </strong>{' '}
-                      and{' '}
-                      <strong className="font-mono text-slate-900">
-                        <MathInline latex="P_s" /> = {results.shaftPower_kW.toFixed(2)} kW
-                      </strong>{' '}
-                      of shaft power at <MathInline latex="\eta" /> = {inputs.pumpEfficiency_pct}%.
-                    </p>
-                  </div>
-                )
-              ) : (
-                <p className="text-sm text-rose-800 font-medium">
-                  Simulation paused: resolve the physical input validation errors above to compute
-                  Reynolds numbers, friction factors, and pumping requirements.
-                </p>
-              )}
-            </div>
-
-            <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 font-mono tabular-nums">
-              <span>
-                <MathInline latex="f_D = 4 f_F" /> (Darcy–Weisbach vs. Fanning convention verified)
-              </span>
-              <span>
-                SI Units Verified (<MathInline latex="\rho g Q H" />)
-              </span>
             </div>
           </div>
-
-          <div className="lg:col-span-5">
+        }
+        learnContent={
+          <div className="space-y-5" data-testid="fluid-learning-panel">
             <LabAssumptionsCard
               eyebrow="Model Scope & Limitations · Steady Pipe Hydraulics"
               title="Documented Engineering Assumptions"
               assumptions={FLUID_MODEL_ASSUMPTIONS}
             />
+
+            <LabTheoryDisclosureCard
+              eyebrow="Conceptual Reference · Core Variables & Physical Meaning"
+              title="Understanding Darcy–Weisbach & Colebrook–White Hydraulics"
+              subtitle="From pipe velocity and Reynolds number ($\mathrm{Re}$) to friction factor correlations, major/minor head losses, and mechanical energy balances."
+              expandLabel="Expand Detailed Equations & Correlations"
+              collapseLabel="Hide Detailed Equations & Correlations"
+              concepts={[
+                {
+                  title: 'Reynolds Number & Flow Regimes',
+                  body: (
+                    <>
+                      <MathInline latex="\mathrm{Re} = \frac{\rho v D}{\mu}" /> compares inertial to
+                      viscous forces. Flow is Laminar below <MathInline latex="2,100" />, Transitional
+                      in <MathInline latex="2,100\text{–}4,000" />, and Turbulent above{' '}
+                      <MathInline latex="4,000" />.
+                    </>
+                  ),
+                },
+                {
+                  title: 'Darcy vs. Fanning Friction Factor',
+                  body: (
+                    <>
+                      This simulator uses the{' '}
+                      <strong className="text-slate-800 dark:text-slate-100">Darcy</strong> factor{' '}
+                      <MathInline latex="f_D = \frac{64}{\mathrm{Re}}" /> (laminar), equal to{' '}
+                      <MathInline latex="4 f_F" /> where Fanning{' '}
+                      <MathInline latex="f_F = \frac{16}{\mathrm{Re}}" />.
+                    </>
+                  ),
+                },
+                {
+                  title: 'Major & Minor Head Losses',
+                  body: (
+                    <>
+                      Straight-pipe friction <MathInline latex="h_f = f_D \frac{L}{D}\frac{v^2}{2g}" />{' '}
+                      adds with valve/elbow losses <MathInline latex="h_m = \sum K \frac{v^2}{2g}" />{' '}
+                      to produce frictional <MathInline latex="\Delta P_{\mathrm{f}}" />.
+                    </>
+                  ),
+                },
+                {
+                  title: 'Pump Head & Shaft Power',
+                  body: (
+                    <>
+                      Required head <MathInline latex="H = \Delta z + h_f + h_m" /> separates static
+                      lift from friction. Hydraulic power <MathInline latex="P_h = \rho g Q H" />{' '}
+                      scales shaft power <MathInline latex="P_s = \frac{P_h}{\eta}" />.
+                    </>
+                  ),
+                },
+              ]}
+              detailedBlocks={[
+                {
+                  title: '01. Kinematics & Reynolds Classification',
+                  subtitle:
+                    'Convert $Q$ from $\\mathrm{L/s}$ to $\\mathrm{m^3/s}$ and $\\varepsilon$ from $\\mathrm{mm}$ to $\\mathrm{m}$ internally:',
+                  equations: [
+                    {
+                      label: 'Pipe Cross-Sectional Area & Mean Velocity',
+                      latex: 'A = \\frac{\\pi D^2}{4}, \\quad v = \\frac{Q}{A}',
+                      equationNumber: '1',
+                    },
+                    {
+                      label: 'Reynolds Number & Relative Roughness',
+                      latex:
+                        '\\mathrm{Re} = \\frac{\\rho v D}{\\mu}, \\quad \\text{Rel. Roughness} = \\frac{\\varepsilon}{D}',
+                      equationNumber: '2',
+                      tone: 'teal',
+                    },
+                    {
+                      label: 'Regime Thresholds (Laminar / Turbulent)',
+                      latex:
+                        '\\mathrm{Re} < 2100 \\; (\\text{Lam.}), \\quad \\mathrm{Re} > 4000 \\; (\\text{Turb.})',
+                      equationNumber: '3',
+                    },
+                  ],
+                  definitions: [
+                    { symbolLatex: '\\rho', description: 'Fluid mass density', unitLatex: '\\mathrm{kg/m^3}' },
+                    { symbolLatex: 'v', description: 'Cross-sectional average fluid velocity', unitLatex: '\\mathrm{m/s}' },
+                    { symbolLatex: 'D', description: 'Internal circular pipe diameter', unitLatex: '\\mathrm{m}' },
+                    { symbolLatex: '\\mu', description: 'Dynamic viscosity', unitLatex: '\\mathrm{Pa\\cdot s}' },
+                  ],
+                },
+                {
+                  title: '02. Friction Factor Correlations',
+                  subtitle: 'Hagen–Poiseuille exact laminar vs. implicit Colebrook–White turbulent:',
+                  equations: [
+                    {
+                      label: 'Laminar Flow (Hagen–Poiseuille)',
+                      latex: 'f_D = \\frac{64}{\\mathrm{Re}}, \\quad f_F = \\frac{f_D}{4} = \\frac{16}{\\mathrm{Re}}',
+                      equationNumber: '4',
+                    },
+                    {
+                      label: 'Turbulent Flow (Implicit Colebrook–White)',
+                      latex:
+                        '\\frac{1}{\\sqrt{f_D}} = -2 \\log_{10}\\!\\left( \\frac{\\varepsilon / D}{3.7} + \\frac{2.51}{\\mathrm{Re}\\sqrt{f_D}} \\right)',
+                      equationNumber: '5',
+                      tone: 'teal',
+                    },
+                    {
+                      label: 'Explicit Haaland Seed for Newton–Raphson',
+                      latex:
+                        '\\frac{1}{\\sqrt{f_{D,0}}} = -1.8 \\log_{10}\\!\\left[ \\left(\\frac{\\varepsilon/D}{3.7}\\right)^{1.11} + \\frac{6.9}{\\mathrm{Re}} \\right]',
+                      equationNumber: '6',
+                    },
+                  ],
+                  definitions: [
+                    { symbolLatex: 'f_D', description: 'Darcy–Weisbach friction factor', unit: '—' },
+                    { symbolLatex: 'f_F', description: 'Fanning friction factor ($f_D / 4$)', unit: '—' },
+                    { symbolLatex: '\\varepsilon / D', description: 'Dimensionless relative wall roughness', unit: '—' },
+                  ],
+                },
+                {
+                  title: '03. Head Losses & Mechanical Energy',
+                  subtitle: 'Steady mechanical energy balance with $P_1 = P_2$ (gauge):',
+                  equations: [
+                    {
+                      label: 'Darcy–Weisbach Major & Minor Head Losses',
+                      latex:
+                        'h_f = f_D \\frac{L}{D} \\frac{v^2}{2g}, \\quad h_m = \\sum K \\frac{v^2}{2g}',
+                      equationNumber: '7',
+                    },
+                    {
+                      label: 'Frictional Pressure Loss & Required Pump Head',
+                      latex:
+                        '\\Delta P_{\\mathrm{f}} = \\rho g (h_f + h_m), \\; H = \\Delta z + h_f + h_m',
+                      equationNumber: '8',
+                      tone: 'teal',
+                    },
+                    {
+                      label: 'Hydraulic Power & Pump Shaft Power',
+                      latex: 'P_h = \\rho g Q H, \\quad P_s = \\frac{P_h}{\\eta}',
+                      equationNumber: '9',
+                    },
+                  ],
+                  definitions: [
+                    { symbolLatex: 'h_f, h_m', description: 'Major pipe and minor fitting head losses', unitLatex: '\\mathrm{m}' },
+                    { symbolLatex: 'g', description: 'Gravitational acceleration ($9.80665$)', unitLatex: '\\mathrm{m/s^2}' },
+                    { symbolLatex: 'H', description: 'Total required pump head', unitLatex: '\\mathrm{m}' },
+                    { symbolLatex: 'P_h, P_s', description: 'Hydraulic and shaft pumping power', unitLatex: '\\mathrm{W}' },
+                  ],
+                },
+              ]}
+            />
+
+            <LabGuidedInquiryCard<FluidMechanicsInputs>
+              questions={FLUID_GUIDED_EXPLORATION_QUESTIONS}
+              onApplyInputs={handleApplyGuidedInputs}
+              derivationHeading="Hydraulic & Mechanical Energy Derivation"
+            />
           </div>
-        </div>
-
-        {/* Conceptual Reference + Progressive Equation Disclosure */}
-        <LabTheoryDisclosureCard
-          eyebrow="Conceptual Reference · Core Variables & Physical Meaning"
-          title="Understanding Darcy–Weisbach & Colebrook–White Hydraulics"
-          subtitle="From pipe velocity and Reynolds number ($\mathrm{Re}$) to friction factor correlations, major/minor head losses, and mechanical energy balances."
-          expandLabel="Expand Detailed Equations & Correlations"
-          collapseLabel="Hide Detailed Equations & Correlations"
-          concepts={[
-            {
-              title: 'Reynolds Number & Flow Regimes',
-              body: (
-                <>
-                  <MathInline latex="\mathrm{Re} = \frac{\rho v D}{\mu}" /> compares inertial to
-                  viscous forces. Flow is Laminar below <MathInline latex="2,100" />, Transitional
-                  in <MathInline latex="2,100\text{–}4,000" />, and Turbulent above{' '}
-                  <MathInline latex="4,000" />.
-                </>
-              ),
-            },
-            {
-              title: 'Darcy vs. Fanning Friction Factor',
-              body: (
-                <>
-                  This simulator uses the <strong className="text-slate-800">Darcy</strong> factor{' '}
-                  <MathInline latex="f_D = \frac{64}{\mathrm{Re}}" /> (laminar), equal to{' '}
-                  <MathInline latex="4 f_F" /> where Fanning{' '}
-                  <MathInline latex="f_F = \frac{16}{\mathrm{Re}}" />.
-                </>
-              ),
-            },
-            {
-              title: 'Major & Minor Head Losses',
-              body: (
-                <>
-                  Straight-pipe friction <MathInline latex="h_f = f_D \frac{L}{D}\frac{v^2}{2g}" />{' '}
-                  adds with valve/elbow losses <MathInline latex="h_m = \sum K \frac{v^2}{2g}" />{' '}
-                  to produce frictional <MathInline latex="\Delta P_{\mathrm{f}}" />.
-                </>
-              ),
-            },
-            {
-              title: 'Pump Head & Shaft Power',
-              body: (
-                <>
-                  Required head <MathInline latex="H = \Delta z + h_f + h_m" /> separates static
-                  lift from friction. Hydraulic power <MathInline latex="P_h = \rho g Q H" />{' '}
-                  scales shaft power <MathInline latex="P_s = \frac{P_h}{\eta}" />.
-                </>
-              ),
-            },
-          ]}
-          detailedBlocks={[
-            {
-              title: '01. Kinematics & Reynolds Classification',
-              subtitle:
-                'Convert $Q$ from $\\mathrm{L/s}$ to $\\mathrm{m^3/s}$ and $\\varepsilon$ from $\\mathrm{mm}$ to $\\mathrm{m}$ internally:',
-              equations: [
-                {
-                  label: 'Pipe Cross-Sectional Area & Mean Velocity',
-                  latex: 'A = \\frac{\\pi D^2}{4}, \\quad v = \\frac{Q}{A}',
-                  equationNumber: '1',
-                },
-                {
-                  label: 'Reynolds Number & Relative Roughness',
-                  latex: '\\mathrm{Re} = \\frac{\\rho v D}{\\mu}, \\quad \\text{Rel. Roughness} = \\frac{\\varepsilon}{D}',
-                  equationNumber: '2',
-                  tone: 'teal',
-                },
-                {
-                  label: 'Regime Thresholds (Laminar / Turbulent)',
-                  latex: '\\mathrm{Re} < 2100 \\; (\\text{Lam.}), \\quad \\mathrm{Re} > 4000 \\; (\\text{Turb.})',
-                  equationNumber: '3',
-                },
-              ],
-              definitions: [
-                {
-                  symbolLatex: '\\rho',
-                  description: 'Fluid mass density',
-                  unitLatex: '\\mathrm{kg/m^3}',
-                },
-                {
-                  symbolLatex: 'v',
-                  description: 'Cross-sectional average fluid velocity',
-                  unitLatex: '\\mathrm{m/s}',
-                },
-                {
-                  symbolLatex: 'D',
-                  description: 'Internal circular pipe diameter',
-                  unitLatex: '\\mathrm{m}',
-                },
-                {
-                  symbolLatex: '\\mu',
-                  description: 'Dynamic viscosity',
-                  unitLatex: '\\mathrm{Pa\\cdot s}',
-                },
-              ],
-            },
-            {
-              title: '02. Friction Factor Correlations',
-              subtitle: 'Hagen–Poiseuille exact laminar vs. implicit Colebrook–White turbulent:',
-              equations: [
-                {
-                  label: 'Laminar Flow (Hagen–Poiseuille)',
-                  latex: 'f_D = \\frac{64}{\\mathrm{Re}}, \\quad f_F = \\frac{f_D}{4} = \\frac{16}{\\mathrm{Re}}',
-                  equationNumber: '4',
-                },
-                {
-                  label: 'Turbulent Flow (Implicit Colebrook–White)',
-                  latex: '\\frac{1}{\\sqrt{f_D}} = -2 \\log_{10}\\!\\left( \\frac{\\varepsilon / D}{3.7} + \\frac{2.51}{\\mathrm{Re}\\sqrt{f_D}} \\right)',
-                  equationNumber: '5',
-                  tone: 'teal',
-                },
-                {
-                  label: 'Explicit Haaland Seed for Newton–Raphson',
-                  latex: '\\frac{1}{\\sqrt{f_{D,0}}} = -1.8 \\log_{10}\\!\\left[ \\left(\\frac{\\varepsilon/D}{3.7}\\right)^{1.11} + \\frac{6.9}{\\mathrm{Re}} \\right]',
-                  equationNumber: '6',
-                },
-              ],
-              definitions: [
-                {
-                  symbolLatex: 'f_D',
-                  description: 'Darcy–Weisbach friction factor',
-                  unit: '—',
-                },
-                {
-                  symbolLatex: 'f_F',
-                  description: 'Fanning friction factor ($f_D / 4$)',
-                  unit: '—',
-                },
-                {
-                  symbolLatex: '\\varepsilon / D',
-                  description: 'Dimensionless relative wall roughness',
-                  unit: '—',
-                },
-              ],
-            },
-            {
-              title: '03. Head Losses & Mechanical Energy',
-              subtitle: 'Steady mechanical energy balance with $P_1 = P_2$ (gauge):',
-              equations: [
-                {
-                  label: 'Darcy–Weisbach Major & Minor Head Losses',
-                  latex: 'h_f = f_D \\frac{L}{D} \\frac{v^2}{2g}, \\quad h_m = \\sum K \\frac{v^2}{2g}',
-                  equationNumber: '7',
-                },
-                {
-                  label: 'Frictional Pressure Loss & Required Pump Head',
-                  latex: '\\Delta P_{\\mathrm{f}} = \\rho g (h_f + h_m), \\; H = \\Delta z + h_f + h_m',
-                  equationNumber: '8',
-                  tone: 'teal',
-                },
-                {
-                  label: 'Hydraulic Power & Pump Shaft Power',
-                  latex: 'P_h = \\rho g Q H, \\quad P_s = \\frac{P_h}{\\eta}',
-                  equationNumber: '9',
-                },
-              ],
-              definitions: [
-                {
-                  symbolLatex: 'h_f, h_m',
-                  description: 'Major pipe and minor fitting head losses',
-                  unitLatex: '\\mathrm{m}',
-                },
-                {
-                  symbolLatex: 'g',
-                  description: 'Gravitational acceleration ($9.80665$)',
-                  unitLatex: '\\mathrm{m/s^2}',
-                },
-                {
-                  symbolLatex: 'H',
-                  description: 'Total required pump head',
-                  unitLatex: '\\mathrm{m}',
-                },
-                {
-                  symbolLatex: 'P_h, P_s',
-                  description: 'Hydraulic and shaft pumping power',
-                  unitLatex: '\\mathrm{W}',
-                },
-              ],
-            },
-          ]}
-        />
-
-        {/* Step 4: Guided Engineering Inquiry (5 Questions) */}
-        <LabGuidedInquiryCard<FluidMechanicsInputs>
-          questions={FLUID_GUIDED_EXPLORATION_QUESTIONS}
-          onApplyInputs={handleApplyGuidedInputs}
-          derivationHeading="Hydraulic & Mechanical Energy Derivation"
-        />
-      </div>
-    </section>
+        }
+      />
+    </div>
   );
 }

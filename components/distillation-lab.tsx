@@ -19,8 +19,9 @@ import {
   LabSliderControlConfig,
   LabTheoryDisclosureCard,
   LabValidationAlerts,
-  LabWorkspaceHeader,
+  LabWorkbenchShell,
   MathInline,
+  useLinkedProbe,
 } from '@/components/lab-shared';
 import {
   DEFAULT_DISTILLATION_CONSTRAINTS,
@@ -156,44 +157,6 @@ const DISTILLATION_CONTROLS: LabSliderControlConfig<
   },
 ];
 
-const DISTILLATION_LEARNING_OBJECTIVES = [
-  {
-    title: '1. Vapor–Liquid Equilibrium (VLE):',
-    detail: 'See how relative volatility $\\alpha$ shapes $y^*(x)$ and sets separation difficulty.',
-  },
-  {
-    title: '2. Operating Lines & Feed $q$-Line:',
-    detail: 'Connect Constant Molar Overflow material balances to rectifying, stripping, and $q$-line slopes.',
-  },
-  {
-    title: '3. McCabe–Thiele Stage Stepping:',
-    detail: 'Step between equilibrium and operating lines to determine theoretical stages $N$ and optimal feed stage $N_F$.',
-  },
-  {
-    title: '4. Minimum Reflux & Pinch Limits:',
-    detail: 'Identify $R_{\\min}$, Fenske $N_{\\min}$, and why reflux below $R_{\\min}$ causes an unresolvable pinch.',
-  },
-];
-
-const DISTILLATION_WORKFLOW_STEPS = [
-  {
-    title: 'Step 1 — Configure',
-    detail: 'Select feed flow $F$, compositions ($z_F, x_D, x_B$), relative volatility $\\alpha$, reflux $R$, and feed quality $q$.',
-  },
-  {
-    title: 'Step 2 — Simulate',
-    detail: 'Construct the interactive McCabe–Thiele diagram, step through stages, and inspect column flows.',
-  },
-  {
-    title: 'Step 3 — Analyze',
-    detail: 'Explore VLE sensitivity, Theoretical Stages vs. Reflux Ratio, and saved scenario comparisons.',
-  },
-  {
-    title: 'Step 4 — Reflect',
-    detail: 'Complete the 7 guided binary distillation inquiries and verify your conceptual conclusions.',
-  },
-];
-
 const DISTILLATION_MODEL_ASSUMPTIONS = [
   {
     label: '1. Hypothetical binary mixture ($A$ & $B$)',
@@ -226,9 +189,9 @@ const DISTILLATION_MODEL_ASSUMPTIONS = [
 ];
 
 const FEED_QUALITY_QUICK_OPTIONS = [
-  { label: 'Sat. Liquid', shortDesc: 'q = 1.00 (Vertical)', qValue: 1.0 },
-  { label: 'Two-Phase', shortDesc: 'q = 0.50 (Slope −1)', qValue: 0.5 },
-  { label: 'Sat. Vapor', shortDesc: 'q = 0.00 (Horizontal)', qValue: 0.0 },
+  { label: 'Sat. Liquid', shortDesc: 'q = 1.00', qValue: 1.0 },
+  { label: 'Two-Phase', shortDesc: 'q = 0.50', qValue: 0.5 },
+  { label: 'Sat. Vapor', shortDesc: 'q = 0.00', qValue: 0.0 },
 ];
 
 function buildInitialDistillationScenario(): SavedDistillationScenario {
@@ -258,6 +221,9 @@ export function DistillationLab() {
   const [savedScenarios, setSavedScenarios] = useState<SavedDistillationScenario[]>(() => [
     buildInitialDistillationScenario(),
   ]);
+
+  // Bidirectional stage hover probe linking McCabe-Thiele diagram <-> Distillation column trays
+  const stageProbe = useLinkedProbe<number>();
 
   const results = useMemo(() => calculateDistillation(inputs), [inputs]);
 
@@ -471,616 +437,542 @@ export function DistillationLab() {
     results;
 
   return (
-    <section
-      aria-label="Binary Distillation Virtual Laboratory"
-      className="max-w-[1360px] mx-auto px-4 sm:px-6 py-5 lg:py-6 space-y-5"
-      data-testid="distillation-lab-workspace"
-    >
-      {/* Shared Laboratory Workspace Header */}
-      <LabWorkspaceHeader
-        kickerItems={['Lab 04', 'Separations & Distillation', 'McCabe–Thiele']}
-        title="Distillation & Separation Processes Virtual Laboratory"
-        description="Determine equilibrium stages, feed-stage location, and minimum reflux pinch points for binary fractional distillation."
-        presets={DISTILLATION_PRESETS.map((p) => ({
-          id: p.id,
-          name: p.label,
-          description: p.description,
-        }))}
-        selectedPresetId={selectedPresetId}
+    <div data-testid="distillation-lab-workspace">
+      <LabWorkbenchShell
+        labId="distillation"
+        labCode="04"
+        labTitle="Distillation & Separation Processes Virtual Laboratory"
+        labShortTitle="Distillation"
+        presets={DISTILLATION_PRESETS.map((p) => ({ id: p.id, label: p.label }))}
+        activePresetId={selectedPresetId === 'custom' ? '' : selectedPresetId}
         onSelectPreset={handleSelectPreset}
-        onSaveScenario={() => handleSaveCurrentScenario()}
-        savedCount={savedScenarios.length}
-        canSave={results.isValid}
-        onDownloadCsv={handleDownloadCsv}
-        canDownload={results.isValid}
+        onSaveRun={() => handleSaveCurrentScenario()}
+        canSaveRun={results.isValid}
+        onExportCsv={handleDownloadCsv}
+        canExportCsv={results.isValid}
         onReset={handleReset}
-        learningObjectives={DISTILLATION_LEARNING_OBJECTIVES}
-        workflowSteps={DISTILLATION_WORKFLOW_STEPS}
-      />
-
-      {/* Shared Validation Error & Pinch/Reflux Advisory Banners */}
-      <LabValidationAlerts
-        issues={results.validationIssues}
-        warningTitle="Distillation Feasibility & Pinch Advisory"
-      />
-
-      {/* Main 2-Zone Sandbox Layout: Controls Deck (Left 4 cols) + Stage & Dashboard (Right 8 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-4 min-w-0 space-y-4 lg:sticky lg:top-28 lg:self-start">
-          {/* Quick-Select Feed Thermal Condition (q) Card */}
-          <div
-            className="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5"
-            data-testid="feed-quality-quick-selector"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="text-xs font-semibold text-slate-900">
-                Feed Thermal Condition (<MathInline latex="q" />-Line Quick Select)
-              </h2>
-              <span className="text-[11px] font-mono text-teal-800 font-semibold">
-                <MathInline latex="q" /> = {inputs.feedQuality_q.toFixed(2)}
-              </span>
-            </div>
+        savedRunsCount={savedScenarios.length}
+        parameterPanel={
+          <div className="lg:col-span-4 min-w-0 space-y-3 lg:sticky lg:top-16 lg:max-h-[calc(100vh-4.75rem)] lg:overflow-y-auto subtle-scrollbar">
+            {/* Quick-Select Feed Thermal Condition (q) Card */}
             <div
-              className="grid grid-cols-3 gap-1.5"
-              role="group"
-              aria-label="Feed Thermal Quality Preset"
+              className="bg-slate-50/85 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 rounded-xl p-3 space-y-2"
+              data-testid="feed-quality-quick-selector"
             >
-              {FEED_QUALITY_QUICK_OPTIONS.map((opt) => {
-                const isActive = Math.abs(inputs.feedQuality_q - opt.qValue) < 1e-4;
-                return (
-                  <button
-                    key={opt.label}
-                    type="button"
-                    data-testid={`quick-q-btn-${Math.round(opt.qValue * 100)}`}
-                    onClick={() => handleQuickFeedQuality(opt.qValue)}
-                    aria-pressed={isActive}
-                    className={`px-2.5 py-2 rounded-lg border text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${
-                      isActive
-                        ? 'bg-[#0F172A] border-[#0F172A] text-white'
-                        : 'bg-slate-50 border-slate-200 text-slate-800 hover:border-slate-300'
-                    }`}
-                  >
-                    <div className="text-xs font-semibold leading-tight">{opt.label}</div>
-                    <div
-                      className={`text-[10px] mt-0.5 font-mono ${
-                        isActive ? 'text-teal-300' : 'text-slate-600'
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                  Feed Thermal Quality (<MathInline latex="q" />-Line)
+                </h2>
+                <span className="text-[11px] font-mono text-indigo-700 dark:text-indigo-400 font-semibold">
+                  <MathInline latex="q" /> = {inputs.feedQuality_q.toFixed(2)}
+                </span>
+              </div>
+              <div
+                className="grid grid-cols-3 gap-1.5"
+                role="group"
+                aria-label="Feed Thermal Quality Preset"
+              >
+                {FEED_QUALITY_QUICK_OPTIONS.map((opt) => {
+                  const isActive = Math.abs(inputs.feedQuality_q - opt.qValue) < 1e-4;
+                  return (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      data-testid={`quick-q-btn-${Math.round(opt.qValue * 100)}`}
+                      onClick={() => handleQuickFeedQuality(opt.qValue)}
+                      aria-pressed={isActive}
+                      className={`px-2 py-1.5 rounded-lg border text-left transition-colors cursor-pointer ${
+                        isActive
+                          ? 'bg-indigo-600 border-indigo-600 text-white'
+                          : 'bg-white dark:bg-slate-950/60 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600'
                       }`}
                     >
-                      {opt.shortDesc}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Shared Parameter Panel */}
-          <LabParameterPanel<DistillationInputs>
-            subtitle="Molar flow ($\mathrm{kmol/h}$) & mole fraction inputs"
-            groups={DISTILLATION_CONTROL_GROUPS}
-            controls={DISTILLATION_CONTROLS}
-            values={inputs}
-            onChange={handleInputChange}
-            onReset={handleReset}
-            footerContent={
-              results.isValid ? (
-                <div className="flex flex-wrap items-center justify-between gap-2 text-slate-700 bg-slate-50 border border-slate-200 px-3 py-2.5 rounded-lg font-mono text-[11px] tabular-nums">
-                  <span className="inline-flex items-center gap-1.5 font-sans font-semibold text-slate-900">
-                    {stageCalculation.converged ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-                    ) : (
-                      <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
-                    )}
-                    {results.feasibilityLabel}
-                  </span>
-                  <span>
-                    <MathInline latex="R_{\min}" /> ={' '}
-                    {minimumReflux.minimumRefluxRatio_Rmin !== null
-                      ? minimumReflux.minimumRefluxRatio_Rmin.toFixed(3)
-                      : '—'}
-                  </span>
-                </div>
-              ) : null
-            }
-          />
-        </div>
-
-        {/* RIGHT COLUMN: Column Design Scorecard -> McCabe-Thiele Diagram -> Primary 4 KPIs -> Additional Metrics -> Column Schematic & Secondary Charts */}
-        <div className="lg:col-span-8 min-w-0 space-y-5">
-          {/* 0. Compact Column Design Objective & Specification Scorecard */}
-          <DistillationExperimentPanel
-            inputs={inputs}
-            results={results}
-            constraints={designConstraints}
-            evaluation={designEvaluation}
-            onUpdateConstraints={handleUpdateDesignConstraints}
-          />
-
-          {/* 1. Primary Interactive McCabe–Thiele Graphical Diagram */}
-          <DistillationCharts
-            inputs={inputs}
-            results={results}
-            savedScenarios={savedScenarios}
-            onSaveCurrentScenario={handleSaveCurrentScenario}
-            onRemoveScenario={handleRemoveScenario}
-            onLoadScenario={handleApplyGuidedInputs}
-            onClearScenarios={handleClearScenarios}
-            renderSection="diagram"
-          />
-
-          {/* 2. Primary 4 KPI Summary */}
-          <div
-            className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"
-            data-testid="distillation-results-dashboard"
-          >
-            <LabMetricCard
-              label="Theoretical Stages ($N$)"
-              value={
-                !results.isValid
-                  ? '—'
-                  : stageCalculation.converged &&
-                    stageCalculation.totalTheoreticalStages !== null &&
-                    stageCalculation.fractionalTheoreticalStages !== null
-                  ? `${stageCalculation.totalTheoreticalStages} (${stageCalculation.fractionalTheoreticalStages.toFixed(2)})`
-                  : 'Pinched / Unresolved'
-              }
-              subtext={
-                !results.isValid
-                  ? '—'
-                  : stageCalculation.converged &&
-                    stageCalculation.columnTheoreticalTrays !== null
-                  ? `${stageCalculation.columnTheoreticalTrays} trays + 1 partial reboiler`
-                  : 'Increase reflux ratio $R$ above $R_{\\min}$'
-              }
-              testId="metric-theoretical-stages"
-              valueClassName={
-                results.isValid && !stageCalculation.converged
-                  ? 'text-lg text-amber-800'
-                  : 'text-xl sm:text-2xl text-teal-800'
-              }
-            />
-            <LabMetricCard
-              label="Optimal Feed Stage ($N_F$)"
-              value={
-                !results.isValid
-                  ? '—'
-                  : stageCalculation.converged && stageCalculation.feedStageNumber !== null
-                  ? `Stage ${stageCalculation.feedStageNumber}`
-                  : 'Unresolved'
-              }
-              subtext={
-                !results.isValid
-                  ? '—'
-                  : stageCalculation.converged &&
-                    stageCalculation.rectifyingStageCount !== null &&
-                    stageCalculation.strippingStageCount !== null
-                  ? `${stageCalculation.rectifyingStageCount} rectifying · ${stageCalculation.strippingStageCount} stripping/reb.`
-                  : 'Requires feasible staircase'
-              }
-              testId="metric-feed-stage"
-            />
-            <LabMetricCard
-              label="Operating Reflux ($R = L/D$)"
-              value={results.isValid ? `${inputs.refluxRatio_R.toFixed(2)}` : '—'}
-              subtext={
-                results.isValid && minimumReflux.operatingToMinRefluxRatio !== null
-                  ? `${minimumReflux.operatingToMinRefluxRatio.toFixed(2)}× $R_{\\min}$ · $L/V = ${operatingLines.rectifyingSlope.toFixed(3)}$`
-                  : '—'
-              }
-              testId="metric-operating-reflux"
-            />
-            <LabMetricCard
-              label="Minimum Reflux ($R_{\min}$)"
-              value={
-                results.isValid && minimumReflux.minimumRefluxRatio_Rmin !== null
-                  ? `${minimumReflux.minimumRefluxRatio_Rmin.toFixed(3)}`
-                  : '—'
-              }
-              subtext={
-                results.isValid &&
-                minimumReflux.pinch_x !== null &&
-                minimumReflux.pinch_y !== null
-                  ? `Pinch $(${minimumReflux.pinch_x.toFixed(3)}, ${minimumReflux.pinch_y.toFixed(3)})$`
-                  : '—'
-              }
-              testId="metric-minimum-reflux"
-            />
-          </div>
-
-          {/* 3. Secondary KPIs (Collapsible Additional Metrics) */}
-          <LabAdditionalMetricsDisclosure
-            count={5}
-            summary="Distillate & Bottoms Flows ($D, B$), Fenske $N_{\\min}$, Internal Flows, and Balance Check"
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 pt-2">
-              <LabMetricCard
-                label="Distillate Molar Flow ($D$)"
-                value={
-                  results.isValid
-                    ? `${materialBalance.distillateFlow_kmol_h.toFixed(2)} kmol/h`
-                    : '—'
-                }
-                subtext={
-                  results.isValid
-                    ? `$x_D = ${inputs.distillateComposition_xD.toFixed(3)}$ · $A$ Recovery: ${materialBalance.lightRecoveryInDistillate_pct.toFixed(1)}%`
-                    : '—'
-                }
-                testId="metric-distillate-flow"
-              />
-              <LabMetricCard
-                label="Bottoms Molar Flow ($B$)"
-                value={
-                  results.isValid
-                    ? `${materialBalance.bottomsFlow_kmol_h.toFixed(2)} kmol/h`
-                    : '—'
-                }
-                subtext={
-                  results.isValid
-                    ? `$x_B = ${inputs.bottomsComposition_xB.toFixed(3)}$ · Feed $F = ${inputs.feedFlow_kmol_h.toFixed(1)}\\,\\mathrm{kmol/h}$`
-                    : '—'
-                }
-                testId="metric-bottoms-flow"
-              />
-              <LabMetricCard
-                label="Relative Volatility ($\alpha$) & Fenske $N_{\min}$"
-                value={
-                  results.isValid ? `α = ${inputs.relativeVolatility_alpha.toFixed(2)}` : '—'
-                }
-                subtext={
-                  results.isValid && minimumReflux.fenskeMinimumStages_Nmin !== null
-                    ? `Fenske $N_{\\min}$ ($R \\to \\infty$) = ${minimumReflux.fenskeMinimumStages_Nmin.toFixed(2)} stages`
-                    : '—'
-                }
-                testId="metric-volatility-fenske"
-              />
-              <LabMetricCard
-                label="Internal Column Section Flows"
-                value={
-                  results.isValid
-                    ? `V = ${internalFlows.rectifyingVapor_V_kmol_h.toFixed(1)} kmol/h`
-                    : '—'
-                }
-                subtext={
-                  results.isValid
-                    ? `$L = ${internalFlows.rectifyingLiquid_L_kmol_h.toFixed(1)}$ · $\\bar{L} = ${internalFlows.strippingLiquid_Lbar_kmol_h.toFixed(1)}$ · $\\bar{V} = ${internalFlows.strippingVapor_Vbar_kmol_h.toFixed(1)}$`
-                    : '—'
-                }
-                testId="metric-internal-flows"
-              />
-              <LabMetricCard
-                label="Material Balance & Feasibility"
-                value={
-                  !results.isValid
-                    ? 'Invalid'
-                    : materialBalance.isBalanced
-                    ? 'Balanced (0.00 Δ)'
-                    : 'Check Balance'
-                }
-                subtext={
-                  results.isValid
-                    ? `$F = D + B$ (${materialBalance.feedFlow_kmol_h.toFixed(1)} kmol/h) · ${operatingLines.feedRegimeLabel}`
-                    : '—'
-                }
-                testId="metric-material-balance"
-              />
-            </div>
-          </LabAdditionalMetricsDisclosure>
-
-          {/* 4. Column Schematic & Secondary Sensitivity Charts */}
-          <DistillationSchematic inputs={inputs} results={results} />
-
-          <DistillationCharts
-            inputs={inputs}
-            results={results}
-            savedScenarios={savedScenarios}
-            onSaveCurrentScenario={handleSaveCurrentScenario}
-            onRemoveScenario={handleRemoveScenario}
-            onLoadScenario={handleApplyGuidedInputs}
-            onClearScenarios={handleClearScenarios}
-            renderSection="secondary"
-            designConstraints={designConstraints}
-            designEvaluation={designEvaluation}
-            refluxSensitivity={refluxSensitivity}
-            scenarioComparison={scenarioComparison}
-          />
-        </div>
-      </div>
-
-      {/* Step 3 Physical Analysis & Documented Assumptions */}
-      <div className="space-y-8" data-testid="distillation-learning-panel">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div className="lg:col-span-7 min-w-0 bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between">
-            <div>
-              <div className="text-xs font-medium text-teal-800 mb-1">
-                Step 3 · Analyze — Live McCabe–Thiele Column Interpretation
+                      <div className="text-[11px] font-semibold leading-tight">{opt.label}</div>
+                      <div
+                        className={`text-[10px] mt-0.5 font-mono ${
+                          isActive ? 'text-indigo-100' : 'text-slate-500 dark:text-slate-400'
+                        }`}
+                      >
+                        {opt.shortDesc}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
-              <h3 className="text-lg font-semibold text-slate-900 mb-3">
-                Physical Analysis of Current Binary Separation State
-              </h3>
+            </div>
 
-              {results.isValid ? (
-                <div className="space-y-3 text-sm text-slate-700 leading-relaxed">
-                  <p>
-                    Separating{' '}
-                    <strong className="font-mono text-slate-900">
-                      <MathInline latex="F" /> = {inputs.feedFlow_kmol_h.toFixed(1)} kmol/h
-                    </strong>{' '}
-                    of feed (<MathInline latex="z_F" /> ={' '}
-                    <span className="font-mono">{inputs.feedComposition_zF.toFixed(2)}</span>)
-                    into distillate (<MathInline latex="x_D" /> ={' '}
-                    <span className="font-mono">{inputs.distillateComposition_xD.toFixed(2)}</span>)
-                    and bottoms (<MathInline latex="x_B" /> ={' '}
-                    <span className="font-mono">{inputs.bottomsComposition_xB.toFixed(2)}</span>)
-                    yields{' '}
-                    <strong className="font-mono text-teal-800">
-                      <MathInline latex="D" /> = {materialBalance.distillateFlow_kmol_h.toFixed(2)}{' '}
-                      kmol/h
-                    </strong>{' '}
-                    and{' '}
-                    <strong className="font-mono text-slate-900">
-                      <MathInline latex="B" /> = {materialBalance.bottomsFlow_kmol_h.toFixed(2)}{' '}
-                      kmol/h
-                    </strong>
-                    , recovering{' '}
-                    <strong className="font-mono text-slate-900">
-                      {materialBalance.lightRecoveryInDistillate_pct.toFixed(1)}%
-                    </strong>{' '}
-                    of Component A in the overhead distillate.
-                  </p>
-
-                  <p>
-                    At relative volatility{' '}
-                    <span className="font-mono font-semibold text-slate-900">
-                      <MathInline latex="\alpha" /> = {inputs.relativeVolatility_alpha.toFixed(2)}
-                    </span>{' '}
-                    and feed quality{' '}
-                    <span className="font-mono font-semibold text-slate-900">
-                      <MathInline latex="q" /> = {inputs.feedQuality_q.toFixed(2)}
+            <LabParameterPanel<DistillationInputs>
+              className="lg:static lg:max-h-none lg:overflow-visible"
+              subtitle="Molar flow ($\mathrm{kmol/h}$) & mole fraction inputs"
+              groups={DISTILLATION_CONTROL_GROUPS}
+              controls={DISTILLATION_CONTROLS}
+              values={inputs}
+              onChange={handleInputChange}
+              onReset={handleReset}
+              footerContent={
+                results.isValid ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 px-3 py-2 rounded-lg font-mono text-[11px] tabular-nums">
+                    <span className="inline-flex items-center gap-1.5 font-sans font-semibold text-slate-900 dark:text-slate-100">
+                      {stageCalculation.converged ? (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      ) : (
+                        <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                      )}
+                      {results.feasibilityLabel}
                     </span>
-                    , the minimum reflux ratio is{' '}
-                    <strong className="font-mono text-slate-900">
+                    <span>
                       <MathInline latex="R_{\min}" /> ={' '}
                       {minimumReflux.minimumRefluxRatio_Rmin !== null
                         ? minimumReflux.minimumRefluxRatio_Rmin.toFixed(3)
                         : '—'}
-                    </strong>{' '}
-                    and the Fenske total-reflux minimum stage limit is{' '}
-                    <strong className="font-mono text-slate-900">
-                      <MathInline latex="N_{\min}" /> ={' '}
-                      {minimumReflux.fenskeMinimumStages_Nmin !== null
-                        ? minimumReflux.fenskeMinimumStages_Nmin.toFixed(2)
-                        : '—'}
-                    </strong>
-                    .
-                  </p>
-
-                  {stageCalculation.converged &&
-                  stageCalculation.totalTheoreticalStages !== null &&
-                  stageCalculation.fractionalTheoreticalStages !== null ? (
-                    <p>
-                      Operating at{' '}
-                      <span className="font-mono font-semibold text-slate-900">
-                        <MathInline latex="R" /> = {inputs.refluxRatio_R.toFixed(2)} (
-                        {(minimumReflux.operatingToMinRefluxRatio ?? 1).toFixed(2)}×{' '}
-                        <MathInline latex="R_{\min}" />)
-                      </span>{' '}
-                      requires{' '}
-                      <strong className="font-mono text-teal-800">
-                        {stageCalculation.totalTheoreticalStages} graphical equilibrium stages (
-                        {stageCalculation.fractionalTheoreticalStages.toFixed(2)} fractional stages)
-                      </strong>{' '}
-                      with optimal feed entry at{' '}
-                      <strong className="font-mono text-slate-900">
-                        Stage <MathInline latex="N_F" /> = {stageCalculation.feedStageNumber}
-                      </strong>{' '}
-                      ({stageCalculation.columnTheoreticalTrays} theoretical column trays plus 1
-                      partial reboiler).
-                    </p>
-                  ) : (
-                    <p className="text-amber-950 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-xs">
-                      <strong>Pinch / Non-Convergence Notice:</strong>{' '}
-                      {stageCalculation.terminationReason}
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <p className="text-sm text-rose-800 font-medium">
-                  Simulation paused: resolve the composition ordering or parameter validation errors
-                  above to compute column material balances and McCabe–Thiele stages.
-                </p>
-              )}
+                    </span>
+                  </div>
+                ) : null
+              }
+            />
+          </div>
+        }
+        alerts={
+          <LabValidationAlerts
+            issues={results.validationIssues}
+            warningTitle="Distillation Feasibility & Pinch Advisory"
+          />
+        }
+        simulateContent={
+          <div className="space-y-4">
+            {/* Primary 4 KPI Summary */}
+            <div
+              className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"
+              data-testid="distillation-results-dashboard"
+            >
+              <LabMetricCard
+                label="Theoretical Stages ($N$)"
+                value={
+                  !results.isValid
+                    ? '—'
+                    : stageCalculation.converged &&
+                      stageCalculation.totalTheoreticalStages !== null &&
+                      stageCalculation.fractionalTheoreticalStages !== null
+                    ? `${stageCalculation.totalTheoreticalStages} (${stageCalculation.fractionalTheoreticalStages.toFixed(2)})`
+                    : 'Pinched / Unresolved'
+                }
+                subtext={
+                  !results.isValid
+                    ? '—'
+                    : stageCalculation.converged &&
+                      stageCalculation.columnTheoreticalTrays !== null
+                    ? `${stageCalculation.columnTheoreticalTrays} trays + 1 partial reboiler`
+                    : 'Increase reflux ratio $R$ above $R_{\\min}$'
+                }
+                testId="metric-theoretical-stages"
+                valueClassName={
+                  results.isValid && !stageCalculation.converged
+                    ? 'text-lg text-amber-700 dark:text-amber-400'
+                    : 'text-xl sm:text-2xl text-indigo-700 dark:text-indigo-400'
+                }
+              />
+              <LabMetricCard
+                label="Optimal Feed Stage ($N_F$)"
+                value={
+                  !results.isValid
+                    ? '—'
+                    : stageCalculation.converged && stageCalculation.feedStageNumber !== null
+                    ? `Stage ${stageCalculation.feedStageNumber}`
+                    : 'Unresolved'
+                }
+                subtext={
+                  !results.isValid
+                    ? '—'
+                    : stageCalculation.converged &&
+                      stageCalculation.rectifyingStageCount !== null &&
+                      stageCalculation.strippingStageCount !== null
+                    ? `${stageCalculation.rectifyingStageCount} rectifying · ${stageCalculation.strippingStageCount} stripping/reb.`
+                    : 'Requires feasible staircase'
+                }
+                testId="metric-feed-stage"
+              />
+              <LabMetricCard
+                label="Operating Reflux ($R = L/D$)"
+                value={results.isValid ? `${inputs.refluxRatio_R.toFixed(2)}` : '—'}
+                subtext={
+                  results.isValid && minimumReflux.operatingToMinRefluxRatio !== null
+                    ? `${minimumReflux.operatingToMinRefluxRatio.toFixed(2)}× $R_{\\min}$ · $L/V = ${operatingLines.rectifyingSlope.toFixed(3)}$`
+                    : '—'
+                }
+                testId="metric-operating-reflux"
+              />
+              <LabMetricCard
+                label="Minimum Reflux ($R_{\min}$)"
+                value={
+                  results.isValid && minimumReflux.minimumRefluxRatio_Rmin !== null
+                    ? `${minimumReflux.minimumRefluxRatio_Rmin.toFixed(3)}`
+                    : '—'
+                }
+                subtext={
+                  results.isValid &&
+                  minimumReflux.pinch_x !== null &&
+                  minimumReflux.pinch_y !== null
+                    ? `Pinch $(${minimumReflux.pinch_x.toFixed(3)}, ${minimumReflux.pinch_y.toFixed(3)})$`
+                    : '—'
+                }
+                testId="metric-minimum-reflux"
+              />
             </div>
 
-            <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 font-mono tabular-nums">
-              <span>Constant Relative Volatility · Constant Molar Overflow</span>
-              <span>Total Condenser (0) · Partial Reboiler (1)</span>
+            {/* Column Design Objective Scorecard */}
+            <DistillationExperimentPanel
+              inputs={inputs}
+              results={results}
+              constraints={designConstraints}
+              evaluation={designEvaluation}
+              onUpdateConstraints={handleUpdateDesignConstraints}
+            />
+
+            {/* Primary Interactive McCabe–Thiele Diagram (Linked to Column Trays) */}
+            <DistillationCharts
+              inputs={inputs}
+              results={results}
+              savedScenarios={savedScenarios}
+              onSaveCurrentScenario={handleSaveCurrentScenario}
+              onRemoveScenario={handleRemoveScenario}
+              onLoadScenario={handleApplyGuidedInputs}
+              onClearScenarios={handleClearScenarios}
+              renderSection="diagram"
+              activeStageNumber={stageProbe.activeValue}
+              onHoverStage={stageProbe.setProbe}
+            />
+
+            {/* Interactive Column Schematic (Linked to McCabe–Thiele Stages) */}
+            <DistillationSchematic
+              inputs={inputs}
+              results={results}
+              activeStageNumber={stageProbe.activeValue}
+              onHoverStage={stageProbe.setProbe}
+            />
+
+            {/* Collapsible Secondary KPIs */}
+            <LabAdditionalMetricsDisclosure
+              count={5}
+              summary="Distillate & Bottoms Flows ($D, B$), Fenske $N_{\\min}$, Internal Flows, and Balance Check"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 pt-2">
+                <LabMetricCard
+                  label="Distillate Molar Flow ($D$)"
+                  value={
+                    results.isValid
+                      ? `${materialBalance.distillateFlow_kmol_h.toFixed(2)} kmol/h`
+                      : '—'
+                  }
+                  subtext={
+                    results.isValid
+                      ? `$x_D = ${inputs.distillateComposition_xD.toFixed(3)}$ · $A$ Recovery: ${materialBalance.lightRecoveryInDistillate_pct.toFixed(1)}%`
+                      : '—'
+                  }
+                  testId="metric-distillate-flow"
+                />
+                <LabMetricCard
+                  label="Bottoms Molar Flow ($B$)"
+                  value={
+                    results.isValid
+                      ? `${materialBalance.bottomsFlow_kmol_h.toFixed(2)} kmol/h`
+                      : '—'
+                  }
+                  subtext={
+                    results.isValid
+                      ? `$x_B = ${inputs.bottomsComposition_xB.toFixed(3)}$ · Feed $F = ${inputs.feedFlow_kmol_h.toFixed(1)}\\,\\mathrm{kmol/h}$`
+                      : '—'
+                  }
+                  testId="metric-bottoms-flow"
+                />
+                <LabMetricCard
+                  label="Relative Volatility ($\alpha$) & Fenske $N_{\min}$"
+                  value={
+                    results.isValid ? `α = ${inputs.relativeVolatility_alpha.toFixed(2)}` : '—'
+                  }
+                  subtext={
+                    results.isValid && minimumReflux.fenskeMinimumStages_Nmin !== null
+                      ? `Fenske $N_{\\min}$ ($R \\to \\infty$) = ${minimumReflux.fenskeMinimumStages_Nmin.toFixed(2)} stages`
+                      : '—'
+                  }
+                  testId="metric-volatility-fenske"
+                />
+                <LabMetricCard
+                  label="Internal Column Section Flows"
+                  value={
+                    results.isValid
+                      ? `V = ${internalFlows.rectifyingVapor_V_kmol_h.toFixed(1)} kmol/h`
+                      : '—'
+                  }
+                  subtext={
+                    results.isValid
+                      ? `$L = ${internalFlows.rectifyingLiquid_L_kmol_h.toFixed(1)}$ · $\\bar{L} = ${internalFlows.strippingLiquid_Lbar_kmol_h.toFixed(1)}$ · $\\bar{V} = ${internalFlows.strippingVapor_Vbar_kmol_h.toFixed(1)}$`
+                      : '—'
+                  }
+                  testId="metric-internal-flows"
+                />
+                <LabMetricCard
+                  label="Material Balance & Feasibility"
+                  value={
+                    !results.isValid
+                      ? 'Invalid'
+                      : materialBalance.isBalanced
+                      ? 'Balanced (0.00 Δ)'
+                      : 'Check Balance'
+                  }
+                  subtext={
+                    results.isValid
+                      ? `$F = D + B$ (${materialBalance.feedFlow_kmol_h.toFixed(1)} kmol/h) · ${operatingLines.feedRegimeLabel}`
+                      : '—'
+                  }
+                  testId="metric-material-balance"
+                />
+              </div>
+            </LabAdditionalMetricsDisclosure>
+          </div>
+        }
+        analyzeContent={
+          <div className="space-y-5">
+            <DistillationCharts
+              inputs={inputs}
+              results={results}
+              savedScenarios={savedScenarios}
+              onSaveCurrentScenario={handleSaveCurrentScenario}
+              onRemoveScenario={handleRemoveScenario}
+              onLoadScenario={handleApplyGuidedInputs}
+              onClearScenarios={handleClearScenarios}
+              renderSection="secondary"
+              designConstraints={designConstraints}
+              designEvaluation={designEvaluation}
+              refluxSensitivity={refluxSensitivity}
+              scenarioComparison={scenarioComparison}
+            />
+
+            {/* Live Physical Interpretation Card */}
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+              <div>
+                <div className="text-xs font-medium text-indigo-700 dark:text-indigo-400 mb-1">
+                  Live McCabe–Thiele Column Interpretation
+                </div>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-3">
+                  Physical Analysis of Current Binary Separation State
+                </h3>
+
+                {results.isValid ? (
+                  <div className="space-y-2.5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                    <p>
+                      Separating{' '}
+                      <strong className="font-mono text-slate-900 dark:text-slate-100">
+                        <MathInline latex="F" /> = {inputs.feedFlow_kmol_h.toFixed(1)} kmol/h
+                      </strong>{' '}
+                      of feed (<MathInline latex="z_F" /> ={' '}
+                      <span className="font-mono">{inputs.feedComposition_zF.toFixed(2)}</span>)
+                      into distillate (<MathInline latex="x_D" /> ={' '}
+                      <span className="font-mono">{inputs.distillateComposition_xD.toFixed(2)}</span>)
+                      and bottoms (<MathInline latex="x_B" /> ={' '}
+                      <span className="font-mono">{inputs.bottomsComposition_xB.toFixed(2)}</span>)
+                      yields{' '}
+                      <strong className="font-mono text-indigo-700 dark:text-indigo-400">
+                        <MathInline latex="D" /> = {materialBalance.distillateFlow_kmol_h.toFixed(2)} kmol/h
+                      </strong>{' '}
+                      and{' '}
+                      <strong className="font-mono text-slate-900 dark:text-slate-100">
+                        <MathInline latex="B" /> = {materialBalance.bottomsFlow_kmol_h.toFixed(2)} kmol/h
+                      </strong>
+                      , recovering{' '}
+                      <strong className="font-mono text-slate-900 dark:text-slate-100">
+                        {materialBalance.lightRecoveryInDistillate_pct.toFixed(1)}%
+                      </strong>{' '}
+                      of Component A in the overhead distillate.
+                    </p>
+
+                    <p>
+                      At relative volatility{' '}
+                      <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                        <MathInline latex="\alpha" /> = {inputs.relativeVolatility_alpha.toFixed(2)}
+                      </span>{' '}
+                      and feed quality{' '}
+                      <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                        <MathInline latex="q" /> = {inputs.feedQuality_q.toFixed(2)}
+                      </span>
+                      , the minimum reflux ratio is{' '}
+                      <strong className="font-mono text-slate-900 dark:text-slate-100">
+                        <MathInline latex="R_{\min}" /> ={' '}
+                        {minimumReflux.minimumRefluxRatio_Rmin !== null
+                          ? minimumReflux.minimumRefluxRatio_Rmin.toFixed(3)
+                          : '—'}
+                      </strong>{' '}
+                      and the Fenske total-reflux minimum stage limit is{' '}
+                      <strong className="font-mono text-slate-900 dark:text-slate-100">
+                        <MathInline latex="N_{\min}" /> ={' '}
+                        {minimumReflux.fenskeMinimumStages_Nmin !== null
+                          ? minimumReflux.fenskeMinimumStages_Nmin.toFixed(2)
+                          : '—'}
+                      </strong>
+                      .
+                    </p>
+
+                    {stageCalculation.converged &&
+                    stageCalculation.totalTheoreticalStages !== null &&
+                    stageCalculation.fractionalTheoreticalStages !== null ? (
+                      <p>
+                        Operating at{' '}
+                        <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                          <MathInline latex="R" /> = {inputs.refluxRatio_R.toFixed(2)} (
+                          {(minimumReflux.operatingToMinRefluxRatio ?? 1).toFixed(2)}×{' '}
+                          <MathInline latex="R_{\min}" />)
+                        </span>{' '}
+                        requires{' '}
+                        <strong className="font-mono text-indigo-700 dark:text-indigo-400">
+                          {stageCalculation.totalTheoreticalStages} graphical equilibrium stages (
+                          {stageCalculation.fractionalTheoreticalStages.toFixed(2)} fractional stages)
+                        </strong>{' '}
+                        with optimal feed entry at{' '}
+                        <strong className="font-mono text-slate-900 dark:text-slate-100">
+                          Stage <MathInline latex="N_F" /> = {stageCalculation.feedStageNumber}
+                        </strong>{' '}
+                        ({stageCalculation.columnTheoreticalTrays} theoretical column trays plus 1
+                        partial reboiler).
+                      </p>
+                    ) : (
+                      <p className="text-amber-950 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2 text-xs">
+                        <strong>Pinch / Non-Convergence Notice:</strong>{' '}
+                        {stageCalculation.terminationReason}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-sm text-rose-700 dark:text-rose-400 font-medium">
+                    Simulation paused: resolve the composition ordering or parameter validation errors
+                    above to compute column material balances and McCabe–Thiele stages.
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums">
+                <span>Constant Relative Volatility · Constant Molar Overflow</span>
+                <span>Total Condenser (0) · Partial Reboiler (1)</span>
+              </div>
             </div>
           </div>
-
-          <div className="lg:col-span-5">
+        }
+        learnContent={
+          <div className="space-y-5" data-testid="distillation-learning-panel">
             <LabAssumptionsCard
               eyebrow="Model Scope & Limitations · Ideal Binary Distillation"
               title="Documented Engineering Assumptions"
               assumptions={DISTILLATION_MODEL_ASSUMPTIONS}
             />
+
+            <LabTheoryDisclosureCard
+              eyebrow="Conceptual Reference · McCabe–Thiele Equations"
+              title="Understanding VLE, Operating Lines, $q$-Line, and Stage Stepping"
+              subtitle="From constant-relative-volatility phase equilibrium and Constant Molar Overflow balances to minimum reflux pinch points $R_{\min}$ and Fenske limits $N_{\min}$."
+              expandLabel="Expand McCabe–Thiele Equations"
+              collapseLabel="Hide McCabe–Thiele Equations"
+              concepts={[
+                {
+                  title: 'Vapor–Liquid Equilibrium (VLE)',
+                  body: (
+                    <>
+                      Constant relative volatility <MathInline latex="\alpha > 1" /> gives{' '}
+                      <MathInline latex="y^* = \frac{\alpha x}{1 + (\alpha - 1)x}" />. As{' '}
+                      <MathInline latex="\alpha \to 1" />, <MathInline latex="y^* \to x" /> and
+                      separation becomes increasingly difficult.
+                    </>
+                  ),
+                },
+                {
+                  title: 'Rectifying & Stripping Lines',
+                  body: (
+                    <>
+                      Under Constant Molar Overflow, rectifying slope is{' '}
+                      <MathInline latex="\frac{L}{V} = \frac{R}{R + 1}" /> through{' '}
+                      <MathInline latex="(x_D, x_D)" /> and stripping slope is{' '}
+                      <MathInline latex="\frac{\bar{L}}{\bar{V}}" /> through{' '}
+                      <MathInline latex="(x_B, x_B)" />.
+                    </>
+                  ),
+                },
+                {
+                  title: 'Feed Quality & q-Line',
+                  body: (
+                    <>
+                      Feed thermal quality <MathInline latex="q" /> sets the <MathInline latex="q" />
+                      -line slope <MathInline latex="\frac{q}{q - 1}" /> through{' '}
+                      <MathInline latex="(z_F, z_F)" />, governing where the two operating lines
+                      intersect.
+                    </>
+                  ),
+                },
+                {
+                  title: 'Minimum Reflux & Fenske Limit',
+                  body: (
+                    <>
+                      At <MathInline latex="R = R_{\min}" />, the operating lines touch the VLE curve
+                      (pinch, <MathInline latex="N \to \infty" />). At total reflux (
+                      <MathInline latex="R \to \infty" />), stages reach Fenske{' '}
+                      <MathInline latex="N_{\min}" />.
+                    </>
+                  ),
+                },
+              ]}
+              detailedBlocks={[
+                {
+                  title: '01. Vapor–Liquid Equilibrium & Fenske Equation',
+                  subtitle: 'Constant relative volatility $\\alpha = \\frac{y_A / x_A}{y_B / x_B}$ across column stages:',
+                  equations: [
+                    { latex: 'y^*(x) = \\frac{\\alpha x}{1 + (\\alpha - 1)x}', equationNumber: '4.1', tone: 'teal' },
+                    { latex: 'x^*(y) = \\frac{y}{\\alpha - (\\alpha - 1)y}', equationNumber: '4.2' },
+                    {
+                      latex: 'N_{\\min} = \\frac{\\ln\\left[\\left(\\frac{x_D}{1 - x_D}\\right)\\left(\\frac{1 - x_B}{x_B}\\right)\\right]}{\\ln(\\alpha)}',
+                      equationNumber: '4.3',
+                      tone: 'muted',
+                    },
+                  ],
+                  definitions: [
+                    { symbolLatex: 'x,\\, y^*(x)', description: 'Liquid and equilibrium vapor mole fractions of light component A', unitLatex: '\\mathrm{mol/mol}' },
+                    { symbolLatex: '\\alpha', description: 'Relative volatility of light component A to heavy component B', unitLatex: '\\text{dimensionless}' },
+                    { symbolLatex: 'N_{\\min}', description: 'Fenske minimum theoretical equilibrium stages at total reflux ($R \\to \\infty$)', unitLatex: '\\text{stages}' },
+                  ],
+                },
+                {
+                  title: '02. Overall Material Balances & Rectifying Line',
+                  subtitle: 'Steady-state total and light-component balances around column and condenser:',
+                  equations: [
+                    { latex: 'F = D + B, \\qquad F z_F = D x_D + B x_B', equationNumber: '4.4' },
+                    { latex: 'D = F \\frac{z_F - x_B}{x_D - x_B}, \\qquad B = F - D', equationNumber: '4.5', tone: 'teal' },
+                    { latex: 'y_{\\mathrm{ROL}}(x) = \\frac{R}{R + 1} x + \\frac{x_D}{R + 1}', equationNumber: '4.6' },
+                  ],
+                  definitions: [
+                    { symbolLatex: 'F,\\, D,\\, B', description: 'Feed, distillate, and bottoms molar flow rates', unitLatex: '\\mathrm{kmol/h}' },
+                    { symbolLatex: 'z_F,\\, x_D,\\, x_B', description: 'Feed, distillate, and bottoms mole fractions of component A', unitLatex: '\\mathrm{mol/mol}' },
+                    { symbolLatex: 'R = L/D', description: 'External operating reflux ratio returned to top tray', unitLatex: '\\mathrm{mol/mol}' },
+                  ],
+                },
+                {
+                  title: '03. Feed $q$-Line & Stripping Operating Line',
+                  subtitle: 'Transition across the feed stage under Constant Molar Overflow ($0 \\le q \\le 1$):',
+                  equations: [
+                    { latex: '\\bar{L} = L + qF, \\quad \\bar{V} = V - (1 - q)F', equationNumber: '4.7' },
+                    { latex: 'y_q(x) = \\frac{q}{q - 1} x - \\frac{z_F}{q - 1} \\quad (q \\ne 1)', equationNumber: '4.8', tone: 'teal' },
+                    { latex: 'y_{\\mathrm{SOL}}(x) = \\frac{\\bar{L}}{\\bar{V}} x - \\frac{B}{\\bar{V}} x_B', equationNumber: '4.9', tone: 'muted' },
+                  ],
+                  definitions: [
+                    { symbolLatex: 'q', description: 'Feed thermal quality (moles of saturated liquid formed on feed tray per mole of feed)', unitLatex: '\\text{dimensionless}' },
+                    { symbolLatex: 'L,\\, V,\\, \\bar{L},\\, \\bar{V}', description: 'Rectifying and stripping internal liquid and vapor molar flow rates', unitLatex: '\\mathrm{kmol/h}' },
+                  ],
+                },
+              ]}
+            />
+
+            <LabGuidedInquiryCard<DistillationInputs>
+              questions={DISTILLATION_GUIDED_EXPLORATION_QUESTIONS}
+              onApplyInputs={handleApplyGuidedInputs}
+              derivationHeading="McCabe–Thiele & Binary Distillation Derivation"
+            />
           </div>
-        </div>
-
-        {/* Conceptual Reference + Progressive Equation Disclosure */}
-        <LabTheoryDisclosureCard
-          eyebrow="Conceptual Reference · McCabe–Thiele Equations"
-          title="Understanding VLE, Operating Lines, $q$-Line, and Stage Stepping"
-          subtitle="From constant-relative-volatility phase equilibrium and Constant Molar Overflow balances to minimum reflux pinch points $R_{\min}$ and Fenske limits $N_{\min}$."
-          expandLabel="Expand McCabe–Thiele Equations"
-          collapseLabel="Hide McCabe–Thiele Equations"
-          concepts={[
-            {
-              title: 'Vapor–Liquid Equilibrium (VLE)',
-              body: (
-                <>
-                  Constant relative volatility <MathInline latex="\alpha > 1" /> gives{' '}
-                  <MathInline latex="y^* = \frac{\alpha x}{1 + (\alpha - 1)x}" />. As{' '}
-                  <MathInline latex="\alpha \to 1" />, <MathInline latex="y^* \to x" /> and
-                  separation becomes increasingly difficult.
-                </>
-              ),
-            },
-            {
-              title: 'Rectifying & Stripping Lines',
-              body: (
-                <>
-                  Under Constant Molar Overflow, rectifying slope is{' '}
-                  <MathInline latex="\frac{L}{V} = \frac{R}{R + 1}" /> through{' '}
-                  <MathInline latex="(x_D, x_D)" /> and stripping slope is{' '}
-                  <MathInline latex="\frac{\bar{L}}{\bar{V}}" /> through{' '}
-                  <MathInline latex="(x_B, x_B)" />.
-                </>
-              ),
-            },
-            {
-              title: 'Feed Quality & q-Line',
-              body: (
-                <>
-                  Feed thermal quality <MathInline latex="q" /> sets the <MathInline latex="q" />
-                  -line slope <MathInline latex="\frac{q}{q - 1}" /> through{' '}
-                  <MathInline latex="(z_F, z_F)" />, governing where the two operating lines
-                  intersect.
-                </>
-              ),
-            },
-            {
-              title: 'Minimum Reflux & Fenske Limit',
-              body: (
-                <>
-                  At <MathInline latex="R = R_{\min}" />, the operating lines touch the VLE curve
-                  (pinch, <MathInline latex="N \to \infty" />). At total reflux (
-                  <MathInline latex="R \to \infty" />), stages reach Fenske{' '}
-                  <MathInline latex="N_{\min}" />.
-                </>
-              ),
-            },
-          ]}
-          detailedBlocks={[
-            {
-              title: '01. Vapor–Liquid Equilibrium & Fenske Equation',
-              subtitle: 'Constant relative volatility $\\alpha = \\frac{y_A / x_A}{y_B / x_B}$ across column stages:',
-              equations: [
-                {
-                  latex: 'y^*(x) = \\frac{\\alpha x}{1 + (\\alpha - 1)x}',
-                  equationNumber: '4.1',
-                  tone: 'teal',
-                },
-                {
-                  latex: 'x^*(y) = \\frac{y}{\\alpha - (\\alpha - 1)y}',
-                  equationNumber: '4.2',
-                },
-                {
-                  latex:
-                    'N_{\\min} = \\frac{\\ln\\left[\\left(\\frac{x_D}{1 - x_D}\\right)\\left(\\frac{1 - x_B}{x_B}\\right)\\right]}{\\ln(\\alpha)}',
-                  equationNumber: '4.3',
-                  tone: 'muted',
-                },
-              ],
-              definitions: [
-                {
-                  symbolLatex: 'x,\\, y^*(x)',
-                  description: 'Liquid and equilibrium vapor mole fractions of light component A',
-                  unitLatex: '\\mathrm{mol/mol}',
-                },
-                {
-                  symbolLatex: '\\alpha',
-                  description: 'Relative volatility of light component A to heavy component B',
-                  unitLatex: '\\text{dimensionless}',
-                },
-                {
-                  symbolLatex: 'N_{\\min}',
-                  description: 'Fenske minimum theoretical equilibrium stages at total reflux ($R \\to \\infty$)',
-                  unitLatex: '\\text{stages}',
-                },
-              ],
-            },
-            {
-              title: '02. Overall Material Balances & Rectifying Line',
-              subtitle: 'Steady-state total and light-component balances around column and condenser:',
-              equations: [
-                {
-                  latex: 'F = D + B, \\qquad F z_F = D x_D + B x_B',
-                  equationNumber: '4.4',
-                },
-                {
-                  latex: 'D = F \\frac{z_F - x_B}{x_D - x_B}, \\qquad B = F - D',
-                  equationNumber: '4.5',
-                  tone: 'teal',
-                },
-                {
-                  latex:
-                    'y_{\\mathrm{ROL}}(x) = \\frac{R}{R + 1} x + \\frac{x_D}{R + 1}',
-                  equationNumber: '4.6',
-                },
-              ],
-              definitions: [
-                {
-                  symbolLatex: 'F,\\, D,\\, B',
-                  description: 'Feed, distillate, and bottoms molar flow rates',
-                  unitLatex: '\\mathrm{kmol/h}',
-                },
-                {
-                  symbolLatex: 'z_F,\\, x_D,\\, x_B',
-                  description: 'Feed, distillate, and bottoms mole fractions of component A',
-                  unitLatex: '\\mathrm{mol/mol}',
-                },
-                {
-                  symbolLatex: 'R = L/D',
-                  description: 'External operating reflux ratio returned to top tray',
-                  unitLatex: '\\mathrm{mol/mol}',
-                },
-              ],
-            },
-            {
-              title: '03. Feed $q$-Line & Stripping Operating Line',
-              subtitle: 'Transition across the feed stage under Constant Molar Overflow ($0 \\le q \\le 1$):',
-              equations: [
-                {
-                  latex:
-                    '\\bar{L} = L + qF, \\quad \\bar{V} = V - (1 - q)F',
-                  equationNumber: '4.7',
-                },
-                {
-                  latex:
-                    'y_q(x) = \\frac{q}{q - 1} x - \\frac{z_F}{q - 1} \\quad (q \\ne 1)',
-                  equationNumber: '4.8',
-                  tone: 'teal',
-                },
-                {
-                  latex:
-                    'y_{\\mathrm{SOL}}(x) = \\frac{\\bar{L}}{\\bar{V}} x - \\frac{B}{\\bar{V}} x_B',
-                  equationNumber: '4.9',
-                  tone: 'muted',
-                },
-              ],
-              definitions: [
-                {
-                  symbolLatex: 'q',
-                  description: 'Feed thermal quality (moles of saturated liquid formed on feed tray per mole of feed)',
-                  unitLatex: '\\text{dimensionless}',
-                },
-                {
-                  symbolLatex: 'L,\\, V,\\, \\bar{L},\\, \\bar{V}',
-                  description: 'Rectifying and stripping internal liquid and vapor molar flow rates',
-                  unitLatex: '\\mathrm{kmol/h}',
-                },
-              ],
-            },
-          ]}
-        />
-
-        {/* Step 4: Guided Engineering Inquiry (7 Questions) */}
-        <LabGuidedInquiryCard<DistillationInputs>
-          questions={DISTILLATION_GUIDED_EXPLORATION_QUESTIONS}
-          onApplyInputs={handleApplyGuidedInputs}
-          derivationHeading="McCabe–Thiele & Binary Distillation Derivation"
-        />
-      </div>
-    </section>
+        }
+      />
+    </div>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import Link from 'next/link';
 import {
   ArrowRight,
   CheckCircle2,
@@ -13,14 +14,11 @@ import {
   Compass,
   GraduationCap,
   BookOpen,
-  Sparkles,
-  Cpu,
-  Building2,
 } from 'lucide-react';
-import { LABORATORY_MODULES, DEVELOPMENT_ROADMAP, LabModule } from '@/lib/labs-data';
+import { LABORATORY_MODULES, LabModule } from '@/lib/labs-data';
 import { HERO_PREVIEW_LABS } from '@/lib/hero-preview';
 import { MathBlock, MathInline, MathText } from '@/components/lab-shared';
-import { EntrolumeLogo } from './entrolume-logo';
+import { EntrolumeLogo } from './branding/entrolume-logo';
 import { getNextTabIndex } from '@/lib/numeric-input';
 
 interface LandingSectionsProps {
@@ -31,17 +29,17 @@ interface LandingSectionsProps {
 function getModuleIcon(iconName: LabModule['iconName']) {
   switch (iconName) {
     case 'flame':
-      return <Flame className="w-5 h-5 text-teal-700" />;
+      return <Flame className="w-5 h-5 text-red-600 dark:text-orange-400" />;
     case 'layers':
-      return <Layers className="w-5 h-5 text-teal-700" />;
+      return <Layers className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />;
     case 'flask':
-      return <FlaskConical className="w-5 h-5 text-teal-700" />;
+      return <FlaskConical className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />;
     case 'gauge':
-      return <Gauge className="w-5 h-5 text-teal-700" />;
+      return <Gauge className="w-5 h-5 text-amber-600 dark:text-amber-400" />;
     case 'waves':
-      return <Waves className="w-5 h-5 text-teal-700" />;
+      return <Waves className="w-5 h-5 text-blue-600 dark:text-sky-400" />;
     case 'sliders':
-      return <Sliders className="w-5 h-5 text-teal-700" />;
+      return <Sliders className="w-5 h-5 text-sky-600 dark:text-cyan-400" />;
   }
 }
 
@@ -58,10 +56,6 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
     previewTabRefs.current[nextIdx]?.focus();
   };
 
-  const historicalMilestones = DEVELOPMENT_ROADMAP.filter(
-    (stage) => stage.status === 'Implemented' || stage.status === 'Current Phase'
-  );
-
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
     if (el) {
@@ -72,30 +66,30 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
   return (
     <div className="space-y-16 lg:space-y-20 pb-16">
       {/* 1. HERO SECTION */}
-      <section className="relative pt-8 pb-12 lg:pt-12 lg:pb-16 border-b border-slate-200/80 bg-gradient-to-b from-white via-white to-[#F8FAFC] overflow-hidden">
+      <section className="relative pt-8 pb-12 lg:pt-12 lg:pb-16 border-b border-slate-200/80 dark:border-slate-800 bg-gradient-to-b from-white via-white to-[#F8FAFC] dark:from-slate-950 dark:via-slate-950 dark:to-slate-900 overflow-hidden">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,#e2e8f0_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f0_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,#000_55%,transparent_100%)] opacity-45"
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,#e2e8f0_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f0_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,#000_55%,transparent_100%)] opacity-45 dark:opacity-35"
         />
 
         <div className="relative max-w-[1360px] mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             {/* Left Column: Entrolume Brand Positioning & Primary Actions */}
             <div className="lg:col-span-6 space-y-5">
-              <div className="text-xs font-semibold uppercase tracking-widest text-teal-700">
+              <div className="text-xs font-semibold uppercase tracking-widest text-teal-700 dark:text-teal-400">
                 Entrolume · Explore. Simulate. Understand.
               </div>
 
-              <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-slate-900 leading-[1.12] text-balance">
+              <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-slate-900 dark:text-white leading-[1.12] text-balance">
                 Explore Chemical Engineering Through Interactive Simulations.
               </h1>
 
-              <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl">
-                Manipulate operating variables, observe real-time engineering responses,
-                and explore six core chemical engineering disciplines.
+              <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
+                Manipulate operating variables, observe real-time deterministic engineering
+                responses, and explore six core chemical engineering disciplines.
               </p>
 
-              {/* Simplified Primary & Secondary Hero CTAs */}
+              {/* Primary & Secondary Hero CTAs */}
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <button
                   type="button"
@@ -110,7 +104,7 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
                 <button
                   type="button"
                   onClick={() => scrollToSection('how-it-works-section')}
-                  className="inline-flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                  className="inline-flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
                   data-testid="hero-how-it-works"
                 >
                   How It Works
@@ -118,20 +112,20 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
               </div>
 
               {/* Clean, Unboxed Single-Line-Friendly Metadata Strip */}
-              <div className="pt-4 border-t border-slate-200/90 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm text-slate-600">
-                <span className="font-mono font-semibold text-slate-900 whitespace-nowrap">
+              <div className="pt-4 border-t border-slate-200/90 dark:border-slate-800 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                <span className="font-mono font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                   6 Core Labs
                 </span>
-                <span aria-hidden="true" className="text-slate-300">
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
                   ·
                 </span>
-                <span className="font-mono font-semibold text-slate-900 whitespace-nowrap">
+                <span className="font-mono font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                   First-Principles SI
                 </span>
-                <span aria-hidden="true" className="text-slate-300">
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
                   ·
                 </span>
-                <span className="font-mono font-semibold text-teal-800 whitespace-nowrap">
+                <span className="font-mono font-semibold text-teal-800 dark:text-teal-400 whitespace-nowrap">
                   Guided Inquiry
                 </span>
               </div>
@@ -154,7 +148,7 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
                     </span>
                   </div>
 
-                  {/* Interactive Segmented Selector for the 6 Core Laboratories (2x3 Grid — Zero Truncation) */}
+                  {/* Interactive Segmented Selector for the 6 Core Laboratories */}
                   <div
                     className="grid grid-cols-2 sm:grid-cols-3 gap-1.5"
                     role="tablist"
@@ -272,17 +266,17 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
       {/* 2. COMPACT LABORATORY LAUNCHER (All 6 Core Labs) */}
       <section
         id="featured-labs-section"
-        className="scroll-mt-32 max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6"
+        className="scroll-mt-20 max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6"
       >
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 pb-5">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-5">
           <div className="space-y-1.5 max-w-2xl">
-            <div className="text-xs font-semibold uppercase tracking-widest text-teal-700">
+            <div className="text-xs font-semibold uppercase tracking-widest text-teal-700 dark:text-teal-400">
               Virtual Laboratories
             </div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
               Interactive Simulation Suite
             </h2>
-            <p className="text-sm sm:text-base text-slate-600">
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300">
               Six interactive laboratories spanning heat transfer, fluid flow, reactions,
               separations, thermodynamics, and process control.
             </p>
@@ -290,7 +284,7 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
           <button
             type="button"
             onClick={onOpenDirectory}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-700 hover:text-teal-800 cursor-pointer shrink-0 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 cursor-pointer shrink-0 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
           >
             Open Filterable Directory
             <Compass className="w-4 h-4" />
@@ -303,7 +297,7 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
             <article
               key={module.id}
               data-testid={`landing-lab-card-${module.id}`}
-              className="rounded-xl border border-slate-200/90 bg-white transition-colors hover:border-teal-600/70 hover:bg-slate-50/60"
+              className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 transition-colors hover:border-teal-600/70 dark:hover:border-teal-500/70 hover:bg-slate-50/60 dark:hover:bg-slate-800/70"
             >
               <button
                 type="button"
@@ -312,22 +306,24 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
                 className="w-full p-4 flex items-center justify-between gap-3.5 text-left cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 group"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-teal-50/80 border border-teal-200/70 flex items-center justify-center shrink-0 group-hover:bg-teal-100/70 transition-colors">
+                  <div className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center shrink-0 group-hover:border-teal-500/40 transition-colors">
                     {getModuleIcon(module.iconName)}
                   </div>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-500">
-                      <span className="font-semibold text-teal-800">0{idx + 1}</span>
+                    <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                      <span className="font-semibold text-teal-800 dark:text-teal-400">
+                        0{idx + 1}
+                      </span>
                       <span aria-hidden="true">·</span>
                       <span className="truncate">{module.category}</span>
                     </div>
-                    <h3 className="text-base font-bold text-slate-900 group-hover:text-teal-800 transition-colors truncate mt-0.5">
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-teal-800 dark:group-hover:text-teal-300 transition-colors truncate mt-0.5">
                       {module.shortTitle}
                     </h3>
                   </div>
                 </div>
 
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 group-hover:translate-x-0.5 transition-transform shrink-0">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 dark:text-teal-400 group-hover:translate-x-0.5 transition-transform shrink-0">
                   <span className="hidden sm:inline">Launch</span>
                   <ArrowRight className="w-4 h-4" />
                 </span>
@@ -340,7 +336,7 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
       {/* 3. HOW ENTROLUME WORKS (4-STEP WORKFLOW) */}
       <section
         id="how-it-works-section"
-        className="scroll-mt-32 bg-slate-900 text-white py-12 lg:py-16 border-y border-slate-800"
+        className="scroll-mt-20 bg-slate-900 dark:bg-slate-900/95 text-white py-12 lg:py-16 border-y border-slate-800"
       >
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 space-y-8">
           <div className="max-w-2xl space-y-2">
@@ -391,7 +387,7 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
                 03 · ANALYZE
               </div>
               <h3 className="text-base font-bold text-white">
-                Compare Schematics & Curves
+                Compare Schematics &amp; Curves
               </h3>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                 Inspect interactive diagrams, sensitivity plots, and side-by-side scenario
@@ -418,42 +414,42 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
       {/* 4. FOR STUDENTS & FOR EDUCATORS SECTION */}
       <section
         id="educators-section"
-        className="scroll-mt-32 max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6"
+        className="scroll-mt-20 max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6"
       >
         <div className="max-w-2xl space-y-1.5">
-          <div className="text-xs font-semibold uppercase tracking-widest text-teal-700">
+          <div className="text-xs font-semibold uppercase tracking-widest text-teal-700 dark:text-teal-400">
             Academic Utility
           </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
             Built for Students and Engineering Faculty
           </h2>
-          <p className="text-slate-600 text-sm sm:text-base">
+          <p className="text-slate-600 dark:text-slate-300 text-sm sm:text-base">
             Connect classroom derivations to interactive unit-operations behavior.
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* For Students Card */}
-          <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-4">
+          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700 shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-950/70 border border-teal-200 dark:border-teal-800 flex items-center justify-center text-teal-700 dark:text-teal-400 shrink-0">
                 <GraduationCap className="w-5 h-5" />
               </div>
               <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+                <div className="text-xs font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-400">
                   For Students
                 </div>
-                <h3 className="text-lg font-bold text-slate-900">
-                  Visual Intuition & Self-Study Verification
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                  Visual Intuition &amp; Self-Study Verification
                 </h3>
               </div>
             </div>
 
-            <ul className="space-y-2.5 text-xs sm:text-sm text-slate-700">
+            <ul className="space-y-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
                 <span>
-                  <strong className="font-semibold text-slate-900">
+                  <strong className="font-semibold text-slate-900 dark:text-white">
                     Safe Limit Testing:
                   </strong>{' '}
                   Explore pinch points, minimum reflux (<MathInline latex="R_{\min}" />),
@@ -461,70 +457,72 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
                 <span>
-                  <strong className="font-semibold text-slate-900">
+                  <strong className="font-semibold text-slate-900 dark:text-white">
                     Calculation Checks:
                   </strong>{' '}
                   Verify homework and design problems against transparent SI unit outputs.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
                 <span>
-                  <strong className="font-semibold text-slate-900">
+                  <strong className="font-semibold text-slate-900 dark:text-white">
                     Lab Report Data:
                   </strong>{' '}
-                  Save scenario comparisons and download CSV results for external analysis.
+                  Save scenario comparisons and download CSV results or publication-ready
+                  schematics for external analysis.
                 </span>
               </li>
             </ul>
           </div>
 
           {/* For Educators Card */}
-          <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-4">
+          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-300 flex items-center justify-center text-slate-800 shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 flex items-center justify-center text-slate-800 dark:text-slate-200 shrink-0">
                 <BookOpen className="w-5 h-5" />
               </div>
               <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-slate-600">
-                  For Educators & Departments
+                <div className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                  For Educators &amp; Departments
                 </div>
-                <h3 className="text-lg font-bold text-slate-900">
-                  Lecture Demonstrations & Pre-Lab Preparation
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                  Lecture Demonstrations &amp; Pre-Lab Preparation
                 </h3>
               </div>
             </div>
 
-            <ul className="space-y-2.5 text-xs sm:text-sm text-slate-700">
+            <ul className="space-y-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
                 <span>
-                  <strong className="font-semibold text-slate-900">
-                    Available Today — Curated Scenarios:
+                  <strong className="font-semibold text-slate-900 dark:text-white">
+                    Curated Scenarios:
                   </strong>{' '}
                   One-click engineering presets and guided conceptual checks ready for live
                   classroom projection.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
                 <span>
-                  <strong className="font-semibold text-slate-900">
-                    Available Today — Documented Scope:
+                  <strong className="font-semibold text-slate-900 dark:text-white">
+                    Documented Scope:
                   </strong>{' '}
-                  Explicit model assumptions and progressive derivations inside each
-                  workspace.
+                  Explicit model assumptions, governing equations, and progressive derivations
+                  inside each workspace.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
                 <span>
-                  <strong className="font-semibold text-slate-900">
-                    Planned (Phase 5) — Classroom Management:
+                  <strong className="font-semibold text-slate-900 dark:text-white">
+                    Constraint-Driven Challenges:
                   </strong>{' '}
-                  Instructor course dashboards, assignment links, and cohort submissions.
+                  Structured design experiments across all six laboratories with live
+                  pass/fail specification verification.
                 </span>
               </li>
             </ul>
@@ -532,157 +530,8 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
         </div>
       </section>
 
-      {/* 5. FUTURE CAPABILITIES & PHASED ROADMAP */}
-      <section
-        id="roadmap-section"
-        className="scroll-mt-32 max-w-[1360px] mx-auto px-4 sm:px-6 space-y-6"
-      >
-        <div className="max-w-2xl space-y-1.5">
-          <div className="text-xs font-semibold uppercase tracking-widest text-teal-700">
-            Platform Roadmap
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-            Upcoming Capabilities
-          </h2>
-          <p className="text-slate-600 text-sm sm:text-base">
-            Future capabilities layered onto Entrolume’s six core simulation engines.
-          </p>
-        </div>
-
-        {/* 3 Future Capability Cards (Phases 3, 4, 5 — Explicitly Labeled as Planned/Upcoming) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div
-            className="rounded-2xl bg-white border border-slate-200/90 p-5 space-y-2.5"
-            data-testid="roadmap-card-phase-3"
-          >
-            <div className="flex items-center justify-between text-xs font-mono text-slate-500">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-teal-800">
-                <Sparkles className="w-4 h-4 text-teal-700" />
-                Phase 3
-              </span>
-              <span className="text-teal-700 font-medium">Upcoming · Planned</span>
-            </div>
-            <h3 className="text-base font-bold text-slate-900">
-              Phase 3 — Gemini AI Engineering Tutor
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Context-aware Socratic tutoring grounded strictly in live solver outputs to
-              help students diagnose pinch points, regime transitions, and design
-              trade-offs.
-            </p>
-          </div>
-
-          <div
-            className="rounded-2xl bg-white border border-slate-200/90 p-5 space-y-2.5"
-            data-testid="roadmap-card-phase-4"
-          >
-            <div className="flex items-center justify-between text-xs font-mono text-slate-500">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
-                <Cpu className="w-4 h-4 text-slate-700" />
-                Phase 4
-              </span>
-              <span>Planned</span>
-            </div>
-            <h3 className="text-base font-bold text-slate-900">
-              Phase 4 — Machine Learning Workspace
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Interactive regression and surrogate-modeling workspace comparing empirical
-              predictions against first-principles conservation laws.
-            </p>
-          </div>
-
-          <div
-            className="rounded-2xl bg-white border border-slate-200/90 p-5 space-y-2.5"
-            data-testid="roadmap-card-phase-5"
-          >
-            <div className="flex items-center justify-between text-xs font-mono text-slate-500">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
-                <Building2 className="w-4 h-4 text-slate-700" />
-                Phase 5
-              </span>
-              <span>Planned</span>
-            </div>
-            <h3 className="text-base font-bold text-slate-900">
-              Phase 5 — Academic SaaS Features
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Department accounts, student authentication, saved cloud experiment
-              portfolios, and instructor assignment dashboards.
-            </p>
-          </div>
-        </div>
-
-        {/* Collapsible Historical Engineering Milestones (Phases 1 through 2.5.3 Implemented · Pending Re-Audit) */}
-        <details
-          className="group rounded-xl border border-slate-200/90 bg-slate-50/70 overflow-hidden"
-          data-testid="roadmap-release-history"
-        >
-          <summary className="px-5 py-3.5 flex items-center justify-between gap-4 cursor-pointer list-none select-none text-xs sm:text-sm font-semibold text-slate-800 hover:bg-slate-100/80 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-teal-700">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-              <span>Engineering Release History</span>
-              <span className="text-xs font-mono font-normal text-slate-500">
-                (Phases 1 – 2.5.3 Implemented · Pending Re-Verification)
-              </span>
-            </div>
-            <span className="text-xs font-mono text-teal-700 group-open:rotate-180 transition-transform shrink-0">
-              ▼
-            </span>
-          </summary>
-
-          <div className="p-5 pt-3 border-t border-slate-200/80 bg-white grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {historicalMilestones.map((stage) => {
-              const isInProgress = stage.status === 'Current Phase';
-              return (
-                <div
-                  key={stage.phase}
-                  className={`rounded-xl p-4 border space-y-2 ${
-                    isInProgress
-                      ? 'bg-teal-950 text-white border-teal-800'
-                      : 'bg-slate-50/60 border-slate-200/80'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
-                    <span
-                      className={
-                        isInProgress
-                          ? 'text-teal-300 font-bold'
-                          : 'text-teal-700 font-semibold'
-                      }
-                    >
-                      {stage.phase}
-                    </span>
-                    <span
-                      className={
-                        isInProgress ? 'text-teal-200 font-medium' : 'text-emerald-700'
-                      }
-                    >
-                      {isInProgress ? 'In Progress' : 'Completed'}
-                    </span>
-                  </div>
-                  <h4
-                    className={`text-sm font-bold ${
-                      isInProgress ? 'text-white' : 'text-slate-900'
-                    }`}
-                  >
-                    {stage.title}
-                  </h4>
-                  <p
-                    className={`text-xs leading-relaxed ${
-                      isInProgress ? 'text-slate-200' : 'text-slate-600'
-                    }`}
-                  >
-                    {stage.summary}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </details>
-      </section>
-
-      {/* 6. FOOTER */}
-      <footer className="max-w-[1360px] mx-auto px-4 sm:px-6 pt-10 border-t border-slate-200">
+      {/* 5. FOOTER */}
+      <footer className="max-w-[1360px] mx-auto px-4 sm:px-6 pt-10 border-t border-slate-200 dark:border-slate-800">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8">
           <div className="md:col-span-5 space-y-2.5">
             <EntrolumeLogo
@@ -690,26 +539,26 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
               size="md"
               ariaLabel="entrolume — Explore. Simulate. Understand."
             />
-            <p className="text-xs font-semibold uppercase tracking-widest text-teal-700">
+            <p className="text-xs font-semibold uppercase tracking-widest text-teal-700 dark:text-teal-400">
               Explore. Simulate. Understand.
             </p>
-            <p className="text-xs text-slate-500 max-w-sm leading-relaxed">
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm leading-relaxed">
               Interactive chemical engineering learning and simulation platform for
               undergraduate students and faculty.
             </p>
           </div>
 
           <div className="md:col-span-4 space-y-2">
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-900">
+            <div className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
               Virtual Laboratories
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-600">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-600 dark:text-slate-400">
               {LABORATORY_MODULES.map((lab, idx) => (
                 <button
                   key={lab.id}
                   type="button"
                   onClick={() => onOpenLab(lab.id)}
-                  className="text-left hover:text-teal-700 transition-colors py-0.5 cursor-pointer"
+                  className="text-left hover:text-teal-700 dark:hover:text-teal-400 transition-colors py-0.5 cursor-pointer"
                 >
                   0{idx + 1}. {lab.shortTitle}
                 </button>
@@ -718,48 +567,48 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
           </div>
 
           <div className="md:col-span-3 space-y-2">
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-900">
+            <div className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
               Platform Navigation
             </div>
-            <div className="flex flex-col gap-1.5 text-xs text-slate-600">
+            <div className="flex flex-col gap-1.5 text-xs text-slate-600 dark:text-slate-400">
               <button
                 type="button"
                 onClick={onOpenDirectory}
-                className="text-left hover:text-teal-700 transition-colors cursor-pointer"
+                className="text-left hover:text-teal-700 dark:hover:text-teal-400 transition-colors cursor-pointer"
               >
                 All Laboratories Directory (6)
               </button>
               <button
                 type="button"
                 onClick={() => scrollToSection('how-it-works-section')}
-                className="text-left hover:text-teal-700 transition-colors cursor-pointer"
+                className="text-left hover:text-teal-700 dark:hover:text-teal-400 transition-colors cursor-pointer"
               >
                 How Entrolume Works
               </button>
               <button
                 type="button"
                 onClick={() => scrollToSection('educators-section')}
-                className="text-left hover:text-teal-700 transition-colors cursor-pointer"
+                className="text-left hover:text-teal-700 dark:hover:text-teal-400 transition-colors cursor-pointer"
               >
-                For Students & Educators
+                For Students &amp; Educators
               </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection('roadmap-section')}
-                className="text-left hover:text-teal-700 transition-colors cursor-pointer"
+              <Link
+                href="/changelog"
+                className="text-left hover:text-teal-700 dark:hover:text-teal-400 transition-colors"
+                data-testid="footer-changelog-link"
               >
-                Platform Roadmap
-              </button>
+                Release Changelog
+              </Link>
             </div>
           </div>
         </div>
 
-        <div className="pt-5 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+        <div className="pt-5 border-t border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
           <div>
             © {new Date().getFullYear()} Entrolume · Interactive Chemical Engineering
             Virtual Laboratories
           </div>
-          <div className="font-mono text-[11px] text-slate-500">
+          <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
             Explore. Simulate. Understand. · SI Units Standard
           </div>
         </div>

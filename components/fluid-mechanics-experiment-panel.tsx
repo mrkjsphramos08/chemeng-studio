@@ -36,29 +36,33 @@ export function FluidMechanicsExperimentPanel({
     switch (evaluation.status) {
       case 'meets_all':
         return {
-          badge: 'bg-emerald-50 text-emerald-900 border-emerald-300',
-          icon: <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />,
-          borderAccent: 'border-emerald-200',
+          badge:
+            'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-800',
+          icon: <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />,
+          borderAccent: 'border-emerald-200 dark:border-emerald-800/70',
         };
       case 'exceeds_pressure':
       case 'exceeds_velocity':
       case 'exceeds_multiple':
         return {
-          badge: 'bg-amber-50 text-amber-900 border-amber-300',
-          icon: <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />,
-          borderAccent: 'border-amber-200',
+          badge:
+            'bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-800',
+          icon: <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" aria-hidden="true" />,
+          borderAccent: 'border-amber-200 dark:border-amber-800/70',
         };
       case 'no_feasible_diameter':
         return {
-          badge: 'bg-rose-50 text-rose-900 border-rose-300',
-          icon: <XCircle className="w-4 h-4 text-rose-700 shrink-0" aria-hidden="true" />,
-          borderAccent: 'border-rose-200',
+          badge:
+            'bg-rose-50 dark:bg-rose-950/60 text-rose-900 dark:text-rose-200 border-rose-300 dark:border-rose-800',
+          icon: <XCircle className="w-4 h-4 text-rose-700 dark:text-rose-400 shrink-0" aria-hidden="true" />,
+          borderAccent: 'border-rose-200 dark:border-rose-800/70',
         };
       default:
         return {
-          badge: 'bg-slate-100 text-slate-800 border-slate-300',
-          icon: <Info className="w-4 h-4 text-slate-600 shrink-0" aria-hidden="true" />,
-          borderAccent: 'border-slate-200',
+          badge:
+            'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700',
+          icon: <Info className="w-4 h-4 text-slate-600 dark:text-slate-400 shrink-0" aria-hidden="true" />,
+          borderAccent: 'border-slate-200 dark:border-slate-800',
         };
     }
   })();
@@ -124,25 +128,25 @@ export function FluidMechanicsExperimentPanel({
 
   return (
     <div
-      className={`bg-white border ${statusStyles.borderAccent} rounded-xl p-3.5 sm:p-4 space-y-3`}
+      className={`bg-white dark:bg-slate-900 border ${statusStyles.borderAccent} rounded-xl p-3.5 sm:p-4 space-y-3`}
       data-testid="fluid-experiment-panel"
     >
       {/* Top Row: Pipe Sizing Objective + Live Status Badge */}
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 pb-2.5 border-b border-slate-100">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 pb-2.5 border-b border-slate-100 dark:border-slate-800">
         <div className="min-w-0 space-y-0.5 flex-1">
           <div className="flex items-center gap-2">
-            <Target className="w-4 h-4 text-teal-700 shrink-0" aria-hidden="true" />
-            <h3 className="text-sm sm:text-base font-semibold text-slate-900">
+            <Target className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true" />
+            <h3 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100">
               Pipe Sizing &amp; Hydraulic Design Objective
             </h3>
           </div>
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-slate-600 dark:text-slate-400">
             Design a pipe to deliver{' '}
-            <strong className="text-slate-900 font-mono tabular-nums">
+            <strong className="text-slate-900 dark:text-slate-100 font-mono tabular-nums">
               <MathInline latex="Q" /> = {inputs.flowRate_L_s.toFixed(1)} L/s
             </strong>{' '}
             with frictional loss{' '}
-            <strong className="text-slate-900 font-mono tabular-nums">
+            <strong className="text-slate-900 dark:text-slate-100 font-mono tabular-nums">
               <MathInline latex="\Delta P_{\mathrm{f}}" /> ≤{' '}
               {constraints.maxFrictionalPressureLoss_kPa < 1
                 ? constraints.maxFrictionalPressureLoss_kPa.toFixed(2)
@@ -150,7 +154,7 @@ export function FluidMechanicsExperimentPanel({
               kPa
             </strong>{' '}
             and velocity{' '}
-            <strong className="text-slate-900 font-mono tabular-nums">
+            <strong className="text-slate-900 dark:text-slate-100 font-mono tabular-nums">
               <MathInline latex="v" /> ≤ {constraints.maxVelocity_m_s.toFixed(2)} m/s
             </strong>
             .
@@ -171,15 +175,15 @@ export function FluidMechanicsExperimentPanel({
       {/* Middle Row: Compact 4-Cell Quantitative Scorecard */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5">
         {/* Cell 1: Editable Hydraulic Design Limits */}
-        <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5 space-y-1.5">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">
+        <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-lg p-2.5 space-y-1.5">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
             Allowable Design Limits
           </div>
           <div className="grid grid-cols-2 gap-1.5">
             <div>
               <label
                 htmlFor="fluid-max-dp"
-                className="block text-[10px] font-medium text-slate-600 mb-0.5"
+                className="block text-[10px] font-medium text-slate-600 dark:text-slate-400 mb-0.5"
               >
                 Max ΔP<sub>f</sub> (kPa)
               </label>
@@ -192,13 +196,13 @@ export function FluidMechanicsExperimentPanel({
                 step={1}
                 aria-label="Maximum allowable frictional pressure loss in kPa"
                 data-testid="fluid-max-dp-input"
-                className="w-full px-1.5 py-1 text-xs font-mono font-semibold text-slate-900 bg-white border border-slate-300 rounded-md tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-600"
+                className="w-full px-1.5 py-1 text-xs font-mono font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-600/40"
               />
             </div>
             <div>
               <label
                 htmlFor="fluid-max-velocity"
-                className="block text-[10px] font-medium text-slate-600 mb-0.5"
+                className="block text-[10px] font-medium text-slate-600 dark:text-slate-400 mb-0.5"
               >
                 Max v (m/s)
               </label>
@@ -211,68 +215,68 @@ export function FluidMechanicsExperimentPanel({
                 step={0.1}
                 aria-label="Maximum allowable fluid velocity in meters per second"
                 data-testid="fluid-max-velocity-input"
-                className="w-full px-1.5 py-1 text-xs font-mono font-semibold text-slate-900 bg-white border border-slate-300 rounded-md tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-600"
+                className="w-full px-1.5 py-1 text-xs font-mono font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-600/40"
               />
             </div>
           </div>
         </div>
 
         {/* Cell 2: Calculated Frictional Pressure Loss */}
-        <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-600 mb-1">
+        <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-lg p-2.5">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400 mb-1">
             Frictional <MathInline latex="\Delta P_{\mathrm{f}}" />
           </div>
           <div
             className={`text-base sm:text-lg font-mono font-bold tabular-nums ${
               !candidate.isApplicable
-                ? 'text-slate-700'
+                ? 'text-slate-700 dark:text-slate-300'
                 : candidate.pressureLossPass
-                  ? 'text-emerald-800'
-                  : 'text-rose-700'
+                  ? 'text-emerald-800 dark:text-emerald-400'
+                  : 'text-rose-700 dark:text-rose-400'
             }`}
             data-testid="fluid-eval-dp"
           >
             {results.isValid ? `${results.frictionalPressureLoss_kPa.toFixed(2)} kPa` : '—'}
           </div>
-          <p className="text-[11px] text-slate-600 mt-0.5 leading-tight">{dpSubtext}</p>
+          <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 leading-tight">{dpSubtext}</p>
         </div>
 
         {/* Cell 3: Calculated Fluid Velocity */}
-        <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-600 mb-1">
+        <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-lg p-2.5">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400 mb-1">
             Fluid Velocity (<MathInline latex="v" />)
           </div>
           <div
             className={`text-base sm:text-lg font-mono font-bold tabular-nums ${
               !candidate.isApplicable
-                ? 'text-slate-700'
+                ? 'text-slate-700 dark:text-slate-300'
                 : candidate.velocityPass
-                  ? 'text-emerald-800'
-                  : 'text-amber-800'
+                  ? 'text-emerald-800 dark:text-emerald-400'
+                  : 'text-amber-800 dark:text-amber-400'
             }`}
             data-testid="fluid-eval-velocity"
           >
             {results.isValid ? `${results.velocity_m_s.toFixed(2)} m/s` : '—'}
           </div>
-          <p className="text-[11px] text-slate-600 mt-0.5 leading-tight">{velocitySubtext}</p>
+          <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 leading-tight">{velocitySubtext}</p>
         </div>
 
         {/* Cell 4: Minimum Feasible Diameter Within Modeled Range */}
-        <div className="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-600 mb-1">
+        <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-lg p-2.5">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400 mb-1">
             Min. Feasible Diameter
           </div>
           <div
             className={`text-base sm:text-lg font-mono font-bold tabular-nums ${
               evaluation.status === 'no_feasible_diameter'
-                ? 'text-rose-800'
-                : 'text-slate-900'
+                ? 'text-rose-800 dark:text-rose-400'
+                : 'text-slate-900 dark:text-slate-100'
             }`}
             data-testid="fluid-min-diameter"
           >
             {minDiameterDisplay.primary}
           </div>
-          <p className="text-[11px] text-slate-600 mt-0.5 font-mono tabular-nums leading-tight">
+          <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 font-mono tabular-nums leading-tight">
             {minDiameterDisplay.secondary}
           </p>
         </div>
@@ -280,18 +284,18 @@ export function FluidMechanicsExperimentPanel({
 
       {/* Bottom Row: Solver-Derived Engineering Interpretation */}
       <div
-        className="bg-slate-50/80 border border-slate-200/80 rounded-lg px-3 py-2 space-y-1"
+        className="bg-slate-50/80 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800 rounded-lg px-3 py-2 space-y-1"
         data-testid="fluid-engineering-interpretation"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-700">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-700 dark:text-slate-300">
             Engineering Interpretation
           </span>
-          <span className="text-[11px] text-slate-500">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
             Scope: steady Darcy–Weisbach/Colebrook–White pipe hydraulics (no pump H–Q curve, cavitation/NPSH, or pipe cost/NPS sizing)
           </span>
         </div>
-        <ul className="space-y-0.5 text-xs text-slate-700 list-disc pl-4">
+        <ul className="space-y-0.5 text-xs text-slate-700 dark:text-slate-300 list-disc pl-4">
           {evaluation.interpretations.map((line, idx) => (
             <li key={idx} className="leading-snug">
               {line}

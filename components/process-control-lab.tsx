@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ControllerMode,
   ProcessControlInputs,
+  ProcessControlTimePoint,
   PROCESS_CONTROL_PRESETS,
   SensitivityParameterKey,
   simulateProcessControl,
@@ -16,18 +17,22 @@ import { formatSignedZero } from '@/lib/navigation';
 import {
   LabAdditionalMetricsDisclosure,
   LabAssumptionsCard,
+  LabControlGroup,
   LabGuidedInquiryCard,
   LabMetricCard,
+  LabParameterPanel,
+  LabSliderControlConfig,
   LabTheoryDisclosureCard,
   LabValidationAlerts,
-  LabWorkspaceHeader,
+  LabWorkbenchShell,
   MathInline,
-  MathText,
   NumericDraftInput,
+  useStudioMotion,
 } from '@/components/lab-shared';
 import { ProcessControlSchematic } from './process-control-schematic';
 import {
   ControlChartTab,
+  PlaybackSpeed,
   ProcessControlCharts,
   SavedControlScenario,
 } from './process-control-charts';
@@ -40,7 +45,6 @@ import {
   evaluateControllerPerformance,
   generateGainTuningSensitivity,
 } from '@/lib/process-control-experiment';
-import { Activity, Sliders, ShieldAlert } from 'lucide-react';
 
 const DEFAULT_CONTROL_INPUTS: ProcessControlInputs =
   PROCESS_CONTROL_PRESETS[4].inputs; // Balanced PI Control (Zero Offset)
@@ -68,6 +72,39 @@ const PROCESS_CONTROL_ASSUMPTIONS = [
   },
 ];
 
+const CONTROLLER_MODES: { id: ControllerMode; label: string; shortLabel: string }[] = [
+  { id: 'open-loop', label: 'Open-Loop', shortLabel: 'OL' },
+  { id: 'P', label: 'P Only', shortLabel: 'P' },
+  { id: 'PI', label: 'PI', shortLabel: 'PI' },
+  { id: 'PID', label: 'PID', shortLabel: 'PID' },
+];
+
+function lookupTimePoint(
+  series: ProcessControlTimePoint[],
+  targetTime: number
+): ProcessControlTimePoint | null {
+  if (series.length === 0) return null;
+  if (targetTime <= series[0].time_s) return series[0];
+  const last = series[series.length - 1];
+  if (targetTime >= last.time_s) return last;
+
+  let lo = 0;
+  let hi = series.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (series[mid].time_s < targetTime) {
+      lo = mid + 1;
+    } else {
+      hi = mid;
+    }
+  }
+  const right = series[lo];
+  const left = series[Math.max(0, lo - 1)];
+  return Math.abs(right.time_s - targetTime) < Math.abs(targetTime - left.time_s)
+    ? right
+    : left;
+}
+
 export function ProcessControlLab() {
   const [inputs, setInputs] = useState<ProcessControlInputs>(
     DEFAULT_CONTROL_INPUTS
@@ -86,6 +123,16 @@ export function ProcessControlLab() {
     useState<ControllerPerformanceSpec>(DEFAULT_CONTROLLER_PERFORMANCE_SPEC);
   const [activeChartTab, setActiveChartTab] =
     useState<ControlChartTab>('response');
+
+  // Live playback state synced between dynamic charts & P&ID schematic
+  const { effectiveMotionActive } = useStudioMotion();
+  const effectivePaused = !effectiveMotionActive;
+  const [playbackTime, setPlaybackTime] = useState<number>(
+    DEFAULT_CONTROL_INPUTS.simulationDuration_s
+  );
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [playbackSpeed, setPlaybackSpeed] = useState<PlaybackSpeed>(1);
+  const lastFrameRef = useRef<number | null>(null);
 
   const results = useMemo(() => simulateProcessControl(inputs), [inputs]);
 
@@ -125,6 +172,81 @@ export function ProcessControlLab() {
     [savedScenarios, inputs, results, performanceSpec]
   );
 
+  // Clamp playbackTime whenever simulation duration shrinks
+  const clampedPlaybackTime = Math.max(
+    0,
+    Math.min(playbackTime, inputs.simulationDuration_s)
+  );
+
+  const activePoint = useMemo(
+    () => lookupTimePoint(results.timeSeries, clampedPlaybackTime),
+    [results.timeSeries, clampedPlaybackTime]
+  );
+
+  // requestAnimationFrame playback loop honoring effectivePaused
+  useEffect(() => {
+    if (!isPlaying || effectivePaused) {
+      lastFrameRef.current = null;
+      return;
+    }
+
+    let rafId = 0;
+    const duration = Math.max(1, inputs.simulationDuration_s);
+    // Target ~10 real seconds for a full sweep at 1x speed
+    const simSecondsPerRealSecond = (duration / 10) * playbackSpeed;
+
+    const tick = (now: number) => {
+      if (lastFrameRef.current === null) {
+        lastFrameRef.current = now;
+      }
+      const dtReal = Math.min(0.1, (now - lastFrameRef.current) / 1000);
+      lastFrameRef.current = now;
+
+      let shouldStop = false;
+      setPlaybackTime((prev) => {
+        const next = prev + dtReal * simSecondsPerRealSecond;
+        if (next >= duration) {
+          shouldStop = true;
+          return duration;
+        }
+        return next;
+      });
+
+      if (shouldStop) {
+        setIsPlaying(false);
+        return;
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      lastFrameRef.current = null;
+    };
+  }, [isPlaying, effectivePaused, playbackSpeed, inputs.simulationDuration_s]);
+
+  const handleTogglePlay = () => {
+    if (isPlaying) {
+      setIsPlaying(false);
+    } else {
+      if (clampedPlaybackTime >= inputs.simulationDuration_s - 1e-3) {
+        setPlaybackTime(0);
+      }
+      setIsPlaying(true);
+    }
+  };
+
+  const handleReplay = () => {
+    setPlaybackTime(0);
+    setIsPlaying(!effectivePaused);
+  };
+
+  const handleScrubTime = (t: number) => {
+    setIsPlaying(false);
+    setPlaybackTime(Math.max(0, Math.min(t, inputs.simulationDuration_s)));
+  };
+
   const updateInput = <K extends keyof ProcessControlInputs>(
     key: K,
     value: ProcessControlInputs[K]
@@ -142,6 +264,8 @@ export function ProcessControlLab() {
     if (found) {
       setInputs({ ...found.inputs });
       setActivePresetId(found.id);
+      setIsPlaying(false);
+      setPlaybackTime(found.inputs.simulationDuration_s);
     }
   };
 
@@ -385,82 +509,436 @@ export function ProcessControlLab() {
     inputs.controllerMode === 'PI' || inputs.controllerMode === 'PID';
   const isPID = inputs.controllerMode === 'PID';
 
-  return (
-    <section
-      className="py-5 lg:py-6"
-      aria-label="Process Dynamics and Control Virtual Laboratory"
-    >
-      <div className="mx-auto max-w-7xl space-y-5 px-4 sm:px-6 lg:px-8">
-        {/* Shared Workspace Header */}
-        <LabWorkspaceHeader
-          kickerItems={['Lab 06', 'Process Control', 'FOPDT & PID']}
-          title="Process Dynamics & Control Virtual Laboratory"
-          description="Simulate first-order-plus-dead-time dynamics under Open-Loop, P, PI, and PID feedback control with performance specifications, disturbances, and anti-windup."
-          presets={PROCESS_CONTROL_PRESETS.map((p) => ({
-            id: p.id,
-            name: p.name,
-            description: p.description,
-            expectedObservation: p.expectedObservation,
-          }))}
-          selectedPresetId={activePresetId}
-          onSelectPreset={handleApplyPreset}
-          onSaveScenario={() => handleSaveScenario()}
-          savedCount={savedScenarios.length}
-          canSave={results.isValid}
-          onDownloadCsv={handleExportCsv}
-          canDownload={results.isValid}
-          onReset={() => {
-            setInputs(DEFAULT_CONTROL_INPUTS);
-            setActivePresetId('pi-integral-action');
-            setPerformanceSpec(DEFAULT_CONTROLLER_PERFORMANCE_SPEC);
-          }}
-          learningObjectives={[
-            {
-              title: 'FOPDT Dynamics ($K_p, \\tau, \\theta$):',
-              detail:
-                'Relate process gain, time constant, and dead time to open-loop rise speed and phase lag.',
-            },
-            {
-              title: 'P vs. PI vs. PID Control:',
-              detail:
-                'Explain why P control leaves offset $e_{\\mathrm{ss}}$, PI eliminates offset, and derivative action damps overshoot.',
-            },
-            {
-              title: 'Setpoint & Disturbance Rejection:',
-              detail:
-                'Simulate servo (setpoint step) and regulatory (load disturbance $d$) responses.',
-            },
-            {
-              title: 'Saturation & Anti-Windup:',
-              detail:
-                'Observe integral windup when $u_{\\mathrm{cmd}}$ exceeds $[U_{\\min}, U_{\\max}]$ and verify clamping anti-windup.',
-            },
-          ]}
-          workflowSteps={[
-            {
-              title: 'Step 1 · Configure',
-              detail:
-                'Choose FOPDT plant parameters ($K_p, \\tau, \\theta$), controller mode (Open-Loop, P, PI, PID), and actuator limits.',
-            },
-            {
-              title: 'Step 2 · Simulate',
-              detail:
-                'Apply a setpoint step $r(t)$ or unmeasured load disturbance $d(t)$ and observe the dynamic trajectory.',
-            },
-            {
-              title: 'Step 3 · Analyze',
-              detail:
-                'Inspect rise time, overshoot, $\\pm 2\\%$ settling time, IAE, ITAE, control effort, and P/PI/PID comparisons.',
-            },
-            {
-              title: 'Step 4 · Reflect',
-              detail:
-                'Complete 10 guided conceptual inquiries on tuning trade-offs, dead time, and integral windup.',
-            },
-          ]}
-        />
+  // Parameter groups & controls for shared LabParameterPanel
+  const { pcGroups, pcControls } = useMemo(() => {
+    const groups: LabControlGroup[] = [];
+    const controls: LabSliderControlConfig<Extract<keyof ProcessControlInputs, string>>[] = [];
 
-        {/* Validation Errors & Engineering Advisories */}
+    if (!isOpenLoop) {
+      groups.push({ id: 'pid-tuning', title: `PID Tuning (${inputs.controllerMode})` });
+      controls.push({
+        key: 'controllerGain_Kc',
+        label: 'Controller Gain',
+        symbol: 'Kc',
+        symbolLatex: 'K_c',
+        unit: '%/%',
+        min: 0.1,
+        max: 8.0,
+        step: 0.1,
+        inputMin: 0.05,
+        inputMax: 20,
+        group: 'pid-tuning',
+      });
+      if (isPIorPID) {
+        controls.push({
+          key: 'integralTime_Ti_s',
+          label: 'Integral Time',
+          symbol: 'τI',
+          symbolLatex: '\\tau_I',
+          unit: 's',
+          min: 1.0,
+          max: 80.0,
+          step: 0.5,
+          inputMin: 0.5,
+          inputMax: 200,
+          group: 'pid-tuning',
+        });
+      }
+      if (isPID) {
+        controls.push(
+          {
+            key: 'derivativeTime_Td_s',
+            label: 'Derivative Time',
+            symbol: 'τD',
+            symbolLatex: '\\tau_D',
+            unit: 's',
+            min: 0.0,
+            max: 20.0,
+            step: 0.25,
+            inputMin: 0,
+            inputMax: 60,
+            group: 'pid-tuning',
+          },
+          {
+            key: 'derivativeFilterAlpha',
+            label: 'Derivative Filter',
+            symbol: 'αD',
+            symbolLatex: '\\alpha_D',
+            unit: '—',
+            min: 0.05,
+            max: 0.5,
+            step: 0.05,
+            inputMin: 0.02,
+            inputMax: 1.0,
+            group: 'pid-tuning',
+          }
+        );
+      }
+    }
+
+    groups.push(
+      { id: 'fopdt-plant', title: 'FOPDT Process Plant' },
+      { id: 'forcing', title: 'Setpoint & Load Forcing' }
+    );
+
+    controls.push(
+      {
+        key: 'processGain_Kp',
+        label: 'Process Gain',
+        symbol: 'Kp',
+        symbolLatex: 'K_p',
+        unit: '%/%',
+        min: 0.2,
+        max: 5.0,
+        step: 0.1,
+        inputMin: 0.1,
+        inputMax: 10,
+        group: 'fopdt-plant',
+      },
+      {
+        key: 'timeConstant_tau_s',
+        label: 'Time Constant',
+        symbol: 'τ',
+        symbolLatex: '\\tau',
+        unit: 's',
+        min: 2.0,
+        max: 80.0,
+        step: 1.0,
+        inputMin: 1,
+        inputMax: 200,
+        group: 'fopdt-plant',
+      },
+      {
+        key: 'deadTime_theta_s',
+        label: 'Dead Time / Delay',
+        symbol: 'θ',
+        symbolLatex: '\\theta',
+        unit: 's',
+        min: 0.0,
+        max: 30.0,
+        step: 0.5,
+        inputMin: 0,
+        inputMax: 100,
+        group: 'fopdt-plant',
+      },
+      !isOpenLoop
+        ? {
+            key: 'setpointTarget_Ysp',
+            label: 'Setpoint Target',
+            symbol: 'Ysp',
+            symbolLatex: 'Y_{\\mathrm{sp}}',
+            unit: '% PV',
+            min: 10,
+            max: 95,
+            step: 1,
+            inputMin: 0,
+            inputMax: 100,
+            group: 'forcing',
+          }
+        : {
+            key: 'openLoopStep_du',
+            label: 'Open-Loop Step',
+            symbol: 'Δu',
+            symbolLatex: '\\Delta u_{\\mathrm{OL}}',
+            unit: '% MV',
+            min: -30,
+            max: 30,
+            step: 1,
+            inputMin: -50,
+            inputMax: 50,
+            group: 'forcing',
+          },
+      {
+        key: 'disturbanceMagnitude_d',
+        label: 'Load Disturbance',
+        symbol: 'd',
+        symbolLatex: 'd',
+        unit: '% MV',
+        min: -25,
+        max: 25,
+        step: 1,
+        inputMin: -50,
+        inputMax: 50,
+        group: 'forcing',
+      }
+    );
+
+    return { pcGroups: groups, pcControls: controls };
+  }, [inputs.controllerMode, isOpenLoop, isPIorPID, isPID]);
+
+  const handlePanelChange = (
+    key: Extract<keyof ProcessControlInputs, string>,
+    rawValue: string
+  ) => {
+    const parsed = parseFloat(rawValue);
+    if (!Number.isFinite(parsed)) return;
+    if (key === 'controllerMode' || key === 'antiWindupEnabled') return;
+    updateInput(key, parsed as ProcessControlInputs[typeof key]);
+  };
+
+  const parameterPanel = (
+    <div className="space-y-3" data-testid="process-control-left-col">
+      {/* Controller Mode Selector Card */}
+      <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400">
+            Controller Mode
+          </span>
+          <span className="font-mono text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+            {isOpenLoop ? 'Manual' : `Loop Kp·Kc = ${results.loopGain_KpKc.toFixed(2)}`}
+          </span>
+        </div>
+        <div
+          className="grid grid-cols-4 gap-1 rounded-lg bg-slate-100 dark:bg-slate-950 p-1 border border-slate-200/70 dark:border-slate-800"
+          role="group"
+          aria-label="Select Controller Mode"
+        >
+          {CONTROLLER_MODES.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              aria-pressed={inputs.controllerMode === m.id}
+              onClick={() => updateInput('controllerMode', m.id)}
+              className={`rounded-md px-1.5 py-1.5 text-[11px] font-bold transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-600 ${
+                inputs.controllerMode === m.id
+                  ? 'bg-sky-600 text-white shadow-2xs'
+                  : 'text-slate-700 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-800'
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Actuator Bounds & Anti-Windup */}
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <div>
+            <label
+              htmlFor="ctrl-umin"
+              className="block text-[10px] font-medium text-slate-600 dark:text-slate-400"
+            >
+              Min <MathInline latex="U_{\min}" /> (%)
+            </label>
+            <NumericDraftInput
+              id="ctrl-umin"
+              aria-label="Minimum Actuator Signal (U_min, %MV)"
+              min={-50}
+              max={90}
+              step={5}
+              value={inputs.actuatorMin_Umin}
+              onCommit={(val) => updateInput('actuatorMin_Umin', val)}
+              className="mt-0.5 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1 font-mono text-xs text-slate-900 dark:text-slate-100 tabular-nums"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="ctrl-umax"
+              className="block text-[10px] font-medium text-slate-600 dark:text-slate-400"
+            >
+              Max <MathInline latex="U_{\max}" /> (%)
+            </label>
+            <NumericDraftInput
+              id="ctrl-umax"
+              aria-label="Maximum Actuator Signal (U_max, %MV)"
+              min={10}
+              max={150}
+              step={5}
+              value={inputs.actuatorMax_Umax}
+              onCommit={(val) => updateInput('actuatorMax_Umax', val)}
+              className="mt-0.5 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1 font-mono text-xs text-slate-900 dark:text-slate-100 tabular-nums"
+            />
+          </div>
+        </div>
+
+        <label
+          className={`flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 px-2.5 py-1.5 text-xs ${
+            isPIorPID ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'
+          }`}
+        >
+          <span className="font-semibold text-slate-800 dark:text-slate-200">
+            Anti-Windup Clamping
+          </span>
+          <input
+            type="checkbox"
+            checked={inputs.antiWindupEnabled}
+            disabled={!isPIorPID}
+            onChange={(e) => updateInput('antiWindupEnabled', e.target.checked)}
+            className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 accent-sky-600 focus:ring-sky-600"
+          />
+        </label>
+      </div>
+
+      {/* Shared LabParameterPanel for continuous sliders */}
+      <LabParameterPanel<ProcessControlInputs>
+        title="Process & Tuning Parameters"
+        subtitle="FOPDT & ISA PID inputs · live response"
+        groups={pcGroups}
+        controls={pcControls}
+        values={inputs}
+        onChange={handlePanelChange}
+        className="lg:static lg:max-h-none lg:overflow-visible"
+        onReset={() => {
+          setInputs(DEFAULT_CONTROL_INPUTS);
+          setActivePresetId('pi-integral-action');
+          setPerformanceSpec(DEFAULT_CONTROLLER_PERFORMANCE_SPEC);
+          setIsPlaying(false);
+          setPlaybackTime(DEFAULT_CONTROL_INPUTS.simulationDuration_s);
+        }}
+      />
+
+      {/* Timing & Horizon Settings */}
+      <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+          Simulation Timing &amp; Baseline
+        </span>
+        <div className="grid grid-cols-3 gap-1.5">
+          <div>
+            <label
+              htmlFor="proc-y0"
+              className="block text-[10px] text-slate-600 dark:text-slate-400"
+            >
+              <MathInline latex="Y_0" /> (%)
+            </label>
+            <NumericDraftInput
+              id="proc-y0"
+              aria-label="Initial Process Output (Y_0, %PV)"
+              min={0}
+              max={100}
+              step={5}
+              value={inputs.initialOutput_Y0}
+              onCommit={(val) => updateInput('initialOutput_Y0', val)}
+              className="mt-0.5 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-1.5 py-1 font-mono text-xs text-slate-900 dark:text-slate-100 tabular-nums"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="proc-dur"
+              className="block text-[10px] text-slate-600 dark:text-slate-400"
+            >
+              <MathInline latex="t_{\mathrm{sim}}" /> (s)
+            </label>
+            <NumericDraftInput
+              id="proc-dur"
+              aria-label="Simulation Horizon (t_sim, s)"
+              min={20}
+              max={600}
+              step={10}
+              value={inputs.simulationDuration_s}
+              onCommit={(val) => updateInput('simulationDuration_s', val)}
+              className="mt-0.5 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-1.5 py-1 font-mono text-xs text-slate-900 dark:text-slate-100 tabular-nums"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="proc-dt"
+              className="block text-[10px] text-slate-600 dark:text-slate-400"
+            >
+              <MathInline latex="\Delta t" /> (s)
+            </label>
+            <NumericDraftInput
+              id="proc-dt"
+              aria-label="Simulation Time Step (dt, s)"
+              min={0.05}
+              max={1.0}
+              step={0.05}
+              value={inputs.timeStep_dt_s}
+              onCommit={(val) => updateInput('timeStep_dt_s', val)}
+              className="mt-0.5 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-1.5 py-1 font-mono text-xs text-slate-900 dark:text-slate-100 tabular-nums"
+            />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <div>
+            <label
+              htmlFor="exp-tstep"
+              className="block text-[10px] text-slate-600 dark:text-slate-400"
+            >
+              Step <MathInline latex="t_{\mathrm{step}}" /> (s)
+            </label>
+            <NumericDraftInput
+              id="exp-tstep"
+              aria-label="Setpoint Step Time (t_step, s)"
+              min={0}
+              max={200}
+              step={1}
+              value={inputs.setpointStepTime_s}
+              onCommit={(val) => updateInput('setpointStepTime_s', val)}
+              className="mt-0.5 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1 font-mono text-xs text-slate-900 dark:text-slate-100 tabular-nums"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="exp-tdist"
+              className="block text-[10px] text-slate-600 dark:text-slate-400"
+            >
+              Dist. <MathInline latex="t_{\mathrm{dist}}" /> (s)
+            </label>
+            <NumericDraftInput
+              id="exp-tdist"
+              aria-label="Load Disturbance Step Time (t_dist, s)"
+              min={0}
+              max={400}
+              step={5}
+              value={inputs.disturbanceTime_s}
+              onCommit={(val) => updateInput('disturbanceTime_s', val)}
+              className="mt-0.5 w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1 font-mono text-xs text-slate-900 dark:text-slate-100 tabular-nums"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const toolbarExtra = (
+    <div
+      className="hidden sm:inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-900 p-0.5"
+      role="group"
+      aria-label="Quick controller mode selector"
+    >
+      {CONTROLLER_MODES.map((m) => (
+        <button
+          key={m.id}
+          type="button"
+          onClick={() => updateInput('controllerMode', m.id)}
+          className={`px-2 py-1 text-[11px] font-bold rounded-md transition cursor-pointer ${
+            inputs.controllerMode === m.id
+              ? 'bg-sky-600 text-white shadow-2xs'
+              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+          }`}
+        >
+          {m.shortLabel}
+        </button>
+      ))}
+    </div>
+  );
+
+  return (
+    <LabWorkbenchShell
+      labId="process-control"
+      labCode="06"
+      labTitle="Process Dynamics & Control Virtual Laboratory"
+      labShortTitle="Process Control"
+      presets={PROCESS_CONTROL_PRESETS.map((p) => ({
+        id: p.id,
+        label: p.name,
+      }))}
+      activePresetId={activePresetId}
+      onSelectPreset={handleApplyPreset}
+      onSaveRun={() => handleSaveScenario()}
+      canSaveRun={results.isValid}
+      onExportCsv={handleExportCsv}
+      canExportCsv={results.isValid}
+      onReset={() => {
+        setInputs(DEFAULT_CONTROL_INPUTS);
+        setActivePresetId('pi-integral-action');
+        setPerformanceSpec(DEFAULT_CONTROLLER_PERFORMANCE_SPEC);
+        setIsPlaying(false);
+        setPlaybackTime(DEFAULT_CONTROL_INPUTS.simulationDuration_s);
+      }}
+      savedRunsCount={savedScenarios.length}
+      toolbarExtra={toolbarExtra}
+      parameterPanel={parameterPanel}
+      alerts={
         <LabValidationAlerts
           issues={[
             ...results.validationErrors.map((message) => ({
@@ -474,1003 +952,383 @@ export function ProcessControlLab() {
           ]}
           warningTitle="Process Control & Closed-Loop Stability Advisories"
         />
-
-        {/* Main Two-Column Workspace: Left Controls (4 cols) + Right Charts, Primary KPIs, Schematic & Disclosure (8 cols) */}
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-          {/* LEFT COLUMN: Controller, FOPDT Plant & Experiment Forcing Controls */}
-          <div
-            className="space-y-4 lg:col-span-4 lg:sticky lg:top-28 lg:self-start"
-            data-testid="process-control-left-col"
-          >
-            {/* Panel 1: Controller Mode & Tuning Parameters */}
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
-              <div className="mb-3 flex items-center gap-2">
-                <Sliders className="h-4 w-4 text-teal-700" />
-                <div>
-                  <span className="text-[11px] font-bold tracking-wider text-teal-700 uppercase">
-                    01. Configure · User Inputs — Step 1A · Controller Architecture
-                  </span>
-                  <h2 className="text-sm font-bold text-slate-900">
-                    Controller Mode &amp; PID Tuning
-                  </h2>
-                </div>
-              </div>
-
-              {/* 4-Mode Segmented Selector */}
-              <div
-                className="mb-4 grid grid-cols-4 gap-1.5 rounded-xl bg-slate-100 p-1"
-                role="group"
-                aria-label="Select Controller Mode"
-              >
-                {(
-                  [
-                    { id: 'open-loop', label: 'Open-Loop' },
-                    { id: 'P', label: 'P Only' },
-                    { id: 'PI', label: 'PI' },
-                    { id: 'PID', label: 'PID' },
-                  ] as { id: ControllerMode; label: string }[]
-                ).map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    aria-pressed={inputs.controllerMode === m.id}
-                    onClick={() => updateInput('controllerMode', m.id)}
-                    className={`rounded-lg px-2 py-2 text-xs font-bold transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-700 ${
-                      inputs.controllerMode === m.id
-                        ? 'bg-slate-900 text-white shadow-2xs'
-                        : 'text-slate-700 hover:bg-white/70'
-                    }`}
-                  >
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Controller Gain Kc */}
-              <div className="space-y-4">
-                <div className={isOpenLoop ? 'opacity-45' : ''}>
-                  <div className="mb-1 flex items-center justify-between text-xs">
-                    <label
-                      htmlFor="ctrl-kc"
-                      className="font-semibold text-slate-800"
-                    >
-                      Controller Gain{' '}
-                      <span className="whitespace-nowrap inline-flex items-baseline">
-                        (<MathInline latex="K_c" />)
-                      </span>
-                    </label>
-                    <span className="font-mono font-bold text-teal-800">
-                      {inputs.controllerGain_Kc.toFixed(2)} %/%
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      id="ctrl-kc"
-                      type="range"
-                      aria-label="Controller Gain (Kc, %MV/%PV) slider"
-                      min={0.1}
-                      max={8.0}
-                      step={0.1}
-                      disabled={isOpenLoop}
-                      value={inputs.controllerGain_Kc}
-                      onChange={(e) =>
-                        updateInput('controllerGain_Kc', Number(e.target.value))
-                      }
-                      className="w-full accent-teal-600"
-                    />
-                    <NumericDraftInput
-                      aria-label="Controller Gain (Kc, %MV/%PV) numeric input"
-                      min={0.05}
-                      max={20}
-                      step={0.1}
-                      disabled={isOpenLoop}
-                      value={inputs.controllerGain_Kc}
-                      onCommit={(val) => updateInput('controllerGain_Kc', val)}
-                      className="w-24 min-w-[6rem] rounded-md border border-slate-300 px-2 py-1 text-right font-mono text-xs text-slate-900 tabular-nums"
-                    />
-                  </div>
-                </div>
-
-                {/* Integral Time Ti */}
-                <div className={!isPIorPID ? 'opacity-45' : ''}>
-                  <div className="mb-1 flex items-center justify-between text-xs">
-                    <label
-                      htmlFor="ctrl-ti"
-                      className="font-semibold text-slate-800"
-                    >
-                      Integral Time{' '}
-                      <span className="whitespace-nowrap inline-flex items-baseline">
-                        (<MathInline latex="\tau_I" />)
-                      </span>
-                    </label>
-                    <span className="font-mono font-bold text-teal-800">
-                      {isPIorPID
-                        ? `${inputs.integralTime_Ti_s.toFixed(1)} s`
-                        : 'Disabled'}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      id="ctrl-ti"
-                      type="range"
-                      aria-label="Integral Time (tau_I, s) slider"
-                      min={1.0}
-                      max={80.0}
-                      step={0.5}
-                      disabled={!isPIorPID}
-                      value={inputs.integralTime_Ti_s}
-                      onChange={(e) =>
-                        updateInput('integralTime_Ti_s', Number(e.target.value))
-                      }
-                      className="w-full accent-teal-600"
-                    />
-                    <NumericDraftInput
-                      aria-label="Integral Time (tau_I, s) numeric input"
-                      min={0.5}
-                      max={200}
-                      step={0.5}
-                      disabled={!isPIorPID}
-                      value={inputs.integralTime_Ti_s}
-                      onCommit={(val) => updateInput('integralTime_Ti_s', val)}
-                      className="w-24 min-w-[6rem] rounded-md border border-slate-300 px-2 py-1 text-right font-mono text-xs text-slate-900 tabular-nums"
-                    />
-                  </div>
-                </div>
-
-                {/* Derivative Time Td */}
-                <div className={!isPID ? 'opacity-45' : ''}>
-                  <div className="mb-1 flex items-center justify-between text-xs">
-                    <label
-                      htmlFor="ctrl-td"
-                      className="font-semibold text-slate-800"
-                    >
-                      Derivative Time{' '}
-                      <span className="whitespace-nowrap inline-flex items-baseline">
-                        (<MathInline latex="\tau_D" />)
-                      </span>
-                    </label>
-                    <span className="font-mono font-bold text-teal-800">
-                      {isPID
-                        ? `${inputs.derivativeTime_Td_s.toFixed(1)} s`
-                        : 'Disabled'}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      id="ctrl-td"
-                      type="range"
-                      aria-label="Derivative Time (tau_D, s) slider"
-                      min={0.0}
-                      max={20.0}
-                      step={0.25}
-                      disabled={!isPID}
-                      value={inputs.derivativeTime_Td_s}
-                      onChange={(e) =>
-                        updateInput(
-                          'derivativeTime_Td_s',
-                          Number(e.target.value)
-                        )
-                      }
-                      className="w-full accent-teal-600"
-                    />
-                    <NumericDraftInput
-                      aria-label="Derivative Time (tau_D, s) numeric input"
-                      min={0}
-                      max={60}
-                      step={0.25}
-                      disabled={!isPID}
-                      value={inputs.derivativeTime_Td_s}
-                      onCommit={(val) => updateInput('derivativeTime_Td_s', val)}
-                      className="w-24 min-w-[6rem] rounded-md border border-slate-300 px-2 py-1 text-right font-mono text-xs text-slate-900 tabular-nums"
-                    />
-                  </div>
-                </div>
-
-                {/* Derivative Filter Factor alpha_D */}
-                <div className={!isPID ? 'opacity-45' : ''}>
-                  <div className="mb-1 flex items-center justify-between text-xs">
-                    <label
-                      htmlFor="ctrl-alpha"
-                      className="font-semibold text-slate-800"
-                    >
-                      Derivative Filter (<MathInline latex="\alpha_D" />)
-                    </label>
-                    <span className="font-mono text-xs text-slate-700">
-                      {inputs.derivativeFilterAlpha.toFixed(2)}
-                    </span>
-                  </div>
-                  <input
-                    id="ctrl-alpha"
-                    type="range"
-                    aria-label="Derivative Filter Factor (alpha_D, dimensionless) slider"
-                    min={0.05}
-                    max={0.5}
-                    step={0.05}
-                    disabled={!isPID}
-                    value={inputs.derivativeFilterAlpha}
-                    onChange={(e) =>
-                      updateInput(
-                        'derivativeFilterAlpha',
-                        Number(e.target.value)
-                      )
-                    }
-                    className="w-full accent-teal-600"
-                  />
-                </div>
-
-                {/* Actuator Saturation Limits & Anti-Windup */}
-                <div className="border-t border-slate-100 pt-3">
-                  <div className="mb-2 flex items-center justify-between text-xs font-semibold text-slate-800">
-                    <span>
-                      Actuator Limits (
-                      <MathInline latex="[U_{\min}, U_{\max}]" />)
-                    </span>
-                    <span className="font-mono text-teal-800">
-                      [{inputs.actuatorMin_Umin}%, {inputs.actuatorMax_Umax}%]
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label
-                        htmlFor="ctrl-umin"
-                        className="block text-[11px] text-slate-600"
-                      >
-                        Min Signal <MathInline latex="U_{\min}" /> (%)
-                      </label>
-                      <NumericDraftInput
-                        id="ctrl-umin"
-                        aria-label="Minimum Actuator Signal (U_min, %MV)"
-                        min={-50}
-                        max={90}
-                        step={5}
-                        value={inputs.actuatorMin_Umin}
-                        onCommit={(val) => updateInput('actuatorMin_Umin', val)}
-                        className="mt-0.5 w-full rounded-md border border-slate-300 px-2 py-1 font-mono text-xs text-slate-900 tabular-nums"
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor="ctrl-umax"
-                        className="block text-[11px] text-slate-600"
-                      >
-                        Max Signal <MathInline latex="U_{\max}" /> (%)
-                      </label>
-                      <NumericDraftInput
-                        id="ctrl-umax"
-                        aria-label="Maximum Actuator Signal (U_max, %MV)"
-                        min={10}
-                        max={150}
-                        step={5}
-                        value={inputs.actuatorMax_Umax}
-                        onCommit={(val) => updateInput('actuatorMax_Umax', val)}
-                        className="mt-0.5 w-full rounded-md border border-slate-300 px-2 py-1 font-mono text-xs text-slate-900 tabular-nums"
-                      />
-                    </div>
-                  </div>
-
-                  <label className="mt-3 flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
-                    <span className="font-semibold text-slate-800">
-                      Anti-Windup (Integral Clamping)
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={inputs.antiWindupEnabled}
-                      disabled={!isPIorPID}
-                      onChange={(e) =>
-                        updateInput('antiWindupEnabled', e.target.checked)
-                      }
-                      className="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-600"
-                    />
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            {/* Panel 2: FOPDT Process Dynamics */}
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
-              <div className="mb-3 flex items-center gap-2">
-                <Activity className="h-4 w-4 text-teal-700" />
-                <div>
-                  <span className="text-[11px] font-bold tracking-wider text-teal-700 uppercase">
-                    Step 1B · Process Model (FOPDT)
-                  </span>
-                  <h2 className="text-sm font-bold text-slate-900">
-                    Process Gain, Time Constant &amp; Dead Time
-                  </h2>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                {/* Process Gain Kp */}
-                <div>
-                  <div className="mb-1 flex items-center justify-between text-xs">
-                    <label
-                      htmlFor="proc-kp"
-                      className="font-semibold text-slate-800"
-                    >
-                      Process Gain{' '}
-                      <span className="whitespace-nowrap inline-flex items-baseline">
-                        (<MathInline latex="K_p" />)
-                      </span>
-                    </label>
-                    <span className="font-mono font-bold text-slate-900">
-                      {inputs.processGain_Kp.toFixed(2)} %PV/%MV
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      id="proc-kp"
-                      type="range"
-                      aria-label="Process Gain (Kp, %PV/%MV) slider"
-                      min={0.2}
-                      max={5.0}
-                      step={0.1}
-                      value={inputs.processGain_Kp}
-                      onChange={(e) =>
-                        updateInput('processGain_Kp', Number(e.target.value))
-                      }
-                      className="w-full accent-teal-600"
-                    />
-                    <NumericDraftInput
-                      aria-label="Process Gain (Kp, %PV/%MV) numeric input"
-                      min={0.1}
-                      max={10}
-                      step={0.1}
-                      value={inputs.processGain_Kp}
-                      onCommit={(val) => updateInput('processGain_Kp', val)}
-                      className="w-24 min-w-[6rem] rounded-md border border-slate-300 px-2 py-1 text-right font-mono text-xs text-slate-900 tabular-nums"
-                    />
-                  </div>
-                </div>
-
-                {/* Time Constant tau */}
-                <div>
-                  <div className="mb-1 flex items-center justify-between text-xs">
-                    <label
-                      htmlFor="proc-tau"
-                      className="font-semibold text-slate-800"
-                    >
-                      Time Constant{' '}
-                      <span className="whitespace-nowrap inline-flex items-baseline">
-                        (<MathInline latex="\tau" />)
-                      </span>
-                    </label>
-                    <span className="font-mono font-bold text-slate-900">
-                      {inputs.timeConstant_tau_s.toFixed(1)} s
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      id="proc-tau"
-                      type="range"
-                      aria-label="Process Time Constant (tau, s) slider"
-                      min={2.0}
-                      max={80.0}
-                      step={1.0}
-                      value={inputs.timeConstant_tau_s}
-                      onChange={(e) =>
-                        updateInput(
-                          'timeConstant_tau_s',
-                          Number(e.target.value)
-                        )
-                      }
-                      className="w-full accent-teal-600"
-                    />
-                    <NumericDraftInput
-                      aria-label="Process Time Constant (tau, s) numeric input"
-                      min={1}
-                      max={200}
-                      step={1}
-                      value={inputs.timeConstant_tau_s}
-                      onCommit={(val) => updateInput('timeConstant_tau_s', val)}
-                      className="w-24 min-w-[6rem] rounded-md border border-slate-300 px-2 py-1 text-right font-mono text-xs text-slate-900 tabular-nums"
-                    />
-                  </div>
-                </div>
-
-                {/* Dead Time theta */}
-                <div>
-                  <div className="mb-1 flex items-center justify-between text-xs">
-                    <label
-                      htmlFor="proc-theta"
-                      className="font-semibold text-slate-800"
-                    >
-                      Dead Time / Delay{' '}
-                      <span className="whitespace-nowrap inline-flex items-baseline">
-                        (<MathInline latex="\theta" />)
-                      </span>
-                    </label>
-                    <span className="font-mono font-bold text-slate-900">
-                      {inputs.deadTime_theta_s.toFixed(1)} s
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      id="proc-theta"
-                      type="range"
-                      aria-label="Process Dead Time (theta, s) slider"
-                      min={0.0}
-                      max={30.0}
-                      step={0.5}
-                      value={inputs.deadTime_theta_s}
-                      onChange={(e) =>
-                        updateInput('deadTime_theta_s', Number(e.target.value))
-                      }
-                      className="w-full accent-teal-600"
-                    />
-                    <NumericDraftInput
-                      aria-label="Process Dead Time (theta, s) numeric input"
-                      min={0}
-                      max={100}
-                      step={0.5}
-                      value={inputs.deadTime_theta_s}
-                      onCommit={(val) => updateInput('deadTime_theta_s', val)}
-                      className="w-24 min-w-[6rem] rounded-md border border-slate-300 px-2 py-1 text-right font-mono text-xs text-slate-900 tabular-nums"
-                    />
-                  </div>
-                </div>
-
-                {/* Initial Output, Duration & Time Step */}
-                <div className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">
-                  <div>
-                    <label
-                      htmlFor="proc-y0"
-                      className="block text-[11px] text-slate-600"
-                    >
-                      Initial <MathInline latex="Y_0" /> (%)
-                    </label>
-                    <NumericDraftInput
-                      id="proc-y0"
-                      aria-label="Initial Process Output (Y_0, %PV)"
-                      min={0}
-                      max={100}
-                      step={5}
-                      value={inputs.initialOutput_Y0}
-                      onCommit={(val) => updateInput('initialOutput_Y0', val)}
-                      className="mt-0.5 w-full rounded-md border border-slate-300 px-2 py-1 font-mono text-xs text-slate-900 tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="proc-dur"
-                      className="block text-[11px] text-slate-600"
-                    >
-                      Horizon <MathInline latex="t_{\mathrm{sim}}" /> (s)
-                    </label>
-                    <NumericDraftInput
-                      id="proc-dur"
-                      aria-label="Simulation Horizon (t_sim, s)"
-                      min={20}
-                      max={600}
-                      step={10}
-                      value={inputs.simulationDuration_s}
-                      onCommit={(val) => updateInput('simulationDuration_s', val)}
-                      className="mt-0.5 w-full rounded-md border border-slate-300 px-2 py-1 font-mono text-xs text-slate-900 tabular-nums"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="proc-dt"
-                      className="block text-[11px] text-slate-600"
-                    >
-                      Step <MathInline latex="\Delta t" /> (s)
-                    </label>
-                    <NumericDraftInput
-                      id="proc-dt"
-                      aria-label="Simulation Time Step (dt, s)"
-                      min={0.05}
-                      max={1.0}
-                      step={0.05}
-                      value={inputs.timeStep_dt_s}
-                      onCommit={(val) => updateInput('timeStep_dt_s', val)}
-                      className="mt-0.5 w-full rounded-md border border-slate-300 px-2 py-1 font-mono text-xs text-slate-900 tabular-nums"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Panel 3: Setpoint, Disturbance & Open-Loop Step Inputs */}
-            <div className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
-              <div className="mb-3 flex items-center gap-2">
-                <ShieldAlert className="h-4 w-4 text-teal-700" />
-                <div>
-                  <span className="text-[11px] font-bold tracking-wider text-teal-700 uppercase">
-                    Step 2 · Experiment Forcing
-                  </span>
-                  <h2 className="text-sm font-bold text-slate-900">
-                    Setpoint, Load Disturbance &amp; Manual Step
-                  </h2>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                {!isOpenLoop ? (
-                  <div>
-                    <div className="mb-1 flex items-center justify-between text-xs">
-                      <label
-                        htmlFor="exp-ysp"
-                        className="font-semibold text-slate-800"
-                      >
-                        Setpoint Target (<MathInline latex="Y_{\mathrm{sp}}" />)
-                      </label>
-                      <span className="font-mono font-bold text-teal-800">
-                        {inputs.setpointTarget_Ysp.toFixed(1)} % PV
-                      </span>
-                    </div>
-                    <input
-                      id="exp-ysp"
-                      type="range"
-                      aria-label="Setpoint Target (Y_sp, %PV) slider"
-                      min={10}
-                      max={95}
-                      step={1}
-                      value={inputs.setpointTarget_Ysp}
-                      onChange={(e) =>
-                        updateInput(
-                          'setpointTarget_Ysp',
-                          Number(e.target.value)
-                        )
-                      }
-                      className="w-full accent-teal-600"
-                    />
-                  </div>
-                ) : (
-                  <div>
-                    <div className="mb-1 flex items-center justify-between text-xs">
-                      <label
-                        htmlFor="exp-du"
-                        className="font-semibold text-slate-800"
-                      >
-                        Open-Loop Input Step (
-                        <MathInline latex="\Delta u_{\mathrm{OL}}" />)
-                      </label>
-                      <span className="font-mono font-bold text-teal-800">
-                        {inputs.openLoopStep_du >= 0 ? '+' : ''}
-                        {inputs.openLoopStep_du.toFixed(1)} % MV
-                      </span>
-                    </div>
-                    <input
-                      id="exp-du"
-                      type="range"
-                      aria-label="Open-Loop Input Step (delta u_OL, %MV) slider"
-                      min={-30}
-                      max={30}
-                      step={1}
-                      value={inputs.openLoopStep_du}
-                      onChange={(e) =>
-                        updateInput('openLoopStep_du', Number(e.target.value))
-                      }
-                      className="w-full accent-teal-600"
-                    />
-                  </div>
-                )}
-
-                {/* Load Disturbance d(t) */}
-                <div>
-                  <div className="mb-1 flex items-center justify-between text-xs">
-                    <label
-                      htmlFor="exp-dist"
-                      className="font-semibold text-slate-800"
-                    >
-                      Load Disturbance Step (<MathInline latex="d" />)
-                    </label>
-                    <span className="font-mono font-bold text-amber-800">
-                      {inputs.disturbanceMagnitude_d >= 0 ? '+' : ''}
-                      {inputs.disturbanceMagnitude_d.toFixed(1)} % MV
-                    </span>
-                  </div>
-                  <input
-                    id="exp-dist"
-                    type="range"
-                    aria-label="Load Disturbance Step (d, %MV) slider"
-                    min={-25}
-                    max={25}
-                    step={1}
-                    value={inputs.disturbanceMagnitude_d}
-                    onChange={(e) =>
-                      updateInput(
-                        'disturbanceMagnitude_d',
-                        Number(e.target.value)
-                      )
-                    }
-                    className="w-full accent-amber-600"
-                  />
-                </div>
-
-                {/* Step Times */}
-                <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
-                  <div>
-                    <label
-                      htmlFor="exp-tstep"
-                      className="block text-[11px] text-slate-600"
-                    >
-                      Setpoint Step <MathInline latex="t_{\mathrm{step}}" /> (s)
-                    </label>
-                    <NumericDraftInput
-                      id="exp-tstep"
-                      aria-label="Setpoint Step Time (t_step, s)"
-                      min={0}
-                      max={200}
-                      step={1}
-                      value={inputs.setpointStepTime_s}
-                      onCommit={(val) => updateInput('setpointStepTime_s', val)}
-                      className="mt-0.5 w-full rounded-md border border-slate-300 px-2 py-1 font-mono text-xs text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-600"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="exp-tdist"
-                      className="block text-[11px] text-slate-600"
-                    >
-                      Disturbance <MathInline latex="t_{\mathrm{dist}}" /> (s)
-                    </label>
-                    <NumericDraftInput
-                      id="exp-tdist"
-                      aria-label="Load Disturbance Step Time (t_dist, s)"
-                      min={0}
-                      max={400}
-                      step={5}
-                      value={inputs.disturbanceTime_s}
-                      onCommit={(val) => updateInput('disturbanceTime_s', val)}
-                      className="mt-0.5 w-full rounded-md border border-slate-300 px-2 py-1 font-mono text-xs text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-teal-600"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* RIGHT COLUMN: Simulation-First Hierarchy (Objective Scorecard -> 5-Tab Dynamic Charts -> 4 Primary KPIs -> Block Schematic -> Kc Gain Sensitivity -> Additional Metrics -> Target-Aware Fair Scenario Comparison) */}
-          <div className="space-y-5 lg:col-span-8" data-testid="process-control-right-col">
-            {/* 0. Compact Controller Performance Objective & Specification Scorecard */}
-            <ProcessControlExperimentPanel
-              inputs={inputs}
-              results={results}
-              spec={performanceSpec}
-              evaluation={experimentEvaluation}
-              antiWindupComparison={antiWindupComparison}
-              onUpdateSpec={handleUpdateSpec}
-              onToggleAntiWindup={(enabled) =>
-                updateInput('antiWindupEnabled', enabled)
-              }
-              onLoadSaturationPreset={(presetId) => handleApplyPreset(presetId)}
-              onFocusActuatorTab={() => setActiveChartTab('actuator')}
-            />
-
-            {/* 1. Primary 5-Tab Dynamic Charts */}
-            <ProcessControlCharts
-              results={results}
-              modeComparison={modeComparison}
-              sensitivityParameter={sensitivityParameter}
-              onSelectSensitivityParameter={setSensitivityParameter}
-              sensitivitySweep={sensitivitySweep}
-              showAnalyticalReference={showAnalyticalReference}
-              onToggleAnalyticalReference={setShowAnalyticalReference}
-              savedScenarios={savedScenarios}
-              onLoadScenario={(sc) => {
-                setInputs({ ...sc.inputs });
-                setActivePresetId('custom');
-              }}
-              onRemoveScenario={(id) =>
-                setSavedScenarios((prev) => prev.filter((s) => s.id !== id))
-              }
-              onClearScenarios={() => setSavedScenarios([])}
-              activeTab={activeChartTab}
-              onSelectTab={setActiveChartTab}
-              renderSection="charts"
-            />
-
-            {/* 2. 4 Primary KPI Cards */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <LabMetricCard
-                label="Controller & Loop Status"
-                value={
-                  inputs.controllerMode === 'open-loop'
-                    ? 'Open-Loop'
-                    : `${inputs.controllerMode} Control`
-                }
-                subtext={results.metrics.stabilityStatus}
-                valueClassName="text-xl text-teal-800"
-                testId="kpi-pc-mode"
-              />
-
-              <LabMetricCard
-                label="Peak Output & Overshoot"
-                value={
-                  results.metrics.overshootPercent !== null
-                    ? `${results.metrics.overshootPercent.toFixed(1)}% OS`
-                    : `${results.metrics.peakOutput_Y.toFixed(1)}% PV`
-                }
-                subtext={`Peak Y = ${results.metrics.peakOutput_Y.toFixed(2)}% @ ${results.metrics.peakTime_s.toFixed(1)} s`}
-                testId="kpi-pc-overshoot"
-              />
-
-              <LabMetricCard
-                label="Settling Time ($\pm 2\%$ Band)"
-                value={
-                  results.metrics.settlingTime_2pct_s !== null
-                    ? `${results.metrics.settlingTime_2pct_s.toFixed(1)} s`
-                    : 'Unsettled'
-                }
-                subtext={results.metrics.settlingStatus}
-                valueClassName={
-                  results.metrics.isSettledWithinWindow
-                    ? 'text-2xl text-slate-900'
-                    : 'text-xl text-amber-800'
-                }
-                testId="kpi-pc-settling"
-              />
-
-              <LabMetricCard
-                label="Final Tracking Error ($e_{\mathrm{final}}$)"
-                value={`${formatSignedZero(results.metrics.steadyStateError_ess, 2, { positivePrefix: true })}%`}
-                subtext={
-                  results.metrics.theoreticalProportionalOffset_ess !== null
-                    ? `Theoretical P offset: ${formatSignedZero(results.metrics.theoreticalProportionalOffset_ess, 2)}%`
-                    : `Final Y = ${results.metrics.finalOutput_Y.toFixed(2)}% @ t = ${inputs.simulationDuration_s.toFixed(0)} s`
-                }
-                testId="kpi-pc-ess"
-              />
-            </div>
-
-            {/* 3. Interactive Feedback Block Diagram Schematic */}
-            <ProcessControlSchematic results={results} />
-
-            {/* 4. Interactive Controller Gain (Kc) Tuning Sensitivity Chart */}
-            <ProcessControlCharts
-              results={results}
-              modeComparison={modeComparison}
-              sensitivityParameter={sensitivityParameter}
-              onSelectSensitivityParameter={setSensitivityParameter}
-              sensitivitySweep={sensitivitySweep}
-              showAnalyticalReference={showAnalyticalReference}
-              onToggleAnalyticalReference={setShowAnalyticalReference}
-              savedScenarios={savedScenarios}
-              onLoadScenario={(sc) => {
-                setInputs({ ...sc.inputs });
-                setActivePresetId('custom');
-              }}
-              onRemoveScenario={(id) =>
-                setSavedScenarios((prev) => prev.filter((s) => s.id !== id))
-              }
-              onClearScenarios={() => setSavedScenarios([])}
-              performanceSpec={performanceSpec}
-              gainSensitivity={gainSensitivity}
-              renderSection="gain-sensitivity"
-            />
-
-            {/* 5. Additional Metrics Disclosure (4 secondary KPIs) */}
-            <LabAdditionalMetricsDisclosure
-              count={4}
-              summary="Rise time ($t_r$), integral error ($\mathrm{IAE}/\mathrm{ITAE}$), actuator saturation, & $\theta/\tau$ loop gain"
-              testId="process-control-additional-metrics"
-            >
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 pt-2">
-                <LabMetricCard
-                  label="10%–90% Rise Time ($t_r$)"
-                  value={
-                    results.metrics.riseTime_10_90_s !== null
-                      ? `${results.metrics.riseTime_10_90_s.toFixed(2)} s`
-                      : 'Not Reached'
-                  }
-                  subtext={results.metrics.riseTimeStatus}
-                />
-
-                <LabMetricCard
-                  label="Integral Error ($\mathrm{IAE} / \mathrm{ITAE}$)"
-                  value={`${results.metrics.iae.toFixed(1)} %·s`}
-                  subtext={`ITAE = ${results.metrics.itae.toFixed(0)} %·s²`}
-                />
-
-                <LabMetricCard
-                  label="Actuator Effort & Saturation"
-                  value={
-                    results.metrics.saturationDuration_s > 0
-                      ? `Sat ${results.metrics.saturationDuration_s.toFixed(1)} s`
-                      : 'Unsaturated'
-                  }
-                  subtext={`Total travel $\\mathrm{TV}_u = ${results.metrics.controlEffort_TV.toFixed(1)}\\%$ MV`}
-                />
-
-                <LabMetricCard
-                  label="Delay Ratio & Loop Gain"
-                  value={`$\\theta / \\tau$ = ${results.controllabilityRatio_theta_over_tau.toFixed(2)}`}
-                  subtext={`Loop gain $K_p K_c = ${results.loopGain_KpKc.toFixed(2)}$`}
-                />
-              </div>
-            </LabAdditionalMetricsDisclosure>
-
-            {/* 6. Target-Aware & Fair Scenario Comparison Table */}
-            <ProcessControlCharts
-              results={results}
-              modeComparison={modeComparison}
-              sensitivityParameter={sensitivityParameter}
-              onSelectSensitivityParameter={setSensitivityParameter}
-              sensitivitySweep={sensitivitySweep}
-              showAnalyticalReference={showAnalyticalReference}
-              onToggleAnalyticalReference={setShowAnalyticalReference}
-              savedScenarios={savedScenarios}
-              onLoadScenario={(sc) => {
-                setInputs({ ...sc.inputs });
-                setActivePresetId('custom');
-              }}
-              onRemoveScenario={(id) =>
-                setSavedScenarios((prev) => prev.filter((s) => s.id !== id))
-              }
-              onClearScenarios={() => setSavedScenarios([])}
-              onSaveScenario={handleSaveScenario}
-              performanceSpec={performanceSpec}
-              scenarioComparison={scenarioComparison}
-              renderSection="saved"
-            />
-          </div>
-        </div>
-
-        {/* Model Assumptions & Scope */}
-        <LabAssumptionsCard
-          eyebrow="Process Control Model Scope & Numerical Discretization"
-          title="First-Order-Plus-Dead-Time (FOPDT) & Discrete PID Assumptions"
-          assumptions={PROCESS_CONTROL_ASSUMPTIONS}
-        />
-
-        {/* Expandable Theory & Governing Equations */}
-        <LabTheoryDisclosureCard
-          eyebrow="Process Dynamics & Control Theory Reference"
-          title="FOPDT Differential Equations, Laplace Transfer Functions & PID Algorithms"
-          subtitle="Complete mathematical formulation for open-loop first-order-plus-dead-time dynamics, P/PI/PID feedback laws, actuator saturation anti-windup, and time-integral performance indices."
-          expandLabel="Show Full Control Derivations & Equations"
-          collapseLabel="Hide Full Control Derivations"
-          concepts={[
-            {
-              title: '1. First-Order & FOPDT Dynamics',
-              body: 'A first-order process ($\\tau \\frac{dy}{dt} + y = K_p u(t - \\theta)$) combines steady-state sensitivity $K_p$, exponential holdup lag $\\tau$, and transport delay $\\theta$.',
-            },
-            {
-              title: '2. P vs. PI Offset Elimination',
-              body: 'Proportional control ($u = U_0 + K_c e$) leaves permanent steady-state offset $e_{\\mathrm{ss}} = \\frac{\\Delta r}{1 + K_p K_c}$. Integral reset ($\\frac{1}{\\tau_I}\\int e\\,dt$) drives $e_{\\mathrm{ss}} \\to 0$.',
-            },
-            {
-              title: '3. Derivative on Measurement',
-              body: 'Applying filtered derivative action to $-dY/dt$ rather than $de/dt$ provides predictive phase lead without spiking on step changes in $r(t)$.',
-            },
-            {
-              title: '4. Saturation & Anti-Windup',
-              body: 'Physical valves clamp at $[U_{\\min}, U_{\\max}]$. Conditional integration freezes $\\int e\\,dt$ during saturation to prevent windup overshoot.',
-            },
-          ]}
-          detailedBlocks={[
-            {
-              title: 'Block 1 · FOPDT Process Dynamics',
-              subtitle:
-                'Deviation-variable differential equation, analytical step response, and Laplace transfer function.',
-              equations: [
-                {
-                  label: 'FOPDT Differential Equation (with Load Disturbance)',
-                  equationNumber: '6.1',
-                  latex: '\\tau \\frac{dy(t)}{dt} + y(t) = K_p \\left[ u(t - \\theta) + d(t) \\right]',
-                  tone: 'teal',
-                },
-                {
-                  label: 'Laplace-Domain Process Transfer Function',
-                  equationNumber: '6.2',
-                  latex: 'G_p(s) = \\frac{Y(s)}{U(s)} = \\frac{K_p e^{-\\theta s}}{\\tau s + 1}',
-                },
-                {
-                  label: 'Analytical Open-Loop Step Response (t > t_step + θ)',
-                  equationNumber: '6.3',
-                  latex: 'Y(t) = Y_0 + K_p \\Delta u \\left[ 1 - \\exp\\!\\left(-\\frac{t - t_{\\mathrm{step}} - \\theta}{\\tau}\\right) \\right]',
-                },
-              ],
-              definitions: [
-                {
-                  symbolLatex: 'K_p',
-                  description: 'Steady-state process gain',
-                  unitLatex: '\\%\\,\\mathrm{PV} / \\%\\,\\mathrm{MV}',
-                },
-                {
-                  symbolLatex: '\\tau',
-                  description: 'First-order process time constant (63.2% response time)',
-                  unitLatex: '\\mathrm{s}',
-                },
-                {
-                  symbolLatex: '\\theta',
-                  description: 'Process dead time / transport lag',
-                  unitLatex: '\\mathrm{s}',
-                },
-              ],
-            },
-            {
-              title: 'Block 2 · P, PI & Filtered PID Control Laws',
-              subtitle:
-                'Feedback error definition, ISA parallel PID law with derivative-on-measurement, and P-only offset.',
-              equations: [
-                {
-                  label: 'Feedback Tracking Error & P-Only Steady-State Offset',
-                  equationNumber: '6.4',
-                  latex: 'e(t) = r(t) - Y(t), \\qquad e_{\\mathrm{ss,P}} = \\frac{\\Delta r - K_p d}{1 + K_p K_c}',
-                },
-                {
-                  label: 'ISA Standard PID Law (Derivative on Measurement)',
-                  equationNumber: '6.5',
-                  latex: 'u_{\\mathrm{cmd}}(t) = U_0 + K_c \\left[ e(t) + \\frac{1}{\\tau_I}\\int_0^t e(\\tau^{\\prime})\\,d\\tau^{\\prime} - D_f(t) \\right]',
-                  tone: 'teal',
-                },
-                {
-                  label: 'First-Order Filtered Derivative State',
-                  equationNumber: '6.6',
-                  latex: '(\\alpha_D \\tau_D)\\frac{dD_f(t)}{dt} + D_f(t) = \\tau_D \\frac{dY(t)}{dt}',
-                },
-              ],
-              definitions: [
-                {
-                  symbolLatex: 'K_c',
-                  description: 'Controller proportional gain',
-                  unitLatex: '\\%\\,\\mathrm{MV} / \\%\\,\\mathrm{PV}',
-                },
-                {
-                  symbolLatex: '\\tau_I, \\tau_D',
-                  description: 'Integral reset time and derivative time',
-                  unitLatex: '\\mathrm{s}',
-                },
-                {
-                  symbolLatex: '\\alpha_D',
-                  description: 'Derivative filter factor (0.05 to 0.50)',
-                  unitLatex: '\\text{dimensionless}',
-                },
-              ],
-            },
-            {
-              title: 'Block 3 · Saturation & Performance Integrals',
-              subtitle:
-                'Actuator clamping, conditional anti-windup, IAE, ITAE, and Total Variation control effort.',
-              equations: [
-                {
-                  label: 'Actuator Saturation Nonlinearity',
-                  equationNumber: '6.7',
-                  latex: 'U_{\\mathrm{act}}(t) = \\min\\!\\left(U_{\\max},\\; \\max\\!\\left(U_{\\min},\\; u_{\\mathrm{cmd}}(t)\\right)\\right)',
-                },
-                {
-                  label: 'Integral Error Indices (IAE & ITAE)',
-                  equationNumber: '6.8',
-                  latex: '\\mathrm{IAE} = \\int_0^{t_{\\mathrm{sim}}} |e(t)|\\,dt, \\qquad \\mathrm{ITAE} = \\int_0^{t_{\\mathrm{sim}}} (t - t_0)\\,|e(t)|\\,dt',
-                  tone: 'teal',
-                },
-                {
-                  label: 'Total Variation Actuator Control Effort',
-                  equationNumber: '6.9',
-                  latex: '\\mathrm{TV}_u = \\sum_{k=1}^{N} \\left| U_{\\mathrm{act}}(t_k) - U_{\\mathrm{act}}(t_{k-1}) \\right|',
-                },
-              ],
-              definitions: [
-                {
-                  symbolLatex: 'u_{\\mathrm{cmd}}, U_{\\mathrm{act}}',
-                  description: 'Unconstrained controller demand vs. physical saturated actuator signal',
-                  unitLatex: '\\%\\,\\mathrm{MV}',
-                },
-                {
-                  symbolLatex: '\\mathrm{IAE}, \\mathrm{ITAE}',
-                  description: 'Integral Absolute Error and Time-Weighted Absolute Error',
-                  unitLatex: '\\%\\cdot\\mathrm{s}, \\%\\cdot\\mathrm{s}^2',
-                },
-              ],
-            },
-          ]}
-        />
-
-        {/* Step 4: 10 Guided Inquiry Exercises */}
-        <LabGuidedInquiryCard
-          questions={PROCESS_CONTROL_GUIDED_QUESTIONS}
-          onApplyInputs={(suggested) => {
-            setInputs({ ...suggested });
-            setActivePresetId('custom');
-            if (typeof window !== 'undefined') {
-              window.scrollTo({ top: 180, behavior: 'smooth' });
+      }
+      simulateContent={
+        <div className="space-y-4" data-testid="process-control-right-col">
+          {/* 1. Controller Performance Objective & Specification Scorecard */}
+          <ProcessControlExperimentPanel
+            inputs={inputs}
+            results={results}
+            spec={performanceSpec}
+            evaluation={experimentEvaluation}
+            antiWindupComparison={antiWindupComparison}
+            onUpdateSpec={handleUpdateSpec}
+            onToggleAntiWindup={(enabled) =>
+              updateInput('antiWindupEnabled', enabled)
             }
-          }}
-          derivationHeading="Process Dynamics & Feedback Control Derivation"
-        />
-      </div>
-    </section>
+            onLoadSaturationPreset={(presetId) => handleApplyPreset(presetId)}
+            onFocusActuatorTab={() => setActiveChartTab('actuator')}
+          />
+
+          {/* 2. Live Interactive Feedback Block Diagram & Valve/Vessel Schematic */}
+          <ProcessControlSchematic
+            results={results}
+            activePoint={activePoint}
+            isPlaying={isPlaying}
+          />
+
+          {/* 3. 4 Primary KPI Cards */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <LabMetricCard
+              label="Controller & Loop Status"
+              value={
+                inputs.controllerMode === 'open-loop'
+                  ? 'Open-Loop'
+                  : `${inputs.controllerMode} Control`
+              }
+              subtext={results.metrics.stabilityStatus}
+              valueClassName="text-xl text-sky-700 dark:text-sky-400"
+              testId="kpi-pc-mode"
+            />
+
+            <LabMetricCard
+              label="Peak Output & Overshoot"
+              value={
+                results.metrics.overshootPercent !== null
+                  ? `${results.metrics.overshootPercent.toFixed(1)}% OS`
+                  : `${results.metrics.peakOutput_Y.toFixed(1)}% PV`
+              }
+              subtext={`Peak Y = ${results.metrics.peakOutput_Y.toFixed(2)}% @ ${results.metrics.peakTime_s.toFixed(1)} s`}
+              testId="kpi-pc-overshoot"
+            />
+
+            <LabMetricCard
+              label="Settling Time ($\pm 2\%$ Band)"
+              value={
+                results.metrics.settlingTime_2pct_s !== null
+                  ? `${results.metrics.settlingTime_2pct_s.toFixed(1)} s`
+                  : 'Unsettled'
+              }
+              subtext={results.metrics.settlingStatus}
+              valueClassName={
+                results.metrics.isSettledWithinWindow
+                  ? 'text-2xl text-slate-900 dark:text-slate-100'
+                  : 'text-xl text-amber-700 dark:text-amber-400'
+              }
+              testId="kpi-pc-settling"
+            />
+
+            <LabMetricCard
+              label="Final Tracking Error ($e_{\mathrm{final}}$)"
+              value={`${formatSignedZero(results.metrics.steadyStateError_ess, 2, { positivePrefix: true })}%`}
+              subtext={
+                results.metrics.theoreticalProportionalOffset_ess !== null
+                  ? `Theoretical P offset: ${formatSignedZero(results.metrics.theoreticalProportionalOffset_ess, 2)}%`
+                  : `Final Y = ${results.metrics.finalOutput_Y.toFixed(2)}% @ t = ${inputs.simulationDuration_s.toFixed(0)} s`
+              }
+              testId="kpi-pc-ess"
+            />
+          </div>
+
+          {/* 4. Secondary KPIs Disclosure */}
+          <LabAdditionalMetricsDisclosure
+            count={4}
+            summary="Rise time ($t_r$), integral error ($\mathrm{IAE}/\mathrm{ITAE}$), actuator saturation, & $\theta/\tau$ loop gain"
+            testId="process-control-additional-metrics"
+          >
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 pt-2">
+              <LabMetricCard
+                label="10%–90% Rise Time ($t_r$)"
+                value={
+                  results.metrics.riseTime_10_90_s !== null
+                    ? `${results.metrics.riseTime_10_90_s.toFixed(2)} s`
+                    : 'Not Reached'
+                }
+                subtext={results.metrics.riseTimeStatus}
+              />
+
+              <LabMetricCard
+                label="Integral Error ($\mathrm{IAE} / \mathrm{ITAE}$)"
+                value={`${results.metrics.iae.toFixed(1)} %·s`}
+                subtext={`ITAE = ${results.metrics.itae.toFixed(0)} %·s²`}
+              />
+
+              <LabMetricCard
+                label="Actuator Effort & Saturation"
+                value={
+                  results.metrics.saturationDuration_s > 0
+                    ? `Sat ${results.metrics.saturationDuration_s.toFixed(1)} s`
+                    : 'Unsaturated'
+                }
+                subtext={`Total travel $\\mathrm{TV}_u = ${results.metrics.controlEffort_TV.toFixed(1)}\\%$ MV`}
+              />
+
+              <LabMetricCard
+                label="Delay Ratio & Loop Gain"
+                value={`$\\theta / \\tau$ = ${results.controllabilityRatio_theta_over_tau.toFixed(2)}`}
+                subtext={`Loop gain $K_p K_c = ${results.loopGain_KpKc.toFixed(2)}$`}
+              />
+            </div>
+          </LabAdditionalMetricsDisclosure>
+
+          {/* 5. Primary 5-Tab Dynamic Charts with Live Playback Transport Bar */}
+          <ProcessControlCharts
+            results={results}
+            modeComparison={modeComparison}
+            sensitivityParameter={sensitivityParameter}
+            onSelectSensitivityParameter={setSensitivityParameter}
+            sensitivitySweep={sensitivitySweep}
+            showAnalyticalReference={showAnalyticalReference}
+            onToggleAnalyticalReference={setShowAnalyticalReference}
+            savedScenarios={savedScenarios}
+            onLoadScenario={(sc) => {
+              setInputs({ ...sc.inputs });
+              setActivePresetId('custom');
+            }}
+            onRemoveScenario={(id) =>
+              setSavedScenarios((prev) => prev.filter((s) => s.id !== id))
+            }
+            onClearScenarios={() => setSavedScenarios([])}
+            activeTab={activeChartTab}
+            onSelectTab={setActiveChartTab}
+            renderSection="charts"
+            playbackTime={clampedPlaybackTime}
+            isPlaying={isPlaying}
+            playbackSpeed={playbackSpeed}
+            activePoint={activePoint}
+            onTogglePlay={handleTogglePlay}
+            onReplay={handleReplay}
+            onSelectSpeed={setPlaybackSpeed}
+            onScrubTime={handleScrubTime}
+          />
+        </div>
+      }
+      analyzeContent={
+        <div className="space-y-5">
+          {/* Interactive Controller Gain (Kc) Tuning Sensitivity Sweep */}
+          <ProcessControlCharts
+            results={results}
+            modeComparison={modeComparison}
+            sensitivityParameter={sensitivityParameter}
+            onSelectSensitivityParameter={setSensitivityParameter}
+            sensitivitySweep={sensitivitySweep}
+            showAnalyticalReference={showAnalyticalReference}
+            onToggleAnalyticalReference={setShowAnalyticalReference}
+            savedScenarios={savedScenarios}
+            onLoadScenario={(sc) => {
+              setInputs({ ...sc.inputs });
+              setActivePresetId('custom');
+            }}
+            onRemoveScenario={(id) =>
+              setSavedScenarios((prev) => prev.filter((s) => s.id !== id))
+            }
+            onClearScenarios={() => setSavedScenarios([])}
+            performanceSpec={performanceSpec}
+            gainSensitivity={gainSensitivity}
+            renderSection="gain-sensitivity"
+          />
+
+          {/* Target-Aware & Fair Scenario Comparison Table */}
+          <ProcessControlCharts
+            results={results}
+            modeComparison={modeComparison}
+            sensitivityParameter={sensitivityParameter}
+            onSelectSensitivityParameter={setSensitivityParameter}
+            sensitivitySweep={sensitivitySweep}
+            showAnalyticalReference={showAnalyticalReference}
+            onToggleAnalyticalReference={setShowAnalyticalReference}
+            savedScenarios={savedScenarios}
+            onLoadScenario={(sc) => {
+              setInputs({ ...sc.inputs });
+              setActivePresetId('custom');
+            }}
+            onRemoveScenario={(id) =>
+              setSavedScenarios((prev) => prev.filter((s) => s.id !== id))
+            }
+            onClearScenarios={() => setSavedScenarios([])}
+            onSaveScenario={handleSaveScenario}
+            performanceSpec={performanceSpec}
+            scenarioComparison={scenarioComparison}
+            renderSection="saved"
+          />
+        </div>
+      }
+      learnContent={
+        <div className="space-y-5">
+          {/* Model Assumptions & Scope */}
+          <LabAssumptionsCard
+            eyebrow="Process Control Model Scope & Numerical Discretization"
+            title="First-Order-Plus-Dead-Time (FOPDT) & Discrete PID Assumptions"
+            assumptions={PROCESS_CONTROL_ASSUMPTIONS}
+          />
+
+          {/* Expandable Theory & Governing Equations */}
+          <LabTheoryDisclosureCard
+            eyebrow="Process Dynamics & Control Theory Reference"
+            title="FOPDT Differential Equations, Laplace Transfer Functions & PID Algorithms"
+            subtitle="Complete mathematical formulation for open-loop first-order-plus-dead-time dynamics, P/PI/PID feedback laws, actuator saturation anti-windup, and time-integral performance indices."
+            expandLabel="Show Full Control Derivations & Equations"
+            collapseLabel="Hide Full Control Derivations"
+            concepts={[
+              {
+                title: '1. First-Order & FOPDT Dynamics',
+                body: 'A first-order process ($\\tau \\frac{dy}{dt} + y = K_p u(t - \\theta)$) combines steady-state sensitivity $K_p$, exponential holdup lag $\\tau$, and transport delay $\\theta$.',
+              },
+              {
+                title: '2. P vs. PI Offset Elimination',
+                body: 'Proportional control ($u = U_0 + K_c e$) leaves permanent steady-state offset $e_{\\mathrm{ss}} = \\frac{\\Delta r}{1 + K_p K_c}$. Integral reset ($\\frac{1}{\\tau_I}\\int e\\,dt$) drives $e_{\\mathrm{ss}} \\to 0$.',
+              },
+              {
+                title: '3. Derivative on Measurement',
+                body: 'Applying filtered derivative action to $-dY/dt$ rather than $de/dt$ provides predictive phase lead without spiking on step changes in $r(t)$.',
+              },
+              {
+                title: '4. Saturation & Anti-Windup',
+                body: 'Physical valves clamp at $[U_{\\min}, U_{\\max}]$. Conditional integration freezes $\\int e\\,dt$ during saturation to prevent windup overshoot.',
+              },
+            ]}
+            detailedBlocks={[
+              {
+                title: 'Block 1 · FOPDT Process Dynamics',
+                subtitle:
+                  'Deviation-variable differential equation, analytical step response, and Laplace transfer function.',
+                equations: [
+                  {
+                    label: 'FOPDT Differential Equation (with Load Disturbance)',
+                    equationNumber: '6.1',
+                    latex:
+                      '\\tau \\frac{dy(t)}{dt} + y(t) = K_p \\left[ u(t - \\theta) + d(t) \\right]',
+                    tone: 'teal',
+                  },
+                  {
+                    label: 'Laplace-Domain Process Transfer Function',
+                    equationNumber: '6.2',
+                    latex: 'G_p(s) = \\frac{Y(s)}{U(s)} = \\frac{K_p e^{-\\theta s}}{\\tau s + 1}',
+                  },
+                  {
+                    label: 'Analytical Open-Loop Step Response (t > t_step + θ)',
+                    equationNumber: '6.3',
+                    latex:
+                      'Y(t) = Y_0 + K_p \\Delta u \\left[ 1 - \\exp\\!\\left(-\\frac{t - t_{\\mathrm{step}} - \\theta}{\\tau}\\right) \\right]',
+                  },
+                ],
+                definitions: [
+                  {
+                    symbolLatex: 'K_p',
+                    description: 'Steady-state process gain',
+                    unitLatex: '\\%\\,\\mathrm{PV} / \\%\\,\\mathrm{MV}',
+                  },
+                  {
+                    symbolLatex: '\\tau',
+                    description: 'First-order process time constant (63.2% response time)',
+                    unitLatex: '\\mathrm{s}',
+                  },
+                  {
+                    symbolLatex: '\\theta',
+                    description: 'Process dead time / transport lag',
+                    unitLatex: '\\mathrm{s}',
+                  },
+                ],
+              },
+              {
+                title: 'Block 2 · P, PI & Filtered PID Control Laws',
+                subtitle:
+                  'Feedback error definition, ISA parallel PID law with derivative-on-measurement, and P-only offset.',
+                equations: [
+                  {
+                    label: 'Feedback Tracking Error & P-Only Steady-State Offset',
+                    equationNumber: '6.4',
+                    latex:
+                      'e(t) = r(t) - Y(t), \\qquad e_{\\mathrm{ss,P}} = \\frac{\\Delta r - K_p d}{1 + K_p K_c}',
+                  },
+                  {
+                    label: 'ISA Standard PID Law (Derivative on Measurement)',
+                    equationNumber: '6.5',
+                    latex:
+                      'u_{\\mathrm{cmd}}(t) = U_0 + K_c \\left[ e(t) + \\frac{1}{\\tau_I}\\int_0^t e(\\tau^{\\prime})\\,d\\tau^{\\prime} - D_f(t) \\right]',
+                    tone: 'teal',
+                  },
+                  {
+                    label: 'First-Order Filtered Derivative State',
+                    equationNumber: '6.6',
+                    latex: '(\\alpha_D \\tau_D)\\frac{dD_f(t)}{dt} + D_f(t) = \\tau_D \\frac{dY(t)}{dt}',
+                  },
+                ],
+                definitions: [
+                  {
+                    symbolLatex: 'K_c',
+                    description: 'Controller proportional gain',
+                    unitLatex: '\\%\\,\\mathrm{MV} / \\%\\,\\mathrm{PV}',
+                  },
+                  {
+                    symbolLatex: '\\tau_I, \\tau_D',
+                    description: 'Integral reset time and derivative time',
+                    unitLatex: '\\mathrm{s}',
+                  },
+                  {
+                    symbolLatex: '\\alpha_D',
+                    description: 'Derivative filter factor (0.05 to 0.50)',
+                    unitLatex: '\\text{dimensionless}',
+                  },
+                ],
+              },
+              {
+                title: 'Block 3 · Saturation & Performance Integrals',
+                subtitle:
+                  'Actuator clamping, conditional anti-windup, IAE, ITAE, and Total Variation control effort.',
+                equations: [
+                  {
+                    label: 'Actuator Saturation Nonlinearity',
+                    equationNumber: '6.7',
+                    latex:
+                      'U_{\\mathrm{act}}(t) = \\min\\!\\left(U_{\\max},\\; \\max\\!\\left(U_{\\min},\\; u_{\\mathrm{cmd}}(t)\\right)\\right)',
+                  },
+                  {
+                    label: 'Integral Error Indices (IAE & ITAE)',
+                    equationNumber: '6.8',
+                    latex:
+                      '\\mathrm{IAE} = \\int_0^{t_{\\mathrm{sim}}} |e(t)|\\,dt, \\qquad \\mathrm{ITAE} = \\int_0^{t_{\\mathrm{sim}}} (t - t_0)\\,|e(t)|\\,dt',
+                    tone: 'teal',
+                  },
+                  {
+                    label: 'Total Variation Actuator Control Effort',
+                    equationNumber: '6.9',
+                    latex:
+                      '\\mathrm{TV}_u = \\sum_{k=1}^{N} \\left| U_{\\mathrm{act}}(t_k) - U_{\\mathrm{act}}(t_{k-1}) \\right|',
+                  },
+                ],
+                definitions: [
+                  {
+                    symbolLatex: 'u_{\\mathrm{cmd}}, U_{\\mathrm{act}}',
+                    description: 'Unconstrained controller demand vs. physical saturated actuator signal',
+                    unitLatex: '\\%\\,\\mathrm{MV}',
+                  },
+                  {
+                    symbolLatex: '\\mathrm{IAE}, \\mathrm{ITAE}',
+                    description: 'Integral Absolute Error and Time-Weighted Absolute Error',
+                    unitLatex: '\\%\\cdot\\mathrm{s}, \\%\\cdot\\mathrm{s}^2',
+                  },
+                ],
+              },
+            ]}
+          />
+
+          {/* 10 Guided Inquiry Exercises */}
+          <LabGuidedInquiryCard
+            questions={PROCESS_CONTROL_GUIDED_QUESTIONS}
+            onApplyInputs={(suggested) => {
+              setInputs({ ...suggested });
+              setActivePresetId('custom');
+              setIsPlaying(false);
+              setPlaybackTime(suggested.simulationDuration_s);
+              if (typeof window !== 'undefined') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }}
+            derivationHeading="Process Dynamics & Feedback Control Derivation"
+          />
+        </div>
+      }
+    />
   );
 }

@@ -13,21 +13,25 @@ import {
   HeatExchangerTargetVariable,
   evaluateHeatExchangerTarget,
 } from '@/lib/heat-exchanger-experiment';
+import { GUIDED_EXPLORATION_QUESTIONS } from '@/lib/labs-data';
 import { downloadSimulationCsv } from '@/lib/lab-download';
 import {
   LabAdditionalMetricsDisclosure,
+  LabAssumptionsCard,
   LabControlGroup,
+  LabGuidedInquiryCard,
   LabMetricCard,
   LabParameterPanel,
   LabSliderControlConfig,
+  LabTheoryDisclosureCard,
   LabValidationAlerts,
-  LabWorkspaceHeader,
+  LabWorkbenchShell,
   MathInline,
+  useLinkedProbe,
 } from '@/components/lab-shared';
 import { HeatExchangerExperimentPanel } from './heat-exchanger-experiment-panel';
 import { HeatExchangerSchematic } from './heat-exchanger-schematic';
 import { HeatExchangerCharts, SavedScenario } from './heat-exchanger-charts';
-import { LearningPanel } from './learning-panel';
 import { CheckCircle2 } from 'lucide-react';
 
 const CONTROL_GROUPS: LabControlGroup[] = [
@@ -41,7 +45,7 @@ const PARAMETER_CONTROLS: LabSliderControlConfig<
 >[] = [
   {
     key: 'Th_in',
-    label: 'Hot Inlet Temperature',
+    label: 'Hot Inlet Temp.',
     symbol: 'Th,in',
     symbolLatex: 'T_{h,\\mathrm{in}}',
     unit: '°C',
@@ -54,7 +58,7 @@ const PARAMETER_CONTROLS: LabSliderControlConfig<
   },
   {
     key: 'Tc_in',
-    label: 'Cold Inlet Temperature',
+    label: 'Cold Inlet Temp.',
     symbol: 'Tc,in',
     symbolLatex: 'T_{c,\\mathrm{in}}',
     unit: '°C',
@@ -67,7 +71,7 @@ const PARAMETER_CONTROLS: LabSliderControlConfig<
   },
   {
     key: 'mh',
-    label: 'Hot Stream Mass Flow Rate',
+    label: 'Hot Mass Flow',
     symbol: 'mh',
     symbolLatex: '\\dot{m}_h',
     unit: 'kg/s',
@@ -80,7 +84,7 @@ const PARAMETER_CONTROLS: LabSliderControlConfig<
   },
   {
     key: 'mc',
-    label: 'Cold Stream Mass Flow Rate',
+    label: 'Cold Mass Flow',
     symbol: 'mc',
     symbolLatex: '\\dot{m}_c',
     unit: 'kg/s',
@@ -93,10 +97,10 @@ const PARAMETER_CONTROLS: LabSliderControlConfig<
   },
   {
     key: 'Cph_kJ',
-    label: 'Hot Specific Heat Capacity',
+    label: 'Hot Specific Heat',
     symbol: 'Cp,h',
     symbolLatex: 'C_{p,h}',
-    unit: 'kJ/(kg·K)',
+    unit: 'kJ/kg·K',
     unitLatex: '\\mathrm{kJ/(kg\\cdot K)}',
     min: 1.0,
     max: 5.0,
@@ -106,10 +110,10 @@ const PARAMETER_CONTROLS: LabSliderControlConfig<
   },
   {
     key: 'Cpc_kJ',
-    label: 'Cold Specific Heat Capacity',
+    label: 'Cold Specific Heat',
     symbol: 'Cp,c',
     symbolLatex: 'C_{p,c}',
-    unit: 'kJ/(kg·K)',
+    unit: 'kJ/kg·K',
     unitLatex: '\\mathrm{kJ/(kg\\cdot K)}',
     min: 1.0,
     max: 5.0,
@@ -119,10 +123,10 @@ const PARAMETER_CONTROLS: LabSliderControlConfig<
   },
   {
     key: 'U',
-    label: 'Overall Heat Transfer Coeff.',
+    label: 'Overall Coeff.',
     symbol: 'U',
     symbolLatex: 'U',
-    unit: 'W/(m²·K)',
+    unit: 'W/m²·K',
     unitLatex: '\\mathrm{W/(m^2\\cdot K)}',
     min: 50,
     max: 2500,
@@ -132,7 +136,7 @@ const PARAMETER_CONTROLS: LabSliderControlConfig<
   },
   {
     key: 'A',
-    label: 'Heat Transfer Surface Area',
+    label: 'Surface Area',
     symbol: 'A',
     symbolLatex: 'A',
     unit: 'm²',
@@ -145,42 +149,16 @@ const PARAMETER_CONTROLS: LabSliderControlConfig<
   },
 ];
 
-const HEAT_LEARNING_OBJECTIVES = [
-  {
-    title: '1. Capacity Rates:',
-    detail: 'Calculate $C_h$, $C_c$, $C_{\\min}$, and capacity ratio $C_r$ from mass flows and specific heats in SI units.',
-  },
-  {
-    title: '2. NTU & Area Scaling:',
-    detail: 'Explain why effectiveness $\\varepsilon$ approaches $100\\%$ asymptotically as surface area $A$ grows.',
-  },
-  {
-    title: '3. Temperature Cross:',
-    detail: 'Observe when $T_{c,\\mathrm{out}}$ exceeds $T_{h,\\mathrm{out}}$ without violating the Second Law of Thermodynamics.',
-  },
-  {
-    title: '4. Model Scope:',
-    detail: 'Verify First Law energy conservation and recognize constant-property, ideal-flow assumptions.',
-  },
-];
-
-const HEAT_WORKFLOW_STEPS = [
-  {
-    title: 'Step 1 — Configure',
-    detail: 'Select an operating preset or adjust inlet temperatures, flows, and area $A$.',
-  },
-  {
-    title: 'Step 2 — Simulate',
-    detail: 'Observe real-time updates to heat duty $Q$, effectiveness $\\varepsilon$, $\\mathrm{NTU}$, and outlet temperatures.',
-  },
-  {
-    title: 'Step 3 — Analyze',
-    detail: 'Interpret the schematic, axial profile, energy balance, and saved scenario comparisons.',
-  },
-  {
-    title: 'Step 4 — Reflect',
-    detail: 'Complete the guided inquiry questions and check your conclusions in the Learning Panel.',
-  },
+const HEAT_EXCHANGER_ASSUMPTIONS = [
+  { label: '1. Steady-state operation', detail: '$\\partial T/\\partial t = 0$, constant mass flows' },
+  { label: '2. Ideal countercurrent flow', detail: 'Pure 1D; no cross-flow $F_T$ penalty' },
+  { label: '3. Single-phase fluids', detail: 'Liquid or gas only throughout' },
+  { label: '4. Constant specific heats', detail: '$C_{p,h}$ and $C_{p,c}$ independent of $T$' },
+  { label: '5. Constant overall $U$', detail: 'Uniform conductance over area $A$' },
+  { label: '6. No ambient heat losses', detail: 'Adiabatic outer wall ($Q_h = Q_c$)' },
+  { label: '7. Negligible axial conduction', detail: 'Advection dominates ($\\mathrm{Pe} \\gg 1$)' },
+  { label: '8. No pressure-drop model', detail: '$\\Delta P$ and pumping power omitted' },
+  { label: '9. No phase-change model', detail: 'No boiling/condensation latent heat' },
 ];
 
 function buildInitialScenario(): SavedScenario {
@@ -210,6 +188,8 @@ export function HeatExchangerLab() {
     ...DEFAULT_HEAT_EXCHANGER_TARGET,
   });
 
+  const axialProbe = useLinkedProbe<number>(null);
+
   const results = useMemo(() => calculateHeatExchanger(inputs), [inputs]);
   const targetEvaluation = useMemo(
     () => evaluateHeatExchangerTarget(inputs, results, targetSpec),
@@ -222,7 +202,7 @@ export function HeatExchangerLab() {
   ) => {
     const parsed = parseFloat(rawValue);
     if (!Number.isFinite(parsed)) return;
-    setSelectedPresetId('custom');
+    setSelectedPresetId('');
     setInputs((prev) => ({
       ...prev,
       [key]: parsed,
@@ -238,11 +218,14 @@ export function HeatExchangerLab() {
   const handleChangeTargetVariable = (variable: HeatExchangerTargetVariable) => {
     setTargetSpec((prev) => {
       if (prev.variable === variable) return prev;
-      // Pick a physically meaningful default target when toggling variable
       const defaultTemp =
         variable === 'Tc_out'
-          ? Math.round(Math.min(inputs.Th_in - 10, inputs.Tc_in + (inputs.Th_in - inputs.Tc_in) * 0.74))
-          : Math.round(Math.max(inputs.Tc_in + 10, inputs.Th_in - (inputs.Th_in - inputs.Tc_in) * 0.58));
+          ? Math.round(
+              Math.min(inputs.Th_in - 10, inputs.Tc_in + (inputs.Th_in - inputs.Tc_in) * 0.74)
+            )
+          : Math.round(
+              Math.max(inputs.Tc_in + 10, inputs.Th_in - (inputs.Th_in - inputs.Tc_in) * 0.58)
+            );
       return {
         ...prev,
         variable,
@@ -268,7 +251,7 @@ export function HeatExchangerLab() {
   };
 
   const handleApplyGuidedInputs = (guidedInputs: HeatExchangerInputs) => {
-    setSelectedPresetId('custom');
+    setSelectedPresetId('');
     setInputs({ ...guidedInputs });
   };
 
@@ -370,39 +353,29 @@ export function HeatExchangerLab() {
   };
 
   return (
-    <section
-      aria-label="Heat Exchanger Virtual Laboratory"
-      className="max-w-[1360px] mx-auto px-4 sm:px-6 py-5 lg:py-6 space-y-5"
-      data-testid="heat-exchanger-lab-workspace"
-    >
-      {/* Top Laboratory Header */}
-      <LabWorkspaceHeader
-        kickerItems={['Lab 01', 'Heat Transfer', 'SI Units']}
-        title="Countercurrent Heat Exchanger Virtual Laboratory"
-        description="Simulate steady-state countercurrent heat transfer and outlet temperatures via the $\\varepsilon\\text{–}\\mathrm{NTU}$ method."
-        presets={OPERATING_PRESETS}
-        selectedPresetId={selectedPresetId}
-        onSelectPreset={handleSelectPreset}
-        onSaveScenario={() => handleSaveCurrentScenario()}
-        savedCount={savedScenarios.length}
-        canSave={results.isValid}
-        onDownloadCsv={handleDownloadCsv}
-        canDownload={results.isValid}
-        onReset={handleReset}
-        learningObjectives={HEAT_LEARNING_OBJECTIVES}
-        workflowSteps={HEAT_WORKFLOW_STEPS}
-      />
-
-      {/* Validation Error & Scientific Advisory Banners */}
-      <LabValidationAlerts
-        issues={results.validationIssues}
-        warningTitle="Educational Model Advisory (Simplified Constant-Property Calculation)"
-      />
-
-      {/* Main 2-Zone Sandbox Layout: Controls Deck (Left 4 cols) + Stage & Dashboard (Right 8 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <LabWorkbenchShell
+      labId="heat-exchanger"
+      labCode="01"
+      labTitle="Countercurrent Heat Exchanger Virtual Laboratory"
+      labShortTitle="Heat Exchanger"
+      presets={OPERATING_PRESETS.map((p) => ({ id: p.id, label: p.name }))}
+      activePresetId={selectedPresetId}
+      onSelectPreset={handleSelectPreset}
+      onSaveRun={() => handleSaveCurrentScenario()}
+      canSaveRun={results.isValid}
+      onExportCsv={handleDownloadCsv}
+      canExportCsv={results.isValid}
+      onReset={handleReset}
+      savedRunsCount={savedScenarios.length}
+      alerts={
+        <LabValidationAlerts
+          issues={results.validationIssues}
+          warningTitle="Educational Model Advisory (Simplified Constant-Property Calculation)"
+        />
+      }
+      parameterPanel={
         <LabParameterPanel<HeatExchangerInputs>
-          subtitle="Consistent SI inputs (instant $\varepsilon\text{–}\mathrm{NTU}$ update)"
+          subtitle="Consistent SI inputs · instant $\varepsilon\text{–}\mathrm{NTU}$ update"
           groups={CONTROL_GROUPS}
           controls={PARAMETER_CONTROLS}
           values={inputs}
@@ -410,9 +383,9 @@ export function HeatExchangerLab() {
           onReset={handleReset}
           footerContent={
             results.isValid ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 text-slate-700 bg-slate-50 border border-slate-200 px-3 py-2.5 rounded-lg font-mono text-[11px] tabular-nums">
-                <span className="inline-flex items-center gap-1.5 font-sans font-semibold text-emerald-900">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+              <div className="flex flex-wrap items-center justify-between gap-2 text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 px-3 py-2 rounded-lg font-mono text-[11px] tabular-nums">
+                <span className="inline-flex items-center gap-1.5 font-sans font-semibold text-emerald-800 dark:text-emerald-400">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
                   First Law Verified
                 </span>
                 <span className="whitespace-nowrap">
@@ -422,25 +395,12 @@ export function HeatExchangerLab() {
             ) : null
           }
         />
-
-        {/* RIGHT COLUMN: Engineering Objective -> Primary Schematic -> Primary 4 KPIs -> Additional Metrics -> Charts */}
-        <div className="lg:col-span-8 min-w-0 space-y-5">
-          {/* 1. Engineering Experiment Objective & Live Target Evaluation */}
-          <HeatExchangerExperimentPanel
-            inputs={inputs}
-            results={results}
-            targetSpec={targetSpec}
-            evaluation={targetEvaluation}
-            onChangeTargetVariable={handleChangeTargetVariable}
-            onChangeTargetTemp={handleChangeTargetTemp}
-          />
-
-          {/* 2. Primary Interactive Process Schematic */}
-          <HeatExchangerSchematic inputs={inputs} results={results} />
-
-          {/* 3. Primary 4 KPI Summary */}
+      }
+      simulateContent={
+        <div className="space-y-4" data-testid="heat-exchanger-lab-workspace">
+          {/* Primary 4 KPI Summary */}
           <div
-            className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"
+            className="grid grid-cols-2 xl:grid-cols-4 gap-3"
             data-testid="results-dashboard"
           >
             <LabMetricCard
@@ -450,29 +410,63 @@ export function HeatExchangerLab() {
               testId="metric-heat-duty"
             />
             <LabMetricCard
-              label="Exchanger Effectiveness ($\\varepsilon$)"
+              label="Effectiveness ($\\varepsilon$)"
               value={results.isValid ? `${results.effectiveness_pct.toFixed(2)}%` : '—'}
-              subtext={`$\\varepsilon = Q / Q_{\\max}$ = ${results.isValid ? results.effectiveness.toFixed(4) : '—'}`}
+              subtext={`$\\mathrm{NTU}$ = ${results.isValid ? results.NTU.toFixed(3) : '—'} · $C_r$ = ${results.isValid ? results.Cr.toFixed(3) : '—'}`}
               testId="metric-effectiveness"
-              valueClassName="text-xl sm:text-2xl text-teal-800"
+              valueClassName="text-lg sm:text-xl text-teal-700 dark:text-teal-400"
             />
             <LabMetricCard
-              label="Hot Outlet Temp. ($T_{h,\\mathrm{out}}$)"
+              label="Hot Outlet ($T_{h,\\mathrm{out}}$)"
               value={results.isValid ? `${results.Th_out.toFixed(2)} °C` : '—'}
-              subtext={`Inlet: ${inputs.Th_in.toFixed(1)} °C · $\\Delta T_h$ = −${results.isValid ? results.deltaTh.toFixed(2) : '0.00'} °C`}
+              subtext={`$\\Delta T_h$ = −${results.isValid ? results.deltaTh.toFixed(2) : '0.00'} °C`}
               testId="metric-hot-outlet"
-              valueClassName="text-xl sm:text-2xl text-rose-700"
+              valueClassName="text-lg sm:text-xl text-rose-700 dark:text-rose-400"
             />
             <LabMetricCard
-              label="Cold Outlet Temp. ($T_{c,\\mathrm{out}}$)"
+              label="Cold Outlet ($T_{c,\\mathrm{out}}$)"
               value={results.isValid ? `${results.Tc_out.toFixed(2)} °C` : '—'}
-              subtext={`Inlet: ${inputs.Tc_in.toFixed(1)} °C · $\\Delta T_c$ = +${results.isValid ? results.deltaTc.toFixed(2) : '0.00'} °C`}
+              subtext={`$\\Delta T_c$ = +${results.isValid ? results.deltaTc.toFixed(2) : '0.00'} °C`}
               testId="metric-cold-outlet"
-              valueClassName="text-xl sm:text-2xl text-sky-800"
+              valueClassName="text-lg sm:text-xl text-sky-700 dark:text-sky-400"
             />
           </div>
 
-          {/* 4. Secondary KPIs (Collapsible Additional Metrics) */}
+          {/* Primary Interactive Process Schematic (Linked Probe) */}
+          <HeatExchangerSchematic
+            inputs={inputs}
+            results={results}
+            probePos={axialProbe.activeValue}
+            onProbeChange={axialProbe.setProbe}
+          />
+
+          {/* Primary Axial Temperature Profile (Linked Probe) */}
+          <HeatExchangerCharts
+            section="primary"
+            inputs={inputs}
+            results={results}
+            savedScenarios={savedScenarios}
+            targetSpec={targetSpec}
+            targetEvaluation={targetEvaluation}
+            onSaveCurrentScenario={handleSaveCurrentScenario}
+            onRemoveScenario={handleRemoveScenario}
+            onLoadScenario={handleApplyGuidedInputs}
+            onClearScenarios={handleClearScenarios}
+            probePos={axialProbe.activeValue}
+            onProbeChange={axialProbe.setProbe}
+          />
+
+          {/* Engineering Experiment Objective & Live Target Evaluation */}
+          <HeatExchangerExperimentPanel
+            inputs={inputs}
+            results={results}
+            targetSpec={targetSpec}
+            evaluation={targetEvaluation}
+            onChangeTargetVariable={handleChangeTargetVariable}
+            onChangeTargetTemp={handleChangeTargetTemp}
+          />
+
+          {/* Secondary KPIs */}
           <LabAdditionalMetricsDisclosure
             count={2}
             summary="$\\mathrm{NTU}$, Capacity Ratio ($C_r$), and Stream Heat Capacity Rates ($C_h / C_c$)"
@@ -493,32 +487,237 @@ export function HeatExchangerLab() {
                 }
                 subtext={`$C_{\\min}$ = ${results.isValid ? `${results.Cmin_kW_K.toFixed(2)} kW/K` : '—'} (${results.limitingStream})`}
                 testId="metric-capacity-rates"
-                valueClassName="text-lg text-slate-900"
               />
             </div>
           </LabAdditionalMetricsDisclosure>
+        </div>
+      }
+      analyzeContent={
+        <HeatExchangerCharts
+          section="analyze"
+          inputs={inputs}
+          results={results}
+          savedScenarios={savedScenarios}
+          targetSpec={targetSpec}
+          targetEvaluation={targetEvaluation}
+          onSaveCurrentScenario={handleSaveCurrentScenario}
+          onRemoveScenario={handleRemoveScenario}
+          onLoadScenario={handleApplyGuidedInputs}
+          onClearScenarios={handleClearScenarios}
+        />
+      }
+      learnContent={
+        <div className="space-y-5" data-testid="learning-panel">
+          {/* Live Physical Interpretation + Documented Assumptions */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <div className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+              <div>
+                <div className="text-xs font-medium text-teal-800 dark:text-teal-400 mb-1">
+                  Live Engineering Interpretation
+                </div>
+                <h3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white mb-3">
+                  Physical Analysis of Current Operating State
+                </h3>
 
-          {/* 5. Secondary Interactive Charts & Scenario Comparisons */}
-          <HeatExchangerCharts
-            inputs={inputs}
-            results={results}
-            savedScenarios={savedScenarios}
-            targetSpec={targetSpec}
-            targetEvaluation={targetEvaluation}
-            onSaveCurrentScenario={handleSaveCurrentScenario}
-            onRemoveScenario={handleRemoveScenario}
-            onLoadScenario={handleApplyGuidedInputs}
-            onClearScenarios={handleClearScenarios}
+                {results.isValid ? (
+                  <div className="space-y-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                    <p>
+                      Under current conditions, the{' '}
+                      <strong className="text-slate-900 dark:text-white">{results.limitingStream}</strong>{' '}
+                      sets the minimum heat capacity rate (
+                      <span className="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
+                        <MathInline latex="C_{\min}" /> = {results.Cmin_kW_K.toFixed(2)} kW/K
+                      </span>
+                      ) and bounds maximum duty (
+                      <span className="font-mono text-xs">
+                        <MathInline latex="Q_{\max}" /> = {results.Qmax_kW.toFixed(1)} kW
+                      </span>
+                      ).
+                    </p>
+                    <p>
+                      At{' '}
+                      <span className="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
+                        <MathInline latex="\mathrm{NTU}" /> = {results.NTU.toFixed(2)}
+                      </span>{' '}
+                      and{' '}
+                      <span className="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
+                        <MathInline latex="C_r" /> = {results.Cr.toFixed(3)}
+                      </span>
+                      , countercurrent flow achieves{' '}
+                      <strong className="font-mono text-teal-700 dark:text-teal-400">
+                        <MathInline latex="\varepsilon" /> = {results.effectiveness_pct.toFixed(1)}%
+                      </strong>{' '}
+                      (Q = {results.Q_kW.toFixed(1)} kW, LMTD = {results.LMTD.toFixed(2)} °C).
+                    </p>
+                    {results.Tc_out > results.Th_out ? (
+                      <div className="text-teal-950 dark:text-teal-200 bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 rounded-lg p-3 text-xs leading-relaxed">
+                        <strong>
+                          Temperature Cross Observed (<MathInline latex="T_{c,\mathrm{out}} > T_{h,\mathrm{out}}" />):
+                        </strong>{' '}
+                        Cold outlet ({results.Tc_out.toFixed(1)} °C) exceeds hot outlet ({results.Th_out.toFixed(1)} °C) by{' '}
+                        {(results.Tc_out - results.Th_out).toFixed(1)} °C while{' '}
+                        <MathInline latex="T_h(x) > T_c(x)" /> holds locally everywhere.
+                      </div>
+                    ) : (
+                      <div className="text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-lg p-3 text-xs leading-relaxed">
+                        <strong>No Temperature Cross:</strong> Hot outlet ({results.Th_out.toFixed(1)} °C) exits warmer than cold outlet ({results.Tc_out.toFixed(1)} °C).
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-sm text-rose-700 dark:text-rose-400 font-medium">
+                    Simulation paused: resolve the physical input validation errors above.
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums">
+                <span>
+                  Residual <MathInline latex="|Q_h - Q_c|" /> = {results.energyBalanceResidual_W.toExponential(2)} W
+                </span>
+                <span>First Law Verified</span>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5">
+              <LabAssumptionsCard
+                eyebrow="Model Scope & Limitations · Ideal Countercurrent $\varepsilon\text{–}\mathrm{NTU}$"
+                title="Documented Engineering Assumptions"
+                assumptions={HEAT_EXCHANGER_ASSUMPTIONS}
+              />
+            </div>
+          </div>
+
+          <LabTheoryDisclosureCard
+            eyebrow="Conceptual Reference · Core Variables & Physical Meaning"
+            title="Understanding the Effectiveness–NTU ($\varepsilon\text{–}\mathrm{NTU}$) Method"
+            subtitle="When only inlet temperatures and exchanger size ($UA$) are given, the $\varepsilon\text{–}\mathrm{NTU}$ method solves for outlet temperatures directly without trial-and-error iteration."
+            expandLabel="Expand Detailed Equations & Limiting Cases"
+            collapseLabel="Hide Detailed Equations & Limiting Cases"
+            concepts={[
+              {
+                title: 'Heat Capacity Rates ($C_h, C_c, C_r$)',
+                body: (
+                  <>
+                    <MathInline latex="C = \dot{m} C_p" /> measures energy required per kelvin of
+                    temperature change. <MathInline latex="C_r = C_{\min}/C_{\max}" /> ranges from{' '}
+                    <MathInline latex="0" /> to <MathInline latex="1" />.
+                  </>
+                ),
+              },
+              {
+                title: 'Transfer Units ($\\mathrm{NTU}$) & Effectiveness ($\\varepsilon$)',
+                body: (
+                  <>
+                    <MathInline latex="\mathrm{NTU} = UA / C_{\min}" /> measures thermal size;{' '}
+                    <MathInline latex="\varepsilon = Q / Q_{\max}" /> is the fraction of maximum
+                    thermodynamic duty transferred.
+                  </>
+                ),
+              },
+              {
+                title: 'Diminishing Returns of Area ($A$)',
+                body: (
+                  <>
+                    As fluid temperatures converge along the exchanger, local driving force{' '}
+                    <MathInline latex="\Delta T" /> shrinks—causing <MathInline latex="Q" /> to
+                    level off asymptotically toward <MathInline latex="Q_{\max}" />.
+                  </>
+                ),
+              },
+              {
+                title: 'Approach $\\Delta T$ & Temperature Cross',
+                body: (
+                  <>
+                    Terminal approaches <MathInline latex="\Delta T_1" /> and{' '}
+                    <MathInline latex="\Delta T_2" /> govern <MathInline latex="\mathrm{LMTD}" />.
+                    Countercurrent flow permits <MathInline latex="T_{c,\mathrm{out}} > T_{h,\mathrm{out}}" />.
+                  </>
+                ),
+              },
+            ]}
+            detailedBlocks={[
+              {
+                title: '01. Capacity Rates & Maximum Duty',
+                subtitle:
+                  'Convert specific heat from $\\mathrm{kJ/(kg\\cdot K)}$ to $\\mathrm{J/(kg\\cdot K)}$ internally:',
+                equations: [
+                  {
+                    label: 'Stream Heat Capacity Rates',
+                    latex: 'C_h = \\dot{m}_h C_{p,h}, \\quad C_c = \\dot{m}_c C_{p,c}',
+                    equationNumber: '1',
+                  },
+                  {
+                    label: 'Capacity Rate Ratio',
+                    latex: 'C_{\\min} = \\min(C_h, C_c), \\quad C_r = \\frac{C_{\\min}}{C_{\\max}} \\in [0, 1]',
+                    equationNumber: '2',
+                  },
+                  {
+                    label: 'Thermodynamic Maximum Duty',
+                    latex: 'Q_{\\max} = C_{\\min}\\left(T_{h,\\mathrm{in}} - T_{c,\\mathrm{in}}\\right)',
+                    equationNumber: '3',
+                    tone: 'teal',
+                  },
+                ],
+                definitions: [
+                  { symbolLatex: '\\dot{m}_h, \\dot{m}_c', description: 'Hot and cold mass flow rates', unitLatex: '\\mathrm{kg/s}' },
+                  { symbolLatex: 'C_{\\min}, C_{\\max}', description: 'Smaller and larger capacity rates', unitLatex: '\\mathrm{W/K}' },
+                ],
+              },
+              {
+                title: '02. Ideal Countercurrent $\\varepsilon\\text{–}\\mathrm{NTU}$ Relations',
+                subtitle: 'Analytical solution of steady-state 1D enthalpy balances:',
+                equations: [
+                  {
+                    label: 'Number of Transfer Units',
+                    latex: '\\mathrm{NTU} = \\frac{UA}{C_{\\min}}',
+                    equationNumber: '4',
+                  },
+                  {
+                    label: 'Countercurrent Effectiveness ($C_r < 1$)',
+                    latex: '\\varepsilon = \\frac{1 - \\exp\\!\\left[-\\mathrm{NTU}(1 - C_r)\\right]}{1 - C_r \\exp\\!\\left[-\\mathrm{NTU}(1 - C_r)\\right]}',
+                    equationNumber: '5',
+                    tone: 'teal',
+                  },
+                  {
+                    label: 'Balanced & Phase-Change Limits',
+                    latex: '\\varepsilon\\big|_{C_r = 1} = \\frac{\\mathrm{NTU}}{1 + \\mathrm{NTU}}, \\quad \\varepsilon\\big|_{C_r \\to 0} = 1 - e^{-\\mathrm{NTU}}',
+                    equationNumber: '6',
+                  },
+                ],
+              },
+              {
+                title: '03. Terminal Outlets & Log-Mean $\\Delta T$',
+                subtitle: 'First Law conservation guarantees $Q_h = Q_c = Q = UA\\,\\mathrm{LMTD}$:',
+                equations: [
+                  {
+                    label: 'Actual Heat Transfer Rate',
+                    latex: 'Q = \\varepsilon Q_{\\max}',
+                    equationNumber: '7',
+                    tone: 'teal',
+                  },
+                  {
+                    label: 'Terminal Stream Outlet Temperatures',
+                    latex: 'T_{h,\\mathrm{out}} = T_{h,\\mathrm{in}} - \\frac{Q}{C_h}, \\quad T_{c,\\mathrm{out}} = T_{c,\\mathrm{in}} + \\frac{Q}{C_c}',
+                    equationNumber: '8',
+                  },
+                  {
+                    label: 'Log-Mean Temperature Difference',
+                    latex: '\\mathrm{LMTD} = \\frac{\\Delta T_1 - \\Delta T_2}{\\ln(\\Delta T_1 / \\Delta T_2)}',
+                    equationNumber: '9',
+                  },
+                ],
+              },
+            ]}
+          />
+
+          <LabGuidedInquiryCard<HeatExchangerInputs>
+            questions={GUIDED_EXPLORATION_QUESTIONS}
+            onApplyInputs={handleApplyGuidedInputs}
+            derivationHeading="Thermodynamic & Transport Derivation"
           />
         </div>
-      </div>
-
-      {/* F. Educational Learning Panel & Guided Exploration */}
-      <LearningPanel
-        inputs={inputs}
-        results={results}
-        onApplyInputs={handleApplyGuidedInputs}
-      />
-    </section>
+      }
+    />
   );
 }

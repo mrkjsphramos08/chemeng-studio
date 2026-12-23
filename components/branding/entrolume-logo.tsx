@@ -113,6 +113,9 @@ export function EntrolumeLogo({
       ? ENTROLUME_BRAND_COLORS.white
       : ENTROLUME_BRAND_COLORS.midnightNavy;
 
+  const adaptiveDarkClass =
+    !isDarkSurface && !isMonoDark && !isMonoLight ? 'dark:fill-white' : '';
+
   const dims = isIconOnly ? ICON_DIMENSIONS[size] : HORIZONTAL_DIMENSIONS[size];
   const displayClass = /\bhidden\b/.test(className) ? '' : 'inline-flex';
 
@@ -134,15 +137,16 @@ export function EntrolumeLogo({
         className="shrink-0 block"
       >
         <g data-testid="entrolume-symbol-paths">
-          <path d={ENTROLUME_ICON_PATHS.upper} fill={outerBarsFill} />
+          <path d={ENTROLUME_ICON_PATHS.upper} fill={outerBarsFill} className={adaptiveDarkClass} />
           <path d={ENTROLUME_ICON_PATHS.middle} fill={middleBarFill} />
-          <path d={ENTROLUME_ICON_PATHS.lower} fill={outerBarsFill} />
+          <path d={ENTROLUME_ICON_PATHS.lower} fill={outerBarsFill} className={adaptiveDarkClass} />
         </g>
 
         {!isIconOnly && (
           <g
             fill={wordmarkFill}
             fillRule="evenodd"
+            className={adaptiveDarkClass}
             data-testid="entrolume-wordmark-paths"
           >
             <path d={ENTROLUME_WORDMARK_PATHS.e1} />

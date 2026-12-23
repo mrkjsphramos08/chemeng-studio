@@ -59,17 +59,17 @@ const DISCIPLINE_TABS: {
 function getModuleIcon(iconName: LabModule['iconName']) {
   switch (iconName) {
     case 'flame':
-      return <Flame className="w-5 h-5 text-teal-700" />;
+      return <Flame className="w-5 h-5 text-red-600 dark:text-orange-400" />;
     case 'layers':
-      return <Layers className="w-5 h-5 text-teal-700" />;
+      return <Layers className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />;
     case 'flask':
-      return <FlaskConical className="w-5 h-5 text-teal-700" />;
+      return <FlaskConical className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />;
     case 'gauge':
-      return <Gauge className="w-5 h-5 text-teal-700" />;
+      return <Gauge className="w-5 h-5 text-amber-600 dark:text-amber-400" />;
     case 'waves':
-      return <Waves className="w-5 h-5 text-teal-700" />;
+      return <Waves className="w-5 h-5 text-blue-600 dark:text-sky-400" />;
     case 'sliders':
-      return <Sliders className="w-5 h-5 text-teal-700" />;
+      return <Sliders className="w-5 h-5 text-sky-600 dark:text-cyan-400" />;
   }
 }
 
@@ -104,16 +104,16 @@ export function LabsDirectory({ onOpenLab }: LabsDirectoryProps) {
       data-testid="labs-directory-view"
     >
       {/* Top Directory Header */}
-      <div className="rounded-2xl bg-white border border-slate-200/90 p-5 sm:p-7 shadow-2xs space-y-5">
+      <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-5 sm:p-7 shadow-2xs space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
           <div className="space-y-1.5 max-w-2xl">
-            <div className="text-xs font-semibold uppercase tracking-widest text-teal-700">
+            <div className="text-xs font-semibold uppercase tracking-widest text-teal-700 dark:text-teal-400">
               Entrolume Virtual Laboratory Library
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
               Chemical Engineering Virtual Laboratories
             </h1>
-            <p className="text-slate-600 text-sm sm:text-base">
+            <p className="text-slate-600 dark:text-slate-300 text-sm sm:text-base">
               Choose a laboratory to begin simulating in real time.
             </p>
           </div>
@@ -131,7 +131,7 @@ export function LabsDirectory({ onOpenLab }: LabsDirectoryProps) {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search lab, method, or concept..."
-                className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-teal-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/30"
+                className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-slate-900 focus:border-teal-600 dark:focus:border-teal-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/30"
                 data-testid="directory-search-input"
               />
             </div>
@@ -139,7 +139,7 @@ export function LabsDirectory({ onOpenLab }: LabsDirectoryProps) {
         </div>
 
         {/* Discipline Filter Controls */}
-        <div className="pt-4 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="pt-4 border-t border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div
             className="flex flex-wrap items-center gap-1.5"
             role="group"
@@ -155,8 +155,8 @@ export function LabsDirectory({ onOpenLab }: LabsDirectoryProps) {
                   onClick={() => setDiscipline(tab.id)}
                   className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 ${
                     isSelected
-                      ? 'bg-slate-900 text-white shadow-2xs'
-                      : 'bg-slate-100 text-slate-700 hover:text-slate-900 hover:bg-slate-200/70'
+                      ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950 shadow-2xs'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-700'
                   }`}
                   data-testid={`directory-filter-${tab.id}`}
                 >
@@ -166,8 +166,8 @@ export function LabsDirectory({ onOpenLab }: LabsDirectoryProps) {
             })}
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-slate-600 font-mono">
-            <CheckCircle2 className="w-4 h-4 text-teal-700 shrink-0" aria-hidden="true" />
+          <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 font-mono">
+            <CheckCircle2 className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" aria-hidden="true" />
             <span>Showing {filteredModules.length} of 6 Laboratories</span>
           </div>
         </div>
@@ -175,8 +175,8 @@ export function LabsDirectory({ onOpenLab }: LabsDirectoryProps) {
 
       {/* Laboratories Grid */}
       {filteredModules.length === 0 ? (
-        <div className="rounded-2xl bg-white border border-slate-200 p-10 text-center space-y-3">
-          <p className="text-base font-semibold text-slate-900">
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-10 text-center space-y-3">
+          <p className="text-base font-semibold text-slate-900 dark:text-white">
             No virtual laboratories match &ldquo;{searchQuery}&rdquo;.
           </p>
           <button
@@ -198,57 +198,57 @@ export function LabsDirectory({ onOpenLab }: LabsDirectoryProps) {
             return (
               <article
                 key={module.id}
-                className="rounded-2xl border border-slate-200/90 bg-white p-5 flex flex-col justify-between transition-all hover:border-teal-600/70 hover:shadow-xs"
+                className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between transition-all hover:border-teal-600/70 dark:hover:border-teal-500/70 hover:shadow-xs"
                 data-testid={`directory-card-${module.id}`}
               >
                 <div className="space-y-3">
-                  {/* 1. Category & Lightweight Lab Number / Metadata */}
+                  {/* Category & Lab Metadata */}
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-9 h-9 rounded-xl bg-teal-50/90 border border-teal-200/80 flex items-center justify-center shrink-0">
+                      <div className="w-9 h-9 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center shrink-0">
                         {getModuleIcon(module.iconName)}
                       </div>
                       <div className="min-w-0">
-                        <div className="text-[11px] font-semibold text-teal-700 truncate">
+                        <div className="text-[11px] font-semibold text-teal-700 dark:text-teal-400 truncate">
                           {module.category}
                         </div>
-                        <div className="text-[11px] font-mono text-slate-600">
+                        <div className="text-[11px] font-mono text-slate-600 dark:text-slate-400">
                           LAB 0{labNumber} · {module.level}
                         </div>
                       </div>
                     </div>
-                    <span className="text-[11px] font-mono text-slate-600 whitespace-nowrap shrink-0">
+                    <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400 whitespace-nowrap shrink-0">
                       {module.duration}
                     </span>
                   </div>
 
-                  {/* 2. Title & 3. One-Sentence Student-Facing Description */}
+                  {/* Title & Student-Facing Description */}
                   <div>
-                    <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
+                    <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug">
                       {module.title}
                     </h2>
-                    <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
                       <MathText text={module.description} />
                     </p>
                   </div>
 
-                  {/* 4. Two or Three Concise Topic Tags (Unboxed inline metadata) */}
-                  <div className="pt-1 text-xs font-medium text-slate-500 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                  {/* Topic Tags */}
+                  <div className="pt-1 text-xs font-medium text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                     {module.keyTopics.map((topic, idx) => (
                       <React.Fragment key={topic}>
                         {idx > 0 && (
-                          <span aria-hidden="true" className="text-slate-300">
+                          <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
                             ·
                           </span>
                         )}
-                        <span className="text-slate-700">{topic}</span>
+                        <span className="text-slate-700 dark:text-slate-300">{topic}</span>
                       </React.Fragment>
                     ))}
                   </div>
                 </div>
 
-                {/* 5. Clear Launch Laboratory Action */}
-                <div className="pt-4 mt-4 border-t border-slate-100">
+                {/* Launch Laboratory Action */}
+                <div className="pt-4 mt-4 border-t border-slate-100 dark:border-slate-800">
                   <button
                     type="button"
                     onClick={() => onOpenLab(module.id as AvailableLabId)}

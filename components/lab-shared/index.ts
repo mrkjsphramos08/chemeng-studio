@@ -4,4 +4,8 @@ export * from './lab-results-grid';
 export * from './lab-educational-sections';
 export * from './lab-validation-alerts';
 export * from './numeric-draft-input';
+export * from './studio-providers';
+export * from './command-switcher';
+export * from './lab-workbench-shell';
+export * from './viz';
 export * from './math';

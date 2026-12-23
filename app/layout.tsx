@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import {Plus_Jakarta_Sans, IBM_Plex_Mono} from 'next/font/google';
 import './globals.css';
 import 'katex/dist/katex.min.css';
+import { StudioProviders } from '@/components/lab-shared/studio-providers';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -51,14 +52,23 @@ export const metadata: Metadata = {
   },
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem('entrolume-theme');var d=s==='dark'||(s!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);}catch(e){}})();`;
+
 export default function RootLayout({children}: {children: React.ReactNode}) {
   return (
-    <html lang="en" className={`${plusJakartaSans.variable} ${ibmPlexMono.variable}`}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${plusJakartaSans.variable} ${ibmPlexMono.variable}`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body
         suppressHydrationWarning
-        className="min-h-screen bg-[#F8FAFC] text-slate-900 antialiased selection:bg-teal-700 selection:text-white font-sans"
+        className="min-h-screen bg-[#F8FAFC] dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased selection:bg-teal-700 selection:text-white font-sans"
       >
-        {children}
+        <StudioProviders>{children}</StudioProviders>
       </body>
     </html>
   );

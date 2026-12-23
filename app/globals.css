@@ -1,12 +1,15 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 @import "tw-animate-css";
+
+@theme inline {
+  --font-sans: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
 
 @layer base {
   :root {
-    --font-sans: var(--font-plus-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-
-    /* Entrolume Design System Semantic Tokens */
+    /* Entrolume Design System Semantic Tokens (Light) */
     --entrolume-navy: #0f172a;
     --entrolume-navy-elevated: #1e293b;
     --entrolume-teal: #0f766e;
@@ -20,6 +23,155 @@
     --entrolume-ink-primary: #0f172a;
     --entrolume-ink-secondary: #475569;
     --entrolume-ink-muted: #64748b;
+
+    /* Default Discipline Accent (Teal fallback) */
+    --lab-accent: #0f766e;
+    --lab-accent-bright: #0d9488;
+    --lab-accent-muted: #f0fdfa;
+    --lab-accent-border: #99f6e4;
+    --lab-accent-foreground: #ffffff;
+
+    /* SVG Schematic & Instrument Canvas Tokens (Light) */
+    --svg-bg: #ffffff;
+    --svg-surface: #f8fafc;
+    --svg-surface-alt: #f1f5f9;
+    --svg-stroke: #334155;
+    --svg-stroke-subtle: #cbd5e1;
+    --svg-text: #0f172a;
+    --svg-text-muted: #475569;
+    --svg-grid-dot: rgba(15, 23, 42, 0.085);
+    --svg-callout-bg: rgba(255, 255, 255, 0.94);
+    --svg-callout-border: #cbd5e1;
+
+    /* Recharts Tokens (Light) */
+    --chart-grid: #e2e8f0;
+    --chart-axis: #475569;
+    --chart-axis-line: #cbd5e1;
+    --chart-tooltip-bg: rgba(255, 255, 255, 0.96);
+    --chart-tooltip-border: #cbd5e1;
+    --chart-tooltip-text: #0f172a;
+  }
+
+  .dark {
+    --entrolume-bg: #020617;
+    --entrolume-surface: #0f172a;
+    --entrolume-surface-muted: #1e293b;
+    --entrolume-border: #1e293b;
+    --entrolume-border-strong: #334155;
+    --entrolume-ink-primary: #f1f5f9;
+    --entrolume-ink-secondary: #cbd5e1;
+    --entrolume-ink-muted: #94a3b8;
+
+    /* SVG Schematic & Instrument Canvas Tokens (Dark) */
+    --svg-bg: #020617;
+    --svg-surface: #0f172a;
+    --svg-surface-alt: #1e293b;
+    --svg-stroke: #94a3b8;
+    --svg-stroke-subtle: #334155;
+    --svg-text: #f1f5f9;
+    --svg-text-muted: #cbd5e1;
+    --svg-grid-dot: rgba(148, 163, 184, 0.14);
+    --svg-callout-bg: rgba(15, 23, 42, 0.94);
+    --svg-callout-border: #334155;
+
+    /* Recharts Tokens (Dark) */
+    --chart-grid: #1e293b;
+    --chart-axis: #94a3b8;
+    --chart-axis-line: #334155;
+    --chart-tooltip-bg: rgba(15, 23, 42, 0.95);
+    --chart-tooltip-border: #334155;
+    --chart-tooltip-text: #f8fafc;
+  }
+
+  /* Semantic Discipline Accents per Laboratory */
+  [data-lab-accent="heat-exchanger"] {
+    --lab-accent: #be123c;
+    --lab-accent-bright: #e11d48;
+    --lab-accent-muted: rgba(225, 29, 72, 0.1);
+    --lab-accent-border: rgba(225, 29, 72, 0.32);
+    --lab-accent-foreground: #ffffff;
+  }
+  .dark [data-lab-accent="heat-exchanger"] {
+    --lab-accent: #fb7185;
+    --lab-accent-bright: #f43f5e;
+    --lab-accent-muted: rgba(244, 63, 94, 0.16);
+    --lab-accent-border: rgba(251, 113, 133, 0.35);
+    --lab-accent-foreground: #0f172a;
+  }
+
+  [data-lab-accent="fluid-mechanics"] {
+    --lab-accent: #0369a1;
+    --lab-accent-bright: #0284c7;
+    --lab-accent-muted: rgba(2, 132, 199, 0.1);
+    --lab-accent-border: rgba(2, 132, 199, 0.32);
+    --lab-accent-foreground: #ffffff;
+  }
+  .dark [data-lab-accent="fluid-mechanics"] {
+    --lab-accent: #38bdf8;
+    --lab-accent-bright: #0ea5e9;
+    --lab-accent-muted: rgba(56, 189, 248, 0.16);
+    --lab-accent-border: rgba(56, 189, 248, 0.35);
+    --lab-accent-foreground: #0f172a;
+  }
+
+  [data-lab-accent="reaction-engineering"] {
+    --lab-accent: #047857;
+    --lab-accent-bright: #059669;
+    --lab-accent-muted: rgba(5, 150, 105, 0.1);
+    --lab-accent-border: rgba(5, 150, 105, 0.32);
+    --lab-accent-foreground: #ffffff;
+  }
+  .dark [data-lab-accent="reaction-engineering"] {
+    --lab-accent: #34d399;
+    --lab-accent-bright: #10b981;
+    --lab-accent-muted: rgba(52, 211, 153, 0.16);
+    --lab-accent-border: rgba(52, 211, 153, 0.35);
+    --lab-accent-foreground: #0f172a;
+  }
+
+  [data-lab-accent="distillation"] {
+    --lab-accent: #4338ca;
+    --lab-accent-bright: #4f46e5;
+    --lab-accent-muted: rgba(79, 70, 229, 0.1);
+    --lab-accent-border: rgba(79, 70, 229, 0.32);
+    --lab-accent-foreground: #ffffff;
+  }
+  .dark [data-lab-accent="distillation"] {
+    --lab-accent: #818cf8;
+    --lab-accent-bright: #6366f1;
+    --lab-accent-muted: rgba(129, 140, 248, 0.16);
+    --lab-accent-border: rgba(129, 140, 248, 0.35);
+    --lab-accent-foreground: #0f172a;
+  }
+
+  [data-lab-accent="thermodynamics"] {
+    --lab-accent: #b45309;
+    --lab-accent-bright: #d97706;
+    --lab-accent-muted: rgba(217, 119, 6, 0.11);
+    --lab-accent-border: rgba(217, 119, 6, 0.34);
+    --lab-accent-foreground: #ffffff;
+  }
+  .dark [data-lab-accent="thermodynamics"] {
+    --lab-accent: #fbbf24;
+    --lab-accent-bright: #f59e0b;
+    --lab-accent-muted: rgba(251, 191, 36, 0.16);
+    --lab-accent-border: rgba(251, 191, 36, 0.36);
+    --lab-accent-foreground: #0f172a;
+  }
+
+  [data-lab-accent="process-control"] {
+    --lab-accent: #0284c7;
+    --lab-accent-bright: #0ea5e9;
+    --lab-accent-muted: rgba(14, 165, 233, 0.11);
+    --lab-accent-border: rgba(14, 165, 233, 0.34);
+    --lab-accent-foreground: #ffffff;
+  }
+  .dark [data-lab-accent="process-control"] {
+    --lab-accent: #38bdf8;
+    --lab-accent-bright: #0ea5e9;
+    --lab-accent-muted: rgba(56, 189, 248, 0.16);
+    --lab-accent-border: rgba(56, 189, 248, 0.36);
+    --lab-accent-foreground: #0f172a;
   }
 
   html {
@@ -29,24 +181,39 @@
   body {
     background-color: var(--entrolume-bg);
     color: var(--entrolume-ink-primary);
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /* Crisp tabular numerals across monospace readouts, data tables, and numeric inputs */
+  code,
+  kbd,
+  samp,
+  pre,
+  table,
+  input[type="number"],
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+
   /* Accessible Keyboard Focus Rings */
   :focus-visible {
-    outline: 2px solid var(--entrolume-teal-bright);
+    outline: 2px solid var(--lab-accent-bright);
     outline-offset: 2px;
   }
 
-  /* Custom Range Slider, Checkbox & Radio Ergonomics across all 6 Virtual Laboratories */
   input[type="range"],
   input[type="checkbox"],
   input[type="radio"] {
-    accent-color: var(--entrolume-teal);
+    accent-color: var(--lab-accent);
     cursor: pointer;
   }
+}
+
+/* 16px Engineering Dot Grid Backdrop for Instrument Canvases */
+.instrument-grid-bg {
+  background-image: radial-gradient(circle, var(--svg-grid-dot) 1px, transparent 1px);
+  background-size: 16px 16px;
 }
 
 /* Hide scrollbars on horizontal navigation strips while preserving scroll behavior */
@@ -56,6 +223,150 @@
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Subtle thin scrollbar for bounded sticky parameter panels */
+.subtle-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+}
+.subtle-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.subtle-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.subtle-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.4);
+  border-radius: 9999px;
+}
+.subtle-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(100, 116, 139, 0.65);
+}
+
+/* GPU-Composited Scientific Flow & Equipment Animations */
+@keyframes entrolume-flow-forward {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes entrolume-flow-reverse {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 32;
+  }
+}
+
+@keyframes entrolume-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes entrolume-rise {
+  0% {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.78;
+  }
+  85% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateY(-28px);
+    opacity: 0;
+  }
+}
+
+@keyframes entrolume-eddy {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+.viz-flow-forward {
+  animation-name: entrolume-flow-forward;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: stroke-dashoffset;
+}
+
+.viz-flow-reverse {
+  animation-name: entrolume-flow-reverse;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: stroke-dashoffset;
+}
+
+.viz-spin {
+  animation-name: entrolume-spin;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.viz-rise {
+  animation-name: entrolume-rise;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.viz-eddy {
+  animation-name: entrolume-eddy;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+[data-motion-paused="true"] .viz-flow-forward,
+[data-motion-paused="true"] .viz-flow-reverse,
+[data-motion-paused="true"] .viz-spin,
+[data-motion-paused="true"] .viz-rise,
+[data-motion-paused="true"] .viz-eddy {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viz-flow-forward,
+  .viz-flow-reverse,
+  .viz-spin,
+  .viz-rise,
+  .viz-eddy {
+    animation: none !important;
+  }
+}
+
+/* Dark-mode Recharts & SVG surface resilience */
+.dark .recharts-cartesian-grid line {
+  stroke: var(--chart-grid);
+}
+.dark .recharts-cartesian-axis-line,
+.dark .recharts-cartesian-axis-tick-line {
+  stroke: var(--chart-axis-line);
+}
+.dark .recharts-cartesian-axis-tick-value,
+.dark .recharts-label {
+  fill: var(--chart-axis);
+}
+.dark .recharts-legend-item-text {
+  color: #cbd5e1 !important;
 }
 
 /* Mathematical Typography & KaTeX Display Overrides */

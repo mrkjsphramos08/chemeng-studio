@@ -53,11 +53,11 @@ export function MathBlock({
       } ${className}`}
     >
       <div
-        className="min-w-0 max-w-full overflow-x-auto py-0.5 text-[0.95rem] text-slate-900 [&_.katex-display]:my-0.5 [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden"
+        className="min-w-0 max-w-full overflow-x-auto py-0.5 text-[0.95rem] text-slate-900 dark:text-slate-100 [&_.katex-display]:my-0.5 [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden"
         dangerouslySetInnerHTML={{ __html: html }}
       />
       {equationNumber && (
-        <span className="shrink-0 font-mono text-xs font-medium text-slate-600 select-none">
+        <span className="shrink-0 font-mono text-xs font-medium text-slate-600 dark:text-slate-400 select-none">
           ({equationNumber})
         </span>
       )}
@@ -89,19 +89,19 @@ export function EquationDefinition({
 }: EquationDefinitionProps) {
   return (
     <div
-      className={`flex items-baseline justify-between gap-2 rounded-md border border-slate-200/70 bg-white/90 px-2.5 py-1.5 text-xs ${className}`}
+      className={`flex items-baseline justify-between gap-2 rounded-md border border-slate-200/70 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 px-2.5 py-1.5 text-xs ${className}`}
     >
       <div className="flex min-w-0 items-baseline gap-2">
-        <span className="shrink-0 font-medium text-slate-900">
+        <span className="shrink-0 font-medium text-slate-900 dark:text-slate-100">
           <MathInline latex={symbolLatex} />
         </span>
-        <span className="text-slate-500 select-none" aria-hidden="true">—</span>
-        <span className="leading-snug text-slate-700">
+        <span className="text-slate-500 dark:text-slate-500 select-none" aria-hidden="true">—</span>
+        <span className="leading-snug text-slate-700 dark:text-slate-300">
           <MathText text={description} />
         </span>
       </div>
       {(unitLatex || unit) && (
-        <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
+        <span className="shrink-0 rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
           {unitLatex ? <MathInline latex={unitLatex} /> : unit}
         </span>
       )}
@@ -138,10 +138,10 @@ export function EngineeringEquation({
 }: EngineeringEquationProps) {
   const containerStyles =
     variant === 'highlighted'
-      ? 'rounded-lg border border-teal-200/90 bg-teal-50/40 px-3.5 py-2.5 shadow-2xs'
+      ? 'rounded-lg border border-teal-200/90 dark:border-teal-800/80 bg-teal-50/40 dark:bg-teal-950/40 px-3.5 py-2.5 shadow-2xs'
       : variant === 'compact'
-        ? 'rounded-md border border-slate-200/80 bg-white px-2.5 py-1.5'
-        : 'rounded-lg border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-2xs';
+        ? 'rounded-md border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1.5'
+        : 'rounded-lg border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 shadow-2xs';
 
   return (
     <div
@@ -151,7 +151,7 @@ export function EngineeringEquation({
       {(label || badge || equationNumber) && (
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
           {label ? (
-            <span className="text-[11px] font-semibold tracking-wider text-slate-600 uppercase">
+            <span className="text-[11px] font-semibold tracking-wider text-slate-600 dark:text-slate-400 uppercase">
               <MathText text={label} />
             </span>
           ) : (
@@ -159,12 +159,12 @@ export function EngineeringEquation({
           )}
           <div className="flex items-center gap-1.5">
             {badge && (
-              <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
+              <span className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                 <MathText text={badge} />
               </span>
             )}
             {equationNumber && (
-              <span className="font-mono text-[11px] font-medium text-slate-600">
+              <span className="font-mono text-[11px] font-medium text-slate-600 dark:text-slate-400">
                 ({equationNumber})
               </span>
             )}
@@ -175,14 +175,14 @@ export function EngineeringEquation({
       <MathBlock latex={latex} align={align} className="py-1" />
 
       {note && (
-        <p className="mt-1.5 border-t border-slate-100 pt-1.5 text-xs leading-relaxed text-slate-600">
+        <p className="mt-1.5 border-t border-slate-100 dark:border-slate-800 pt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
           <MathText text={note} />
         </p>
       )}
 
       {definitions && definitions.length > 0 && (
-        <div className="mt-2 border-t border-slate-100 pt-2">
-          <div className="mb-1 text-[11px] font-semibold tracking-wider text-slate-600 uppercase">
+        <div className="mt-2 border-t border-slate-100 dark:border-slate-800 pt-2">
+          <div className="mb-1 text-[11px] font-semibold tracking-wider text-slate-600 dark:text-slate-400 uppercase">
             Where
           </div>
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -227,21 +227,21 @@ export function EquationCard({
 }: EquationCardProps) {
   return (
     <div
-      className={`rounded-xl border border-slate-200/90 bg-slate-50/70 p-4 shadow-2xs ${className}`}
+      className={`rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4 shadow-2xs ${className}`}
     >
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h4 className="text-xs font-bold tracking-wider text-slate-800 uppercase">
+          <h4 className="text-xs font-bold tracking-wider text-slate-800 dark:text-slate-200 uppercase">
             <MathText text={title} />
           </h4>
           {subtitle && (
-            <p className="mt-0.5 text-xs text-slate-600">
+            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
               <MathText text={subtitle} />
             </p>
           )}
         </div>
         {badge && (
-          <span className="rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-teal-800">
+          <span className="rounded-md border border-teal-200 dark:border-teal-800 bg-teal-50 dark:bg-teal-950/60 px-2 py-0.5 font-mono text-[11px] font-semibold text-teal-800 dark:text-teal-300">
             <MathText text={badge} />
           </span>
         )}
@@ -262,8 +262,8 @@ export function EquationCard({
       </div>
 
       {definitions && definitions.length > 0 && (
-        <div className="mt-3 border-t border-slate-200/80 pt-2.5">
-          <div className="mb-1.5 text-[11px] font-semibold tracking-wider text-slate-600 uppercase">
+        <div className="mt-3 border-t border-slate-200/80 dark:border-slate-800 pt-2.5">
+          <div className="mb-1.5 text-[11px] font-semibold tracking-wider text-slate-600 dark:text-slate-400 uppercase">
             Nomenclature &amp; Units
           </div>
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -275,7 +275,7 @@ export function EquationCard({
       )}
 
       {footerNote && (
-        <p className="mt-2.5 text-xs leading-relaxed text-slate-600">
+        <p className="mt-2.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
           <MathText text={footerNote} />
         </p>
       )}

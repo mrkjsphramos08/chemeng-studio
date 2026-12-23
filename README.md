@@ -125,7 +125,7 @@ Models a **single-input, single-output (SISO) linear time-invariant First-Order-
   - `lab-download.ts`: Client-side CSV export utility (`downloadSimulationCsv`).
   - `labs-data.ts`: Curriculum metadata for all 6 laboratory modules, guided exploration questions, and roadmap milestones.
 - `components/`:
-  - `branding/entrolume-logo.tsx` & `entrolume-logo.tsx`: Centralized vector logo component (`primary`, `dark`, `icon-only`, `monochrome`).
+  - `branding/entrolume-logo.tsx`: Centralized vector logo component (`primary`, `dark`, `icon-only`, `monochrome`).
   - `lab-shared/`: Reusable laboratory UI framework (`LabWorkspaceHeader`, `LabValidationAlerts`, `LabParameterPanel`, `LabMetricCard`, `LabChartCard`, `LabAssumptionsCard`, `LabTheoryDisclosureCard`, `LabGuidedInquiryCard`, `math/`).
   - `chemeng-studio-shell.tsx`, `navbar.tsx`, `landing-sections.tsx`, `labs-directory.tsx`.
   - `heat-exchanger-lab.tsx`, `heat-exchanger-schematic.tsx`, `heat-exchanger-charts.tsx`, `learning-panel.tsx`.
