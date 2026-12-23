@@ -228,7 +228,7 @@ export function RefluxSensitivityChart({
               {sensitivity.fenskeMinimumStages_Nmin !== null && (
                 <ReferenceLine
                   y={sensitivity.fenskeMinimumStages_Nmin}
-                  stroke="#64748B"
+                  stroke="var(--chart-axis)"
                   strokeWidth={1.5}
                   strokeDasharray="3 3"
                   label={{
@@ -430,7 +430,7 @@ export function RefluxSensitivityChart({
                 type="monotone"
                 dataKey="strippingVapor_Vbar_kmol_h"
                 name="Stripping Vapor V̄ (kmol/h)"
-                stroke="#64748B"
+                stroke="var(--chart-axis)"
                 strokeWidth={2}
                 strokeDasharray="5 3"
                 dot={false}

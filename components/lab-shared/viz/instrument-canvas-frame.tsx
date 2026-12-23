@@ -36,37 +36,178 @@ const STATUS_TEXT_CLASS: Record<InstrumentStatusTone, string> = {
   critical: 'text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800/80 bg-rose-50/80 dark:bg-rose-950/50',
 };
 
+const FONT_VAR_FALLBACKS: Record<string, string> = {
+  '--font-mono': '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
+  '--font-sans': '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif',
+};
+
+const SVG_RESOLVABLE_ATTRIBUTES = [
+  'fill',
+  'stroke',
+  'color',
+  'stop-color',
+  'font-family',
+  'flood-color',
+  'lighting-color',
+] as const;
+
+const SIMPLE_CSS_VAR_REGEX = /var\(\s*(--[a-zA-Z0-9_-]+)(?:\s*,\s*([^)]+))?\s*\)/g;
+
+/**
+ * Recursively resolves CSS custom property references `var(--token, fallback)`
+ * including nested `var(...)` and parenthesized fallbacks like `rgba(...)`.
+ */
+export function resolveCssVarsInString(
+  input: string,
+  resolveToken: (varName: string) => string
+): string {
+  if (!input.includes('var(')) return input;
+
+  let current = input;
+  for (let pass = 0; pass < 8 && current.includes('var('); pass++) {
+    let result = '';
+    let i = 0;
+    let changed = false;
+
+    while (i < current.length) {
+      const start = current.indexOf('var(', i);
+      if (start === -1) {
+        result += current.slice(i);
+        break;
+      }
+
+      result += current.slice(i, start);
+
+      // Walk to the matching closing parenthesis so nested var() or rgba() stay intact
+      let depth = 0;
+      let end = -1;
+      for (let j = start + 3; j < current.length; j++) {
+        if (current[j] === '(') depth++;
+        else if (current[j] === ')') {
+          depth--;
+          if (depth === 0) {
+            end = j;
+            break;
+          }
+        }
+      }
+
+      if (end === -1) {
+        result += current.slice(start);
+        break;
+      }
+
+      const inner = current.slice(start + 4, end).trim();
+      const commaIdx = inner.indexOf(',');
+      const varName = (commaIdx === -1 ? inner : inner.slice(0, commaIdx)).trim();
+      const fallbackRaw = commaIdx === -1 ? '' : inner.slice(commaIdx + 1).trim();
+
+      if (/^--[a-zA-Z0-9_-]+$/.test(varName)) {
+        const resolved = resolveToken(varName);
+        if (resolved) {
+          result += resolved;
+          changed = true;
+        } else if (fallbackRaw) {
+          result += resolveCssVarsInString(fallbackRaw, resolveToken);
+          changed = true;
+        } else {
+          // Strip unresolvable bare var() cleanly rather than leaking literal var(--...)
+          result += '';
+          changed = true;
+        }
+      } else {
+        result += current.slice(start, end + 1);
+      }
+
+      i = end + 1;
+    }
+
+    current = result;
+    if (!changed) break;
+  }
+
+  // Final safeguard regex pass for any simple residual var() forms
+  if (current.includes('var(')) {
+    current = current.replace(
+      SIMPLE_CSS_VAR_REGEX,
+      (_match, varName: string, fallback?: string) => {
+        const resolved = resolveToken(varName);
+        if (resolved) return resolved;
+        return fallback ? fallback.trim() : '';
+      }
+    );
+  }
+
+  return current;
+}
+
+function createTokenResolver(sourceEl: Element): (varName: string) => string {
+  const sourceComputed = window.getComputedStyle(sourceEl);
+  const rootComputed = window.getComputedStyle(document.documentElement);
+  const cache = new Map<string, string>();
+
+  const resolveToken = (varName: string): string => {
+    const cached = cache.get(varName);
+    if (cached !== undefined) return cached;
+
+    if (FONT_VAR_FALLBACKS[varName]) {
+      const value = FONT_VAR_FALLBACKS[varName];
+      cache.set(varName, value);
+      return value;
+    }
+
+    const raw =
+      sourceComputed.getPropertyValue(varName).trim() ||
+      rootComputed.getPropertyValue(varName).trim();
+
+    if (!raw) {
+      cache.set(varName, '');
+      return '';
+    }
+
+    // Prevent infinite self-reference while allowing chained custom properties
+    cache.set(varName, '');
+    const resolved = raw.includes('var(') ? resolveCssVarsInString(raw, resolveToken) : raw;
+    cache.set(varName, resolved);
+    return resolved;
+  };
+
+  return resolveToken;
+}
+
 function resolveCssVariablesInSvg(svgClone: SVGSVGElement, sourceEl: Element) {
-  const computed = window.getComputedStyle(sourceEl);
-  const varNames = [
-    '--svg-bg',
-    '--svg-surface',
-    '--svg-stroke',
-    '--svg-text',
-    '--svg-text-muted',
-    '--svg-grid-dot',
-    '--svg-callout-bg',
-    '--svg-callout-border',
-    '--lab-accent',
-    '--lab-accent-bright',
-    '--lab-accent-muted',
-    '--lab-accent-border',
-    '--chart-grid',
-    '--chart-axis',
-  ];
+  const resolveToken = createTokenResolver(sourceEl);
 
-  const varMap: Record<string, string> = {};
-  for (const name of varNames) {
-    const val = computed.getPropertyValue(name).trim();
-    if (val) varMap[name] = val;
+  const elements: Element[] = [svgClone, ...Array.from(svgClone.querySelectorAll('*'))];
+  for (const el of elements) {
+    for (const attr of SVG_RESOLVABLE_ATTRIBUTES) {
+      const val = el.getAttribute(attr);
+      if (val && val.includes('var(')) {
+        el.setAttribute(attr, resolveCssVarsInString(val, resolveToken));
+      }
+    }
+
+    const styleAttr = el.getAttribute('style');
+    if (styleAttr && styleAttr.includes('var(')) {
+      el.setAttribute('style', resolveCssVarsInString(styleAttr, resolveToken));
+    }
+
+    if (el.tagName.toLowerCase() === 'style' && el.textContent?.includes('var(')) {
+      el.textContent = resolveCssVarsInString(el.textContent, resolveToken);
+    }
   }
 
-  let serialized = new XMLSerializer().serializeToString(svgClone);
-  for (const [varName, value] of Object.entries(varMap)) {
-    const regex = new RegExp(`var\\(${varName}(?:,[^)]+)?\\)`, 'g');
-    serialized = serialized.replace(regex, value);
-  }
-  return serialized;
+  const serialized = new XMLSerializer().serializeToString(svgClone);
+  return resolveCssVarsInString(serialized, resolveToken);
+}
+
+function resolveExportSurfaceColor(sourceEl: Element, theme: 'light' | 'dark'): string {
+  const resolveToken = createTokenResolver(sourceEl);
+  return (
+    resolveToken('--svg-surface') ||
+    resolveToken('--svg-bg') ||
+    (theme === 'dark' ? '#0f172a' : '#ffffff')
+  );
 }
 
 export function InstrumentCanvasFrame({
@@ -112,7 +253,7 @@ export function InstrumentCanvasFrame({
     const clone = svg.cloneNode(true) as SVGSVGElement;
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
 
-    const bgFill = theme === 'dark' ? '#0f172a' : '#ffffff';
+    const bgFill = resolveExportSurfaceColor(containerRef.current, theme);
     const vb = clone.getAttribute('viewBox');
     if (vb) {
       const [x, y, w, h] = vb.split(/\s+/).map(Number);
@@ -153,6 +294,7 @@ export function InstrumentCanvasFrame({
     clone.setAttribute('width', String(width));
     clone.setAttribute('height', String(height));
 
+    const bgFill = resolveExportSurfaceColor(containerRef.current, theme);
     const svgText = resolveCssVariablesInSvg(clone, containerRef.current);
     const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -165,7 +307,7 @@ export function InstrumentCanvasFrame({
       canvas.height = height * scale;
       const ctx = canvas.getContext('2d');
       if (ctx) {
-        ctx.fillStyle = theme === 'dark' ? '#0f172a' : '#ffffff';
+        ctx.fillStyle = bgFill;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.scale(scale, scale);
         ctx.drawImage(img, 0, 0, width, height);
@@ -192,18 +334,18 @@ export function InstrumentCanvasFrame({
       ref={containerRef}
       data-testid={testId}
       data-motion-paused={!effectiveMotionActive ? 'true' : 'false'}
-      className={`rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden ${className}`}
+      className={`rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden ${className}`}
     >
       {/* Instrument Header Bar */}
-      <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 flex flex-wrap items-center justify-between gap-2.5">
+      <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-tight">
+            <h3 className="text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100 leading-tight">
               <MathText text={title} />
             </h3>
             {statusLabel && (
               <span
-                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border font-mono text-[11px] font-semibold ${STATUS_TEXT_CLASS[statusTone]}`}
+                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border font-mono text-[11px] font-medium ${STATUS_TEXT_CLASS[statusTone]}`}
               >
                 <span
                   aria-hidden="true"
@@ -214,7 +356,7 @@ export function InstrumentCanvasFrame({
             )}
           </div>
           {subtitle && (
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-snug">
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-snug">
               <MathText text={subtitle} />
             </p>
           )}
@@ -238,7 +380,7 @@ export function InstrumentCanvasFrame({
               aria-label={isMotionPaused ? 'Play physics animation' : 'Pause physics animation'}
               aria-pressed={!effectiveMotionActive}
               data-testid="viz-motion-toggle"
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] font-mono font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] font-mono font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
               {effectiveMotionActive ? (
                 <>
@@ -255,7 +397,7 @@ export function InstrumentCanvasFrame({
           )}
 
           {showExport && (
-            <div className="inline-flex items-center rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
+            <div className="inline-flex items-center rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
               <button
                 type="button"
                 onClick={handleExportSvg}
@@ -290,10 +432,10 @@ export function InstrumentCanvasFrame({
       </div>
 
       {/* Main Engineering Canvas Body with subtle 16px dot grid */}
-      <div className="p-3.5 sm:p-4 instrument-grid-bg">{children}</div>
+      <div className="p-3 sm:p-3.5 instrument-grid-bg">{children}</div>
 
       {footer && (
-        <div className="px-4 py-2.5 border-t border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-xs font-mono text-slate-600 dark:text-slate-400 tabular-nums">
+        <div className="px-3.5 py-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs font-mono text-slate-600 dark:text-slate-400 tabular-nums">
           {footer}
         </div>
       )}

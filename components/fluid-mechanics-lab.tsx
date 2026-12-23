@@ -22,6 +22,7 @@ import {
   LabMetricCard,
   LabParameterPanel,
   LabSliderControlConfig,
+  LabTelemetryStrip,
   LabTheoryDisclosureCard,
   LabValidationAlerts,
   LabWorkbenchShell,
@@ -443,12 +444,12 @@ export function FluidMechanicsLab() {
 
   const regimeColorClass =
     results.flowRegime === 'Turbulent'
-      ? 'text-2xl text-blue-700 dark:text-blue-400'
+      ? 'text-blue-700 dark:text-blue-400'
       : results.flowRegime === 'Laminar'
-      ? 'text-2xl text-sky-700 dark:text-sky-400'
+      ? 'text-sky-700 dark:text-sky-400'
       : results.flowRegime === 'Transitional'
-      ? 'text-2xl text-amber-700 dark:text-amber-400'
-      : 'text-2xl text-slate-600 dark:text-slate-400';
+      ? 'text-amber-700 dark:text-amber-400'
+      : 'text-slate-600 dark:text-slate-400';
 
   const frictionSplitMajorPct =
     results.totalFrictionHeadLoss_m > 0
@@ -471,6 +472,7 @@ export function FluidMechanicsLab() {
         canExportCsv={results.isValid}
         onReset={handleReset}
         savedRunsCount={savedScenarios.length}
+        analyzeExperimentStatus={experimentEvaluation.status === 'meets_all' ? 'passed' : 'active'}
         parameterPanel={
           <LabParameterPanel<FluidMechanicsInputs>
             subtitle="Consistent SI & metric inputs (instant hydraulic solver)"
@@ -508,11 +510,8 @@ export function FluidMechanicsLab() {
         }
         simulateContent={
           <div className="space-y-4">
-            {/* Primary 4 KPI Summary */}
-            <div
-              className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"
-              data-testid="fluid-results-dashboard"
-            >
+            {/* Primary 4-Column Instrument Telemetry Strip */}
+            <LabTelemetryStrip columns={4} testId="fluid-results-dashboard">
               <LabMetricCard
                 label="Reynolds Number ($\mathrm{Re}$)"
                 value={
@@ -556,7 +555,7 @@ export function FluidMechanicsLab() {
                     : '—'
                 }
                 testId="metric-pressure-loss"
-                valueClassName="text-xl sm:text-2xl text-rose-700 dark:text-rose-400"
+                valueClassName="text-rose-700 dark:text-rose-400"
               />
               <LabMetricCard
                 label="Required Pump Head ($H$)"
@@ -567,19 +566,9 @@ export function FluidMechanicsLab() {
                     : '—'
                 }
                 testId="metric-pump-head"
-                valueClassName="text-xl sm:text-2xl text-blue-700 dark:text-blue-400"
+                valueClassName="text-blue-700 dark:text-blue-400"
               />
-            </div>
-
-            {/* Pipe Sizing & Hydraulic Design Objective Scorecard */}
-            <FluidMechanicsExperimentPanel
-              inputs={inputs}
-              results={results}
-              constraints={designConstraints}
-              evaluation={experimentEvaluation}
-              onChangeMaxPressureLoss={handleChangeMaxPressureLoss}
-              onChangeMaxVelocity={handleChangeMaxVelocity}
-            />
+            </LabTelemetryStrip>
 
             {/* Primary Physics-Driven Piping Schematic */}
             <FluidMechanicsSchematic inputs={inputs} results={results} />
@@ -597,13 +586,26 @@ export function FluidMechanicsLab() {
               onLoadScenario={handleApplyGuidedInputs}
               onClearScenarios={handleClearScenarios}
             />
+          </div>
+        }
+        analyzeContent={
+          <div className="space-y-5">
+            {/* Pipe Sizing & Hydraulic Design Objective Scorecard */}
+            <FluidMechanicsExperimentPanel
+              inputs={inputs}
+              results={results}
+              constraints={designConstraints}
+              evaluation={experimentEvaluation}
+              onChangeMaxPressureLoss={handleChangeMaxPressureLoss}
+              onChangeMaxVelocity={handleChangeMaxVelocity}
+            />
 
             {/* Secondary KPIs (Collapsible Additional Metrics) */}
             <LabAdditionalMetricsDisclosure
               count={5}
               summary="Flow Velocity ($v$), Flow Regime, Major/Minor Head Losses ($h_f, h_m$), and Shaft Power ($P_s$)"
             >
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 pt-2">
+              <LabTelemetryStrip columns={3}>
                 <LabMetricCard
                   label="Flow Velocity ($v$)"
                   value={results.isValid ? `${results.velocity_m_s.toFixed(2)} m/s` : '—'}
@@ -661,12 +663,9 @@ export function FluidMechanicsLab() {
                   }
                   testId="metric-shaft-power"
                 />
-              </div>
+              </LabTelemetryStrip>
             </LabAdditionalMetricsDisclosure>
-          </div>
-        }
-        analyzeContent={
-          <div className="space-y-5">
+
             <FluidMechanicsCharts
               section="analyze"
               inputs={inputs}
@@ -681,12 +680,9 @@ export function FluidMechanicsLab() {
             />
 
             {/* Live Hydraulic Interpretation Card */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 flex flex-col justify-between">
               <div>
-                <div className="text-xs font-medium text-blue-700 dark:text-blue-400 mb-1">
-                  Live Hydraulic Interpretation
-                </div>
-                <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-3">
+                <h3 className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-100 mb-3">
                   Physical Analysis of Current Hydraulic State
                 </h3>
 

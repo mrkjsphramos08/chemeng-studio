@@ -40,20 +40,20 @@ export function LabAssumptionsCard({
 
   return (
     <div
-      className="h-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 flex flex-col justify-between gap-3"
+      className="h-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 sm:p-5 flex flex-col justify-between gap-3"
       data-testid="model-assumptions-card"
     >
       <div>
         <div className="flex flex-wrap items-start justify-between gap-2 mb-2.5">
           <div className="min-w-0">
-            <div className="text-xs font-medium text-teal-800 dark:text-teal-400 mb-0.5">
-              <MathText text={eyebrow} />
-            </div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">
+            <h3 className="text-base font-semibold tracking-tight text-slate-900 dark:text-white">
               <MathText text={title} />
             </h3>
+            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <MathText text={eyebrow} />
+            </div>
           </div>
-          <span className="inline-flex items-center rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700 dark:text-slate-300 shrink-0">
+          <span className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
             {assumptions.length} items
           </span>
         </div>
@@ -134,16 +134,17 @@ export function LabModelScopeDisclosure({
         aria-controls={contentId}
         className="w-full px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-left hover:bg-slate-100/70 dark:hover:bg-slate-800/70 rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-600"
       >
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className="inline-flex items-center rounded bg-slate-200/80 dark:bg-slate-800 px-1.5 py-0.5 text-[11px] font-semibold text-slate-800 dark:text-slate-200 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+          <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-200 shrink-0">
             {badge}
           </span>
+          <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
           <span className="text-xs text-slate-600 dark:text-slate-400 leading-snug">
             <MathText text={summary} />
           </span>
         </div>
         <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-800 dark:text-teal-400 shrink-0">
-          <span>{expanded ? 'Hide Scope' : 'Model Scope'}</span>
+          <span>{expanded ? 'Hide Scope' : 'Assumptions'}</span>
           {expanded ? (
             <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
           ) : (
@@ -211,18 +212,18 @@ export function LabTheoryDisclosureCard({
 
   return (
     <div
-      className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 space-y-5"
+      className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-4 sm:p-5 space-y-5"
       data-testid="theory-disclosure-card"
     >
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
         <div>
-          <div className="flex items-center gap-2 text-xs font-medium text-teal-800 dark:text-teal-400 mb-1">
-            <BookOpen className="w-3.5 h-3.5 shrink-0" />
+          <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+            <BookOpen className="w-3.5 h-3.5 shrink-0 text-teal-700 dark:text-teal-400" />
             <span>
               <MathText text={eyebrow} />
             </span>
           </div>
-          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+          <h3 className="text-base sm:text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
             <MathText text={title} />
           </h3>
           <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 max-w-3xl leading-relaxed">
@@ -278,11 +279,11 @@ export function LabTheoryDisclosureCard({
           {detailedBlocks.map((block, bIdx) => (
             <div
               key={bIdx}
-              className="p-4 bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl space-y-3 flex flex-col justify-between"
+              className="p-4 bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-lg space-y-3 flex flex-col justify-between"
             >
               <div className="space-y-3">
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100">
+                  <h4 className="text-xs font-semibold tracking-tight text-slate-900 dark:text-slate-100">
                     <MathText text={block.title} />
                   </h4>
                   <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
@@ -392,23 +393,18 @@ export function LabGuidedInquiryCard<TInputs>({
 
   return (
     <div
-      className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"
+      className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden"
       data-testid="guided-exploration-section"
     >
-      <div className="px-5 py-4 bg-slate-900 dark:bg-slate-950 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800">
-        <div className="flex items-center gap-2.5">
-          <HelpCircle className="w-5 h-5 text-teal-400 shrink-0" />
-          <div>
-            <div className="text-[11px] font-mono uppercase tracking-wider text-teal-300">
-              Guided Engineering Inquiry
-            </div>
-            <h3 className="text-base font-semibold">
-              Test Physical Hypotheses &amp; Verify Derivations
-            </h3>
-          </div>
+      <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-950/70 text-slate-900 dark:text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center gap-2">
+          <HelpCircle className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
+          <h3 className="text-sm sm:text-base font-semibold tracking-tight">
+            Guided Inquiry — Test Physical Hypotheses &amp; Verify Derivations
+          </h3>
         </div>
-        <span className="text-xs text-slate-300">
-          Apply each condition, check your prediction, and inspect the derivation
+        <span className="text-xs text-slate-500 dark:text-slate-400">
+          Apply condition, check prediction, inspect derivation
         </span>
       </div>
 
@@ -530,7 +526,7 @@ export function LabGuidedInquiryCard<TInputs>({
                   </button>
 
                   {isRevealed && (
-                    <div className="mt-3 p-4 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl space-y-2.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                    <div className="mt-3 p-4 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-lg space-y-2.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
                       <div>
                         <strong className="text-slate-900 dark:text-white">
                           Key Quantitative Observation:{' '}

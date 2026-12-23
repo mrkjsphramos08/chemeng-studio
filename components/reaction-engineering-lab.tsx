@@ -24,6 +24,7 @@ import {
   LabMetricCard,
   LabParameterPanel,
   LabSliderControlConfig,
+  LabTelemetryStrip,
   LabTheoryDisclosureCard,
   LabValidationAlerts,
   LabWorkbenchShell,
@@ -522,7 +523,7 @@ export function ReactionEngineeringLab() {
             aria-pressed={isActive}
             className={`px-2 py-0.5 text-[11px] font-semibold rounded transition-colors cursor-pointer ${
               isActive
-                ? 'bg-emerald-600 text-white shadow-xs'
+                ? 'bg-emerald-600 text-white'
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
@@ -534,14 +535,14 @@ export function ReactionEngineeringLab() {
   );
 
   const parameterPanel = (
-    <div className="space-y-3">
-      {/* Reactor Type Selector Card */}
+    <div className="divide-y divide-slate-200 dark:divide-slate-800">
+      {/* Reactor Type Selector Rail Section */}
       <div
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 space-y-2"
+        className="p-4 space-y-2"
         data-testid="reactor-type-selector"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+          <h2 className="text-xs font-semibold tracking-tight text-slate-900 dark:text-slate-100">
             Select Ideal Reactor
           </h2>
           <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400 font-semibold uppercase">
@@ -562,10 +563,10 @@ export function ReactionEngineeringLab() {
                 onClick={() => handleReactorTypeChange(opt.id)}
                 aria-pressed={isActive}
                 data-testid={`select-reactor-${opt.id}`}
-                className={`px-2 py-2 rounded-lg border text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
+                className={`px-2 py-1.5 rounded-md border text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
                   isActive
                     ? 'bg-slate-900 dark:bg-emerald-600 border-slate-900 dark:border-emerald-500 text-white'
-                    : 'bg-slate-50 dark:bg-slate-950/60 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-700'
+                    : 'bg-white dark:bg-slate-950/60 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-700'
                 }`}
               >
                 <div className="text-xs font-semibold leading-tight">{opt.shortLabel}</div>
@@ -590,10 +591,9 @@ export function ReactionEngineeringLab() {
         values={inputs}
         onChange={handleNumericInputChange}
         onReset={handleReset}
-        className="lg:static lg:max-h-none lg:overflow-visible"
         footerContent={
           results.isValid ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2 rounded-lg font-mono text-[11px] tabular-nums">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2 rounded-md font-mono text-[11px] tabular-nums">
               <span className="inline-flex items-center gap-1.5 font-sans font-semibold text-slate-900 dark:text-slate-100">
                 {inputs.rateConstant_per_s === 0 ? (
                   <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
@@ -614,35 +614,8 @@ export function ReactionEngineeringLab() {
 
   const simulateContent = (
     <div className="space-y-4">
-      <ReactionEngineeringExperimentPanel
-        inputs={inputs}
-        results={results}
-        constraints={constraints}
-        evaluation={evaluation}
-        onUpdateConstraints={handleUpdateConstraints}
-        onUpdateTargetConversion={handleUpdateTargetConversion}
-      />
-
-      <ReactionEngineeringSchematic
-        inputs={inputs}
-        results={results}
-        activeAxialFrac={axialProbe.activeValue}
-        onAxialProbeChange={axialProbe.setProbe}
-        batchCursorTime_s={batchCursorTime}
-        batchMaxTime_s={batchMaxTime_s}
-        isBatchPlaying={isBatchPlaying}
-        batchSpeed={batchSpeed}
-        onToggleBatchPlay={handleToggleBatchPlay}
-        onReplayBatch={handleReplayBatch}
-        onScrubBatchTime={handleScrubBatchTime}
-        onBatchSpeedChange={setBatchSpeed}
-      />
-
-      {/* Primary 4 KPI Summary */}
-      <div
-        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"
-        data-testid="reaction-results-dashboard"
-      >
+      {/* Primary 4-Column Instrument Telemetry Strip */}
+      <LabTelemetryStrip columns={4} testId="reaction-results-dashboard">
         <LabMetricCard
           label="Fractional Conversion ($X$)"
           value={results.isValid ? `${active.conversion_pct.toFixed(2)}%` : '—'}
@@ -652,7 +625,7 @@ export function ReactionEngineeringLab() {
               : '—'
           }
           testId="metric-conversion"
-          valueClassName="text-xl sm:text-2xl text-emerald-700 dark:text-emerald-400"
+          valueClassName="text-emerald-700 dark:text-emerald-400"
         />
         <LabMetricCard
           label="Outlet / Final Conc. ($C_A$)"
@@ -714,18 +687,62 @@ export function ReactionEngineeringLab() {
           testId="metric-target-sizing"
           valueClassName={
             results.isValid && !targetDesign.isTargetAchievable
-              ? 'text-xl text-amber-700 dark:text-amber-400'
-              : 'text-xl sm:text-2xl text-slate-900 dark:text-slate-100'
+              ? 'text-amber-700 dark:text-amber-400'
+              : 'text-slate-900 dark:text-slate-100'
           }
         />
-      </div>
+      </LabTelemetryStrip>
+
+      {/* Live P&ID Reactor Schematic */}
+      <ReactionEngineeringSchematic
+        inputs={inputs}
+        results={results}
+        activeAxialFrac={axialProbe.activeValue}
+        onAxialProbeChange={axialProbe.setProbe}
+        batchCursorTime_s={batchCursorTime}
+        batchMaxTime_s={batchMaxTime_s}
+        isBatchPlaying={isBatchPlaying}
+        batchSpeed={batchSpeed}
+        onToggleBatchPlay={handleToggleBatchPlay}
+        onReplayBatch={handleReplayBatch}
+        onScrubBatchTime={handleScrubBatchTime}
+        onBatchSpeedChange={setBatchSpeed}
+      />
+
+      {/* Primary Kinetic Curves */}
+      <ReactionEngineeringCharts
+        section="primary"
+        inputs={inputs}
+        results={results}
+        savedScenarios={savedScenarios}
+        onSaveCurrentScenario={handleSaveCurrentScenario}
+        onRemoveScenario={handleRemoveScenario}
+        onLoadScenario={handleApplyGuidedInputs}
+        onClearScenarios={handleClearScenarios}
+        activeAxialFrac={axialProbe.activeValue}
+        onAxialProbeChange={axialProbe.setProbe}
+        batchCursorTime_s={inputs.reactorType === 'batch' ? batchCursorTime : undefined}
+      />
+    </div>
+  );
+
+  const analyzeContent = (
+    <div className="space-y-5">
+      <ReactionEngineeringExperimentPanel
+        inputs={inputs}
+        results={results}
+        constraints={constraints}
+        evaluation={evaluation}
+        onUpdateConstraints={handleUpdateConstraints}
+        onUpdateTargetConversion={handleUpdateTargetConversion}
+      />
 
       {/* Collapsible Secondary KPIs */}
       <LabAdditionalMetricsDisclosure
         count={2}
         summary="Reaction Rate ($-r_A$) and Active Reactor Volume ($V$)"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+        <LabTelemetryStrip columns={2}>
           <LabMetricCard
             label="Reaction Rate ($-r_A$)"
             value={
@@ -756,28 +773,9 @@ export function ReactionEngineeringLab() {
             }
             testId="metric-reactor-volume"
           />
-        </div>
+        </LabTelemetryStrip>
       </LabAdditionalMetricsDisclosure>
 
-      {/* Primary Kinetic Curves */}
-      <ReactionEngineeringCharts
-        section="primary"
-        inputs={inputs}
-        results={results}
-        savedScenarios={savedScenarios}
-        onSaveCurrentScenario={handleSaveCurrentScenario}
-        onRemoveScenario={handleRemoveScenario}
-        onLoadScenario={handleApplyGuidedInputs}
-        onClearScenarios={handleClearScenarios}
-        activeAxialFrac={axialProbe.activeValue}
-        onAxialProbeChange={axialProbe.setProbe}
-        batchCursorTime_s={inputs.reactorType === 'batch' ? batchCursorTime : undefined}
-      />
-    </div>
-  );
-
-  const analyzeContent = (
-    <div className="space-y-5">
       <ReactionEngineeringCharts
         section="analyze"
         inputs={inputs}
@@ -790,12 +788,9 @@ export function ReactionEngineeringLab() {
       />
 
       {/* Live Physical Analysis Card */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 flex flex-col justify-between">
         <div>
-          <div className="text-xs font-medium text-emerald-700 dark:text-emerald-400 mb-1">
-            Live Reaction Kinetics Interpretation
-          </div>
-          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-3">
+          <h3 className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-100 mb-3">
             Physical Analysis of Current Reactor State
           </h3>
 
@@ -1081,6 +1076,7 @@ export function ReactionEngineeringLab() {
         canExportCsv={results.isValid}
         onReset={handleReset}
         savedRunsCount={savedScenarios.length}
+        analyzeExperimentStatus={evaluation.status === 'meets_all' ? 'passed' : 'active'}
         toolbarExtra={toolbarExtra}
         parameterPanel={parameterPanel}
         alerts={

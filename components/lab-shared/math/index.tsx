@@ -138,10 +138,10 @@ export function EngineeringEquation({
 }: EngineeringEquationProps) {
   const containerStyles =
     variant === 'highlighted'
-      ? 'rounded-lg border border-teal-200/90 dark:border-teal-800/80 bg-teal-50/40 dark:bg-teal-950/40 px-3.5 py-2.5 shadow-2xs'
+      ? 'rounded-lg border border-teal-200/90 dark:border-teal-800/80 bg-teal-50/40 dark:bg-teal-950/40 px-3.5 py-2.5'
       : variant === 'compact'
         ? 'rounded-md border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1.5'
-        : 'rounded-lg border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 shadow-2xs';
+        : 'rounded-lg border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5';
 
   return (
     <div
@@ -227,7 +227,7 @@ export function EquationCard({
 }: EquationCardProps) {
   return (
     <div
-      className={`rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4 shadow-2xs ${className}`}
+      className={`rounded-lg border border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4 ${className}`}
     >
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>

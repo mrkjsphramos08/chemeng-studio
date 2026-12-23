@@ -89,7 +89,7 @@ export function PureFluidPVTSchematic({ results }: PureFluidPVTSchematicProps) {
               <stop offset="100%" stopColor="#b45309" stopOpacity="0.16" />
             </linearGradient>
           </defs>
-          <rect x="0" y="0" width="320" height="144" rx="8" fill="var(--svg-bg)" stroke="var(--svg-card-border)" strokeWidth="1" />
+          <rect x="0" y="0" width="320" height="144" rx="8" fill="var(--svg-bg)" stroke="var(--svg-callout-border)" strokeWidth="1" />
 
           {/* Left Cylinder: Ideal Gas */}
           <g>
@@ -99,16 +99,16 @@ export function PureFluidPVTSchematic({ results }: PureFluidPVTSchematicProps) {
             <text x="82" y="25" textAnchor="middle" fill="var(--svg-text-muted)" fontSize="7.6">
               a = 0, b = 0 (Point Mass)
             </text>
-            <rect x="34" y="34" width="96" height="80" rx="5" fill="var(--svg-card-bg)" stroke="var(--svg-pipe-stroke)" strokeWidth="1.6" />
+            <rect x="34" y="34" width="96" height="80" rx="5" fill="var(--svg-surface)" stroke="var(--svg-stroke)" strokeWidth="1.6" />
             <rect x="36" y={mobileIdealPistonY} width="92" height={Math.max(10, 114 - mobileIdealPistonY)} fill="url(#idealGasGradMobile)" />
-            <rect x="36" y={mobileIdealPistonY - 7} width="92" height="7" rx="1.5" fill="var(--svg-text-muted)" stroke="var(--svg-pipe-stroke)" strokeWidth="0.8" />
+            <rect x="36" y={mobileIdealPistonY - 7} width="92" height="7" rx="1.5" fill="var(--svg-text-muted)" stroke="var(--svg-stroke)" strokeWidth="0.8" />
             <rect x="78" y="28" width="8" height={Math.max(3, mobileIdealPistonY - 35)} fill="var(--svg-text-muted)" />
-            <text x="82" y="131" textAnchor="middle" fill="var(--svg-text-primary)" fontSize="9" fontWeight="700" fontFamily="monospace">
+            <text x="82" y="131" textAnchor="middle" fill="var(--svg-text)" fontSize="9" fontWeight="700" fontFamily="monospace">
               v_id = {labels.vIdealLabel}
             </text>
           </g>
 
-          <line x1="160" y1="10" x2="160" y2="134" stroke="var(--svg-card-border)" strokeWidth="1" strokeDasharray="3 3" />
+          <line x1="160" y1="10" x2="160" y2="134" stroke="var(--svg-callout-border)" strokeWidth="1" strokeDasharray="3 3" />
 
           {/* Right Cylinder: Peng-Robinson */}
           <g>
@@ -118,8 +118,8 @@ export function PureFluidPVTSchematic({ results }: PureFluidPVTSchematicProps) {
             <text x="238" y="25" textAnchor="middle" fill="var(--svg-text-muted)" fontSize="7.6">
               b = {results.b_cm3_mol.toFixed(1)} cm³/mol · aα
             </text>
-            <rect x="190" y="34" width="96" height="80" rx="5" fill="var(--svg-card-bg)" stroke="#d97706" strokeWidth="1.8" />
-            <rect x="192" y="107" width="92" height="7" fill="var(--svg-card-border)" opacity="0.8" />
+            <rect x="190" y="34" width="96" height="80" rx="5" fill="var(--svg-surface)" stroke="#d97706" strokeWidth="1.8" />
+            <rect x="192" y="107" width="92" height="7" fill="var(--svg-callout-border)" opacity="0.8" />
             <rect x="192" y={mobilePrPistonY} width="92" height={Math.max(10, 114 - mobilePrPistonY)} fill="url(#prGasGradMobile)" />
             <rect x="192" y={mobilePrPistonY - 7} width="92" height="7" rx="1.5" fill="#d97706" stroke="#fde68a" strokeWidth="0.8" />
             <rect x="234" y="28" width="8" height={Math.max(3, mobilePrPistonY - 35)} fill="#f59e0b" />
@@ -206,9 +206,9 @@ export function PureFluidPVTSchematic({ results }: PureFluidPVTSchematicProps) {
               Point-mass molecules · Zero attraction (a = 0, b = 0)
             </text>
 
-            <rect x="40" y="42" width="140" height="135" rx="6" fill="var(--svg-card-bg)" stroke="var(--svg-pipe-stroke)" strokeWidth="2" />
+            <rect x="40" y="42" width="140" height="135" rx="6" fill="var(--svg-surface)" stroke="var(--svg-stroke)" strokeWidth="2" />
             <rect x="42" y={idealPistonY} width="136" height={Math.max(12, 175 - idealPistonY)} fill="url(#idealGasGrad)" />
-            <rect x="42" y={idealPistonY - 10} width="136" height="10" rx="2" fill="var(--svg-text-muted)" stroke="var(--svg-pipe-stroke)" strokeWidth="1" />
+            <rect x="42" y={idealPistonY - 10} width="136" height="10" rx="2" fill="var(--svg-text-muted)" stroke="var(--svg-stroke)" strokeWidth="1" />
             <rect x="105" y="34" width="10" height={Math.max(4, idealPistonY - 44)} fill="var(--svg-text-muted)" />
 
             {/* Subtle thermal motion particles (GPU transform via .viz-rise) */}
@@ -236,41 +236,41 @@ export function PureFluidPVTSchematic({ results }: PureFluidPVTSchematicProps) {
               />
             ))}
 
-            <text x="110" y="196" textAnchor="middle" fill="var(--svg-text-primary)" fontSize="11" fontWeight="700" fontFamily="monospace">
+            <text x="110" y="196" textAnchor="middle" fill="var(--svg-text)" fontSize="11" fontWeight="700" fontFamily="monospace">
               v_ideal = {results.idealMolarVolume_L_mol.toFixed(3)} L/mol
             </text>
           </g>
 
           {/* Center State & Force Balance Diagnostic */}
           <g transform="translate(275, 34)">
-            <rect x="0" y="4" width="210" height="164" rx="10" fill="var(--svg-card-bg)" stroke="var(--svg-card-border)" strokeWidth="1.5" />
+            <rect x="0" y="4" width="210" height="164" rx="10" fill="var(--svg-surface)" stroke="var(--svg-callout-border)" strokeWidth="1.5" />
             <text x="105" y="23" textAnchor="middle" fill="#d97706" fontSize="9.5" fontWeight="700">
               MOLECULAR INTERACTION BALANCE
             </text>
-            <text x="105" y="40" textAnchor="middle" fill="var(--svg-text-primary)" fontSize="10.5" fontWeight="700" fontFamily="monospace">
+            <text x="105" y="40" textAnchor="middle" fill="var(--svg-text)" fontSize="10.5" fontWeight="700" fontFamily="monospace">
               {results.fluid.formula} @ {results.temperature_K.toFixed(1)} K, {results.pressure_bar.toFixed(1)} bar
             </text>
 
-            <text x="14" y="64" fill="var(--svg-text-secondary)" fontSize="10" fontWeight="600">
+            <text x="14" y="64" fill="var(--svg-text-muted)" fontSize="10" fontWeight="600">
               Repulsive P_rep:
             </text>
             <text x="196" y="64" textAnchor="end" fill="#0284c7" fontSize="10.5" fontWeight="700" fontFamily="monospace">
               {(results.repulsivePressureTerm_Pa / 1e5).toFixed(1)} bar
             </text>
 
-            <text x="14" y="84" fill="var(--svg-text-secondary)" fontSize="10" fontWeight="600">
+            <text x="14" y="84" fill="var(--svg-text-muted)" fontSize="10" fontWeight="600">
               Attractive P_att:
             </text>
             <text x="196" y="84" textAnchor="end" fill="#e11d48" fontSize="10.5" fontWeight="700" fontFamily="monospace">
               -{(results.attractivePressureTerm_Pa / 1e5).toFixed(1)} bar
             </text>
 
-            <line x1="14" y1="95" x2="196" y2="95" stroke="var(--svg-card-border)" strokeWidth="1" />
+            <line x1="14" y1="95" x2="196" y2="95" stroke="var(--svg-callout-border)" strokeWidth="1" />
 
             <text x="14" y="113" fill="var(--svg-text-muted)" fontSize="10">
               Covolume (v / b):
             </text>
-            <text x="196" y="113" textAnchor="end" fill="var(--svg-text-primary)" fontSize="10.5" fontWeight="700" fontFamily="monospace">
+            <text x="196" y="113" textAnchor="end" fill="var(--svg-text)" fontSize="10.5" fontWeight="700" fontFamily="monospace">
               {results.covolumeRatio_v_over_b.toFixed(2)}×
             </text>
 
@@ -317,9 +317,9 @@ export function PureFluidPVTSchematic({ results }: PureFluidPVTSchematicProps) {
               Finite covolume b = {results.b_cm3_mol.toFixed(1)} cm³/mol &amp; attraction aα
             </text>
 
-            <rect x="40" y="42" width="140" height="135" rx="6" fill="var(--svg-card-bg)" stroke="#d97706" strokeWidth="2" />
+            <rect x="40" y="42" width="140" height="135" rx="6" fill="var(--svg-surface)" stroke="#d97706" strokeWidth="2" />
             {/* Excluded covolume b band at bottom */}
-            <rect x="42" y="165" width="136" height="10" fill="var(--svg-card-border)" opacity="0.75" />
+            <rect x="42" y="165" width="136" height="10" fill="var(--svg-callout-border)" opacity="0.75" />
             <rect x="42" y={prPistonY} width="136" height={Math.max(12, 175 - prPistonY)} fill="url(#prGasGrad)" />
             <rect x="42" y={prPistonY - 10} width="136" height="10" rx="2" fill="#d97706" stroke="#fde68a" strokeWidth="1" />
             <rect x="105" y="34" width="10" height={Math.max(4, prPistonY - 44)} fill="#f59e0b" />
@@ -423,12 +423,12 @@ export function BinaryVLESchematic({ results }: BinaryVLESchematicProps) {
           role="img"
           aria-label={`Isothermal binary VLE cell at ${results.systemPressure_kPa.toFixed(1)} kPa showing ${labels.vaporCellLabel} above ${labels.liquidCellLabel}`}
         >
-          <rect x="0" y="0" width="320" height="144" rx="8" fill="var(--svg-bg)" stroke="var(--svg-card-border)" strokeWidth="1" />
-          <text x="160" y="14" textAnchor="middle" fill="var(--svg-text-primary)" fontSize="9.5" fontWeight="700">
+          <rect x="0" y="0" width="320" height="144" rx="8" fill="var(--svg-bg)" stroke="var(--svg-callout-border)" strokeWidth="1" />
+          <text x="160" y="14" textAnchor="middle" fill="var(--svg-text)" fontSize="9.5" fontWeight="700">
             ISOTHERMAL VLE CELL · P_sys = {results.systemPressure_kPa.toFixed(1)} kPa
           </text>
 
-          <rect x="64" y="21" width="192" height="102" rx="18" fill="var(--svg-card-bg)" stroke="var(--svg-pipe-stroke)" strokeWidth="2" />
+          <rect x="64" y="21" width="192" height="102" rx="18" fill="var(--svg-surface)" stroke="var(--svg-stroke)" strokeWidth="2" />
 
           {/* Vapor Headspace */}
           {!isLiquidOnly && (
@@ -472,7 +472,7 @@ export function BinaryVLESchematic({ results }: BinaryVLESchematicProps) {
           <text x="160" y="96" textAnchor="middle" fill="#0284c7" fontSize="9.2" fontWeight="700">
             {labels.liquidCellLabel}
           </text>
-          <text x="160" y="137" textAnchor="middle" fill="var(--svg-text-primary)" fontSize="8.8" fontWeight="700">
+          <text x="160" y="137" textAnchor="middle" fill="var(--svg-text)" fontSize="8.8" fontWeight="700">
             {labels.phaseFooterLabel}
           </text>
         </svg>
@@ -527,19 +527,19 @@ export function BinaryVLESchematic({ results }: BinaryVLESchematicProps) {
 
           {/* Left Panel: Raoult's Law Partial Pressures */}
           <g transform="translate(22, 18)">
-            <rect x="0" y="0" width="225" height="186" rx="10" fill="var(--svg-card-bg)" stroke="var(--svg-card-border)" strokeWidth="1.5" />
+            <rect x="0" y="0" width="225" height="186" rx="10" fill="var(--svg-surface)" stroke="var(--svg-callout-border)" strokeWidth="1.5" />
             <text x="112" y="24" textAnchor="middle" fill="#0284c7" fontSize="10" fontWeight="700">
               RAOULT&apos;S LAW PARTIAL PRESSURES
             </text>
-            <text x="14" y="48" fill="var(--svg-text-secondary)" fontSize="10">Pure A (P_A^sat):</text>
-            <text x="210" y="48" textAnchor="end" fill="var(--svg-text-primary)" fontSize="10.5" fontWeight="700" fontFamily="monospace">
+            <text x="14" y="48" fill="var(--svg-text-muted)" fontSize="10">Pure A (P_A^sat):</text>
+            <text x="210" y="48" textAnchor="end" fill="var(--svg-text)" fontSize="10.5" fontWeight="700" fontFamily="monospace">
               {results.psatA_kPa.toFixed(1)} kPa
             </text>
-            <text x="14" y="68" fill="var(--svg-text-secondary)" fontSize="10">Pure B (P_B^sat):</text>
-            <text x="210" y="68" textAnchor="end" fill="var(--svg-text-primary)" fontSize="10.5" fontWeight="700" fontFamily="monospace">
+            <text x="14" y="68" fill="var(--svg-text-muted)" fontSize="10">Pure B (P_B^sat):</text>
+            <text x="210" y="68" textAnchor="end" fill="var(--svg-text)" fontSize="10.5" fontWeight="700" fontFamily="monospace">
               {results.psatB_kPa.toFixed(1)} kPa
             </text>
-            <line x1="14" y1="80" x2="210" y2="80" stroke="var(--svg-card-border)" strokeWidth="1" />
+            <line x1="14" y1="80" x2="210" y2="80" stroke="var(--svg-callout-border)" strokeWidth="1" />
             <text x="14" y="102" fill="#0284c7" fontSize="10" fontWeight="600">Partial p_A (Raoult):</text>
             <text x="210" y="102" textAnchor="end" fill="#0284c7" fontSize="10.5" fontWeight="700" fontFamily="monospace">
               {results.partialPressureA_kPa.toFixed(2)} kPa
@@ -548,12 +548,12 @@ export function BinaryVLESchematic({ results }: BinaryVLESchematicProps) {
             <text x="210" y="122" textAnchor="end" fill="#6366f1" fontSize="10.5" fontWeight="700" fontFamily="monospace">
               {results.partialPressureB_kPa.toFixed(2)} kPa
             </text>
-            <line x1="14" y1="134" x2="210" y2="134" stroke="var(--svg-card-border)" strokeWidth="1" />
-            <text x="14" y="154" fill="var(--svg-text-primary)" fontSize="10" fontWeight="700">Bubble Point P_bub:</text>
+            <line x1="14" y1="134" x2="210" y2="134" stroke="var(--svg-callout-border)" strokeWidth="1" />
+            <text x="14" y="154" fill="var(--svg-text)" fontSize="10" fontWeight="700">Bubble Point P_bub:</text>
             <text x="210" y="154" textAnchor="end" fill="#0284c7" fontSize="11" fontWeight="700" fontFamily="monospace">
               {results.bubblePressure_kPa.toFixed(2)} kPa
             </text>
-            <text x="14" y="174" fill="var(--svg-text-primary)" fontSize="10" fontWeight="700">Dew Point P_dew:</text>
+            <text x="14" y="174" fill="var(--svg-text)" fontSize="10" fontWeight="700">Dew Point P_dew:</text>
             <text x="210" y="174" textAnchor="end" fill="#d97706" fontSize="11" fontWeight="700" fontFamily="monospace">
               {results.dewPressureAtComposition_kPa.toFixed(2)} kPa
             </text>
@@ -561,12 +561,12 @@ export function BinaryVLESchematic({ results }: BinaryVLESchematicProps) {
 
           {/* Center Dynamic Flash Drum Vessel */}
           <g transform="translate(272, 14)">
-            <text x="108" y="14" textAnchor="middle" fill="var(--svg-text-primary)" fontSize="11" fontWeight="700">
+            <text x="108" y="14" textAnchor="middle" fill="var(--svg-text)" fontSize="11" fontWeight="700">
               ISOTHERMAL FLASH CELL (P_sys = {results.systemPressure_kPa.toFixed(1)} kPa)
             </text>
 
             {/* Vessel Shell */}
-            <rect x="33" y="26" width="150" height="152" rx="24" fill="var(--svg-card-bg)" stroke="var(--svg-pipe-stroke)" strokeWidth="2.4" />
+            <rect x="33" y="26" width="150" height="152" rx="24" fill="var(--svg-surface)" stroke="var(--svg-stroke)" strokeWidth="2.4" />
 
             {/* Clipped Dynamic Vapor & Liquid Interior */}
             <g clipPath="url(#vleDrumClip)">
@@ -636,7 +636,7 @@ export function BinaryVLESchematic({ results }: BinaryVLESchematicProps) {
                   : `Liquid: x_A = ${results.xA.toFixed(3)}`}
             </text>
 
-            <text x="108" y="196" textAnchor="middle" fill="var(--svg-text-primary)" fontSize="10" fontWeight="700" fontFamily="monospace">
+            <text x="108" y="196" textAnchor="middle" fill="var(--svg-text)" fontSize="10" fontWeight="700" fontFamily="monospace">
               {isTwoPhase
                 ? `Two-Phase · V/F = ${(results.vaporMoleFraction_betaV * 100).toFixed(1)}% · L/F = ${(liquidFraction * 100).toFixed(1)}%`
                 : results.phaseStateAtSystemPressure}
@@ -645,33 +645,33 @@ export function BinaryVLESchematic({ results }: BinaryVLESchematicProps) {
 
           {/* Right Panel: Dalton's Law & Equilibrium Enrichment */}
           <g transform="translate(510, 18)">
-            <rect x="0" y="0" width="228" height="186" rx="10" fill="var(--svg-card-bg)" stroke="var(--svg-card-border)" strokeWidth="1.5" />
+            <rect x="0" y="0" width="228" height="186" rx="10" fill="var(--svg-surface)" stroke="var(--svg-callout-border)" strokeWidth="1.5" />
             <text x="114" y="24" textAnchor="middle" fill="#d97706" fontSize="10" fontWeight="700">
               DALTON&apos;S LAW &amp; VAPOR ENRICHMENT
             </text>
-            <text x="14" y="48" fill="var(--svg-text-secondary)" fontSize="10">Liquid (x_A / x_B):</text>
-            <text x="214" y="48" textAnchor="end" fill="var(--svg-text-primary)" fontSize="10.5" fontWeight="700" fontFamily="monospace">
+            <text x="14" y="48" fill="var(--svg-text-muted)" fontSize="10">Liquid (x_A / x_B):</text>
+            <text x="214" y="48" textAnchor="end" fill="var(--svg-text)" fontSize="10.5" fontWeight="700" fontFamily="monospace">
               {results.xA.toFixed(3)} / {results.xB.toFixed(3)}
             </text>
             <text x="14" y="70" fill="#d97706" fontSize="10" fontWeight="600">Vapor (y_A / y_B):</text>
             <text x="214" y="70" textAnchor="end" fill="#d97706" fontSize="10.5" fontWeight="700" fontFamily="monospace">
               {results.equilibriumVapor_yA.toFixed(3)} / {results.equilibriumVapor_yB.toFixed(3)}
             </text>
-            <text x="14" y="92" fill="var(--svg-text-secondary)" fontSize="10">Dew Liq (x_A / x_B):</text>
-            <text x="214" y="92" textAnchor="end" fill="var(--svg-text-primary)" fontSize="10.5" fontWeight="700" fontFamily="monospace">
+            <text x="14" y="92" fill="var(--svg-text-muted)" fontSize="10">Dew Liq (x_A / x_B):</text>
+            <text x="214" y="92" textAnchor="end" fill="var(--svg-text)" fontSize="10.5" fontWeight="700" fontFamily="monospace">
               {results.equilibriumLiquidAtDew_xA.toFixed(3)} / {results.equilibriumLiquidAtDew_xB.toFixed(3)}
             </text>
-            <line x1="14" y1="106" x2="214" y2="106" stroke="var(--svg-card-border)" strokeWidth="1" />
-            <text x="14" y="128" fill="var(--svg-text-secondary)" fontSize="10">More Volatile:</text>
+            <line x1="14" y1="106" x2="214" y2="106" stroke="var(--svg-callout-border)" strokeWidth="1" />
+            <text x="14" y="128" fill="var(--svg-text-muted)" fontSize="10">More Volatile:</text>
             <text x="214" y="128" textAnchor="end" fill="#0284c7" fontSize="10.5" fontWeight="700">
               {results.moreVolatileComponent}
             </text>
-            <text x="14" y="150" fill="var(--svg-text-secondary)" fontSize="10">Enrichment (y_A / x_A):</text>
+            <text x="14" y="150" fill="var(--svg-text-muted)" fontSize="10">Enrichment (y_A / x_A):</text>
             <text x="214" y="150" textAnchor="end" fill="#059669" fontSize="10.5" fontWeight="700" fontFamily="monospace">
               {results.xA > 0 ? `${(results.equilibriumVapor_yA / results.xA).toFixed(2)}×` : '—'}
             </text>
             <text x="14" y="172" fill="var(--svg-text-muted)" fontSize="10">Mole Sum (Σx / Σy):</text>
-            <text x="214" y="172" textAnchor="end" fill="var(--svg-text-primary)" fontSize="10.5" fontWeight="700" fontFamily="monospace">
+            <text x="214" y="172" textAnchor="end" fill="var(--svg-text)" fontSize="10.5" fontWeight="700" fontFamily="monospace">
               {(results.xA + results.xB).toFixed(2)} / {(results.equilibriumVapor_yA + results.equilibriumVapor_yB).toFixed(2)}
             </text>
           </g>

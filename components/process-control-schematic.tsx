@@ -324,7 +324,7 @@ export function ProcessControlSchematic({
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-stroke)" />
             </marker>
             <linearGradient id="pcVesselFluid" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.85" />
@@ -366,7 +366,7 @@ export function ProcessControlSchematic({
               x="540"
               y="30"
               textAnchor="middle"
-              fill={disturbanceConfigured ? '#d97706' : 'var(--svg-muted)'}
+              fill={disturbanceConfigured ? '#d97706' : 'var(--svg-text-muted)'}
               fontSize="9.5"
               fontWeight="700"
             >
@@ -376,7 +376,7 @@ export function ProcessControlSchematic({
               x="540"
               y="45"
               textAnchor="middle"
-              fill="var(--svg-ink)"
+              fill="var(--svg-text)"
               fontSize="9.5"
               fontFamily="var(--font-mono), monospace"
             >
@@ -421,7 +421,7 @@ export function ProcessControlSchematic({
             <text
               x="18"
               y="110"
-              fill="var(--svg-ink)"
+              fill="var(--svg-text)"
               fontSize="10"
               fontWeight="700"
               fontFamily="var(--font-mono), monospace"
@@ -468,7 +468,7 @@ export function ProcessControlSchematic({
               x="120"
               y="134"
               textAnchor="middle"
-              fill={isOpenLoop ? 'var(--svg-muted)' : '#e11d48'}
+              fill={isOpenLoop ? 'var(--svg-text-muted)' : '#e11d48'}
               fontSize="12"
               fontWeight="700"
             >
@@ -478,7 +478,7 @@ export function ProcessControlSchematic({
               x="120"
               y="98"
               textAnchor="middle"
-              fill="var(--svg-muted)"
+              fill="var(--svg-text-muted)"
               fontSize="9"
               fontWeight="600"
             >
@@ -522,7 +522,7 @@ export function ProcessControlSchematic({
               x="165"
               y="138"
               textAnchor="middle"
-              fill="var(--svg-ink)"
+              fill="var(--svg-text)"
               fontSize="9.5"
               fontWeight="600"
               fontFamily="var(--font-mono), monospace"
@@ -557,7 +557,7 @@ export function ProcessControlSchematic({
               x="74"
               y="36"
               textAnchor="middle"
-              fill="var(--svg-ink)"
+              fill="var(--svg-text)"
               fontSize="9.2"
               fontWeight="700"
               fontFamily="var(--font-mono), monospace"
@@ -568,7 +568,7 @@ export function ProcessControlSchematic({
               x="74"
               y="52"
               textAnchor="middle"
-              fill="var(--svg-muted)"
+              fill="var(--svg-text-muted)"
               fontSize="8.8"
               fontFamily="var(--font-mono), monospace"
             >
@@ -615,7 +615,7 @@ export function ProcessControlSchematic({
               x="370"
               y="112"
               textAnchor="middle"
-              fill="var(--svg-muted)"
+              fill="var(--svg-text-muted)"
               fontSize="9"
               fontWeight="600"
             >
@@ -721,7 +721,7 @@ export function ProcessControlSchematic({
               x="48"
               y="76"
               textAnchor="middle"
-              fill="var(--svg-ink)"
+              fill="var(--svg-text)"
               fontSize="9.5"
               fontWeight="700"
               fontFamily="var(--font-mono), monospace"
@@ -787,7 +787,7 @@ export function ProcessControlSchematic({
               x="540"
               y="126"
               textAnchor="middle"
-              fill="var(--svg-ink)"
+              fill="var(--svg-text)"
               fontSize="11"
               fontWeight="700"
             >
@@ -833,7 +833,7 @@ export function ProcessControlSchematic({
               x="68"
               y="36"
               textAnchor="middle"
-              fill="var(--svg-ink)"
+              fill="var(--svg-text)"
               fontSize="9.5"
               fontWeight="700"
               fontFamily="var(--font-mono), monospace"
@@ -844,7 +844,7 @@ export function ProcessControlSchematic({
               x="68"
               y="54"
               textAnchor="middle"
-              fill="var(--svg-muted)"
+              fill="var(--svg-text-muted)"
               fontSize="8.8"
               fontFamily="var(--font-mono), monospace"
             >
@@ -865,7 +865,7 @@ export function ProcessControlSchematic({
               x="68"
               y="85"
               textAnchor="middle"
-              fill="var(--svg-muted)"
+              fill="var(--svg-text-muted)"
               fontSize="8.2"
               fontFamily="var(--font-mono), monospace"
             >
@@ -922,7 +922,7 @@ export function ProcessControlSchematic({
                 x="22"
                 y="9"
                 textAnchor="middle"
-                fill="var(--svg-muted)"
+                fill="var(--svg-text-muted)"
                 fontSize="8"
                 fontWeight="700"
               >
@@ -932,7 +932,7 @@ export function ProcessControlSchematic({
                 x="22"
                 y="80"
                 textAnchor="middle"
-                fill="var(--svg-ink)"
+                fill="var(--svg-text)"
                 fontSize="9"
                 fontWeight="700"
                 fontFamily="var(--font-mono), monospace"
@@ -975,7 +975,7 @@ export function ProcessControlSchematic({
               x="814"
               y="115"
               textAnchor="middle"
-              fill="var(--svg-ink)"
+              fill="var(--svg-text)"
               fontSize="10"
               fontWeight="700"
               fontFamily="var(--font-mono), monospace"
@@ -1021,7 +1021,7 @@ export function ProcessControlSchematic({
               x="465"
               y="222"
               textAnchor="middle"
-              fill={isOpenLoop ? 'var(--svg-muted)' : '#0d9488'}
+              fill={isOpenLoop ? 'var(--svg-text-muted)' : '#0d9488'}
               fontSize="9.5"
               fontWeight="700"
             >
@@ -1033,7 +1033,7 @@ export function ProcessControlSchematic({
               x="465"
               y="236"
               textAnchor="middle"
-              fill="var(--svg-ink)"
+              fill="var(--svg-text)"
               fontSize="9"
               fontFamily="var(--font-mono), monospace"
             >

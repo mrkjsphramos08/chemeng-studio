@@ -105,7 +105,7 @@ export function ProcessControlExperimentPanel({
 
   return (
     <div
-      className={`bg-white dark:bg-slate-900 border ${statusStyles.borderAccent} rounded-xl p-3 sm:p-3.5 space-y-2.5 shadow-xs`}
+      className={`bg-white dark:bg-slate-900 border ${statusStyles.borderAccent} rounded-lg p-3 sm:p-3.5 space-y-2.5`}
       data-testid="pc-experiment-panel"
     >
       {/* Top Row: Controller Objective + Live Status Badge */}

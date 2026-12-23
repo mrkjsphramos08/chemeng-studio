@@ -200,7 +200,7 @@ export function PureFluidPVTCharts({
                         type="monotone"
                         dataKey="Z_ideal"
                         name="Ideal Gas Reference (Z = 1.000)"
-                        stroke="#64748b"
+                        stroke="var(--chart-axis)"
                         strokeWidth={1.8}
                         strokeDasharray="6 4"
                         dot={false}
@@ -225,7 +225,7 @@ export function PureFluidPVTCharts({
                         y={Number(results.compressibilityFactor_Z.toFixed(4))}
                         r={5.5}
                         fill="#d97706"
-                        stroke="var(--svg-card-bg)"
+                        stroke="var(--svg-surface)"
                         strokeWidth={2}
                       />
                     </LineChart>
@@ -368,7 +368,7 @@ export function PureFluidPVTCharts({
                         type="monotone"
                         dataKey="P_ideal_activeT_bar"
                         name={`Ideal Gas @ T = ${isothermData.labels.activeT_K.toFixed(1)} K`}
-                        stroke="#64748b"
+                        stroke="var(--chart-axis)"
                         strokeWidth={1.75}
                         strokeDasharray="5 5"
                         dot={false}
@@ -475,7 +475,7 @@ export function PureFluidPVTCharts({
                         y={Number(results.volumeDeviationPercent.toFixed(2))}
                         r={5.5}
                         fill="#e11d48"
-                        stroke="var(--svg-card-bg)"
+                        stroke="var(--svg-surface)"
                         strokeWidth={2}
                       />
                     </LineChart>
@@ -849,7 +849,7 @@ export function BinaryVLECharts({
                         y={Number(results.bubblePressure_kPa.toFixed(3))}
                         r={4.5}
                         fill="#0284c7"
-                        stroke="var(--svg-card-bg)"
+                        stroke="var(--svg-surface)"
                         strokeWidth={2}
                       />
                       <ReferenceDot
@@ -857,7 +857,7 @@ export function BinaryVLECharts({
                         y={Number(results.dewPressureAtComposition_kPa.toFixed(3))}
                         r={4.5}
                         fill="#f59e0b"
-                        stroke="var(--svg-card-bg)"
+                        stroke="var(--svg-surface)"
                         strokeWidth={2}
                       />
                       <ReferenceDot
@@ -865,7 +865,7 @@ export function BinaryVLECharts({
                         y={Number(results.systemPressure_kPa.toFixed(3))}
                         r={6}
                         fill="#10b981"
-                        stroke="var(--svg-card-bg)"
+                        stroke="var(--svg-surface)"
                         strokeWidth={2}
                       />
 
@@ -878,7 +878,7 @@ export function BinaryVLECharts({
                               y={Number(results.systemPressure_kPa.toFixed(3))}
                               r={5}
                               fill="#0284c7"
-                              stroke="var(--svg-pipe-stroke)"
+                              stroke="var(--svg-stroke)"
                               strokeWidth={1.5}
                             />
                             <ReferenceDot
@@ -886,7 +886,7 @@ export function BinaryVLECharts({
                               y={Number(results.systemPressure_kPa.toFixed(3))}
                               r={5}
                               fill="#f59e0b"
-                              stroke="var(--svg-pipe-stroke)"
+                              stroke="var(--svg-stroke)"
                               strokeWidth={1.5}
                             />
                           </>
@@ -977,7 +977,7 @@ export function BinaryVLECharts({
                         type="monotone"
                         dataKey="diagonal_x"
                         name="45° Diagonal Reference (y_A = x_A)"
-                        stroke="#64748b"
+                        stroke="var(--chart-axis)"
                         strokeWidth={1.75}
                         strokeDasharray="5 5"
                         dot={false}
@@ -997,7 +997,7 @@ export function BinaryVLECharts({
                         y={Number(results.equilibriumVapor_yA.toFixed(4))}
                         r={5.5}
                         fill="#d97706"
-                        stroke="var(--svg-card-bg)"
+                        stroke="var(--svg-surface)"
                         strokeWidth={2}
                       />
                     </LineChart>

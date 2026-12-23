@@ -23,6 +23,7 @@ import {
   LabMetricCard,
   LabParameterPanel,
   LabSliderControlConfig,
+  LabTelemetryStrip,
   LabTheoryDisclosureCard,
   LabValidationAlerts,
   LabWorkbenchShell,
@@ -367,6 +368,7 @@ export function HeatExchangerLab() {
       canExportCsv={results.isValid}
       onReset={handleReset}
       savedRunsCount={savedScenarios.length}
+      analyzeExperimentStatus={targetEvaluation.status === 'achieved' ? 'passed' : 'active'}
       alerts={
         <LabValidationAlerts
           issues={results.validationIssues}
@@ -398,11 +400,8 @@ export function HeatExchangerLab() {
       }
       simulateContent={
         <div className="space-y-4" data-testid="heat-exchanger-lab-workspace">
-          {/* Primary 4 KPI Summary */}
-          <div
-            className="grid grid-cols-2 xl:grid-cols-4 gap-3"
-            data-testid="results-dashboard"
-          >
+          {/* Primary 4-Column Instrument Telemetry Strip */}
+          <LabTelemetryStrip columns={4} testId="results-dashboard">
             <LabMetricCard
               label="Heat Transfer Rate ($Q$)"
               value={results.isValid ? `${results.Q_kW.toFixed(2)} kW` : '—'}
@@ -414,23 +413,23 @@ export function HeatExchangerLab() {
               value={results.isValid ? `${results.effectiveness_pct.toFixed(2)}%` : '—'}
               subtext={`$\\mathrm{NTU}$ = ${results.isValid ? results.NTU.toFixed(3) : '—'} · $C_r$ = ${results.isValid ? results.Cr.toFixed(3) : '—'}`}
               testId="metric-effectiveness"
-              valueClassName="text-lg sm:text-xl text-teal-700 dark:text-teal-400"
+              valueClassName="text-teal-700 dark:text-teal-400"
             />
             <LabMetricCard
               label="Hot Outlet ($T_{h,\\mathrm{out}}$)"
               value={results.isValid ? `${results.Th_out.toFixed(2)} °C` : '—'}
               subtext={`$\\Delta T_h$ = −${results.isValid ? results.deltaTh.toFixed(2) : '0.00'} °C`}
               testId="metric-hot-outlet"
-              valueClassName="text-lg sm:text-xl text-rose-700 dark:text-rose-400"
+              valueClassName="text-rose-700 dark:text-rose-400"
             />
             <LabMetricCard
               label="Cold Outlet ($T_{c,\\mathrm{out}}$)"
               value={results.isValid ? `${results.Tc_out.toFixed(2)} °C` : '—'}
               subtext={`$\\Delta T_c$ = +${results.isValid ? results.deltaTc.toFixed(2) : '0.00'} °C`}
               testId="metric-cold-outlet"
-              valueClassName="text-lg sm:text-xl text-sky-700 dark:text-sky-400"
+              valueClassName="text-sky-700 dark:text-sky-400"
             />
-          </div>
+          </LabTelemetryStrip>
 
           {/* Primary Interactive Process Schematic (Linked Probe) */}
           <HeatExchangerSchematic
@@ -455,7 +454,10 @@ export function HeatExchangerLab() {
             probePos={axialProbe.activeValue}
             onProbeChange={axialProbe.setProbe}
           />
-
+        </div>
+      }
+      analyzeContent={
+        <div className="space-y-5">
           {/* Engineering Experiment Objective & Live Target Evaluation */}
           <HeatExchangerExperimentPanel
             inputs={inputs}
@@ -471,7 +473,7 @@ export function HeatExchangerLab() {
             count={2}
             summary="$\\mathrm{NTU}$, Capacity Ratio ($C_r$), and Stream Heat Capacity Rates ($C_h / C_c$)"
           >
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            <LabTelemetryStrip columns={2}>
               <LabMetricCard
                 label="Number of Transfer Units ($\\mathrm{NTU}$)"
                 value={results.isValid ? results.NTU.toFixed(3) : '—'}
@@ -488,34 +490,30 @@ export function HeatExchangerLab() {
                 subtext={`$C_{\\min}$ = ${results.isValid ? `${results.Cmin_kW_K.toFixed(2)} kW/K` : '—'} (${results.limitingStream})`}
                 testId="metric-capacity-rates"
               />
-            </div>
+            </LabTelemetryStrip>
           </LabAdditionalMetricsDisclosure>
+
+          <HeatExchangerCharts
+            section="analyze"
+            inputs={inputs}
+            results={results}
+            savedScenarios={savedScenarios}
+            targetSpec={targetSpec}
+            targetEvaluation={targetEvaluation}
+            onSaveCurrentScenario={handleSaveCurrentScenario}
+            onRemoveScenario={handleRemoveScenario}
+            onLoadScenario={handleApplyGuidedInputs}
+            onClearScenarios={handleClearScenarios}
+          />
         </div>
-      }
-      analyzeContent={
-        <HeatExchangerCharts
-          section="analyze"
-          inputs={inputs}
-          results={results}
-          savedScenarios={savedScenarios}
-          targetSpec={targetSpec}
-          targetEvaluation={targetEvaluation}
-          onSaveCurrentScenario={handleSaveCurrentScenario}
-          onRemoveScenario={handleRemoveScenario}
-          onLoadScenario={handleApplyGuidedInputs}
-          onClearScenarios={handleClearScenarios}
-        />
       }
       learnContent={
         <div className="space-y-5" data-testid="learning-panel">
           {/* Live Physical Interpretation + Documented Assumptions */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-            <div className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+            <div className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 flex flex-col justify-between">
               <div>
-                <div className="text-xs font-medium text-teal-800 dark:text-teal-400 mb-1">
-                  Live Engineering Interpretation
-                </div>
-                <h3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white mb-3">
+                <h3 className="text-base font-semibold tracking-tight text-slate-900 dark:text-white mb-3">
                   Physical Analysis of Current Operating State
                 </h3>
 

@@ -372,7 +372,7 @@ export function HeatExchangerCharts({
                 }
               />
               <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '6px' }} />
-              <Bar dataKey="Inlet" name="Inlet Temp (°C)" fill="#475569" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Inlet" name="Inlet Temp (°C)" fill="var(--chart-axis)" radius={[4, 4, 0, 0]} />
               <Bar dataKey="Outlet" name="Outlet Temp (°C)" fill="#0D9488" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
@@ -542,7 +542,7 @@ export function HeatExchangerCharts({
                   activeEvaluation.thermodynamicLimit_C <= tempSensitivityDomain[1] && (
                     <ReferenceLine
                       y={activeEvaluation.thermodynamicLimit_C}
-                      stroke="#64748B"
+                      stroke="var(--chart-axis)"
                       strokeWidth={1.25}
                       strokeDasharray="3 3"
                       label={{
@@ -815,7 +815,7 @@ export function HeatExchangerCharts({
                   {comparisonChartData.map((entry, index) => (
                     <Cell
                       key={`cell-${index}`}
-                      fill={entry.isLive ? '#0D9488' : '#64748B'}
+                      fill={entry.isLive ? '#0D9488' : 'var(--chart-axis)'}
                     />
                   ))}
                 </Bar>

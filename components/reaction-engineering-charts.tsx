@@ -257,7 +257,7 @@ export function ReactionEngineeringCharts({
                           y={Number(active.outletConcentration_mol_m3.toFixed(3))}
                           r={5.5}
                           fill="#DC2626"
-                          stroke="var(--svg-card-bg)"
+                          stroke="var(--svg-surface)"
                           strokeWidth={2}
                         />
                       )}
@@ -349,7 +349,7 @@ export function ReactionEngineeringCharts({
                           y={Number(active.conversion_pct.toFixed(3))}
                           r={5.5}
                           fill="#DC2626"
-                          stroke="var(--svg-card-bg)"
+                          stroke="var(--svg-surface)"
                           strokeWidth={2}
                         />
                       )}
@@ -452,7 +452,7 @@ export function ReactionEngineeringCharts({
                           y={Number(active.conversion_pct.toFixed(3))}
                           r={5.5}
                           fill="#DC2626"
-                          stroke="var(--svg-card-bg)"
+                          stroke="var(--svg-surface)"
                           strokeWidth={2}
                         />
                       )}
@@ -553,7 +553,7 @@ export function ReactionEngineeringCharts({
                         y={Number(active.outletConcentration_mol_m3.toFixed(3))}
                         r={5.5}
                         fill="#DC2626"
-                        stroke="var(--svg-card-bg)"
+                        stroke="var(--svg-surface)"
                         strokeWidth={2}
                       />
                     </LineChart>
@@ -638,7 +638,7 @@ export function ReactionEngineeringCharts({
                         {reactorComparisonBars.map((entry, idx) => (
                           <Cell
                             key={`rxn-bar-${idx}`}
-                            fill={entry.isSelected ? '#10B981' : '#64748B'}
+                            fill={entry.isSelected ? '#10B981' : 'var(--chart-axis)'}
                           />
                         ))}
                       </Bar>
@@ -688,7 +688,7 @@ export function ReactionEngineeringCharts({
                         {reactorComparisonBars.map((entry, idx) => (
                           <Cell
                             key={`rxn-bar-cont-${idx}`}
-                            fill={entry.isSelected ? '#10B981' : '#64748B'}
+                            fill={entry.isSelected ? '#10B981' : 'var(--chart-axis)'}
                           />
                         ))}
                       </Bar>
@@ -786,7 +786,7 @@ export function ReactionEngineeringCharts({
                             y={Number(results.targetDesign.requiredVolumeCSTR_m3.toFixed(4))}
                             r={5}
                             fill="#EF4444"
-                            stroke="var(--svg-card-bg)"
+                            stroke="var(--svg-surface)"
                             strokeWidth={2}
                           />
                         )}
@@ -799,7 +799,7 @@ export function ReactionEngineeringCharts({
                             y={Number(results.targetDesign.requiredVolumePFR_m3.toFixed(4))}
                             r={5}
                             fill="#10B981"
-                            stroke="var(--svg-card-bg)"
+                            stroke="var(--svg-surface)"
                             strokeWidth={2}
                           />
                         )}
@@ -890,7 +890,7 @@ export function ReactionEngineeringCharts({
                       {savedComparisonBarData.map((entry, index) => (
                         <Cell
                           key={`rxn-saved-cell-${index}`}
-                          fill={entry.isLive ? '#10B981' : '#64748B'}
+                          fill={entry.isLive ? '#10B981' : 'var(--chart-axis)'}
                         />
                       ))}
                     </Bar>

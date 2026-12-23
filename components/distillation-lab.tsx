@@ -17,6 +17,7 @@ import {
   LabMetricCard,
   LabParameterPanel,
   LabSliderControlConfig,
+  LabTelemetryStrip,
   LabTheoryDisclosureCard,
   LabValidationAlerts,
   LabWorkbenchShell,
@@ -452,18 +453,19 @@ export function DistillationLab() {
         canExportCsv={results.isValid}
         onReset={handleReset}
         savedRunsCount={savedScenarios.length}
+        analyzeExperimentStatus={designEvaluation.status === 'meets_all' ? 'passed' : 'active'}
         parameterPanel={
-          <div className="lg:col-span-4 min-w-0 space-y-3 lg:sticky lg:top-16 lg:max-h-[calc(100vh-4.75rem)] lg:overflow-y-auto subtle-scrollbar">
-            {/* Quick-Select Feed Thermal Condition (q) Card */}
+          <div className="min-w-0 divide-y divide-slate-200 dark:divide-slate-800">
+            {/* Quick-Select Feed Thermal Condition (q) Rail Section */}
             <div
-              className="bg-slate-50/85 dark:bg-slate-900/80 border border-slate-200/90 dark:border-slate-800 rounded-xl p-3 space-y-2"
+              className="p-4 space-y-2"
               data-testid="feed-quality-quick-selector"
             >
               <div className="flex items-center justify-between">
-                <h2 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                <h2 className="text-xs font-semibold tracking-tight text-slate-900 dark:text-slate-100">
                   Feed Thermal Quality (<MathInline latex="q" />-Line)
                 </h2>
-                <span className="text-[11px] font-mono text-indigo-700 dark:text-indigo-400 font-semibold">
+                <span className="text-[11px] font-mono tabular-nums text-indigo-700 dark:text-indigo-400 font-semibold">
                   <MathInline latex="q" /> = {inputs.feedQuality_q.toFixed(2)}
                 </span>
               </div>
@@ -481,7 +483,7 @@ export function DistillationLab() {
                       data-testid={`quick-q-btn-${Math.round(opt.qValue * 100)}`}
                       onClick={() => handleQuickFeedQuality(opt.qValue)}
                       aria-pressed={isActive}
-                      className={`px-2 py-1.5 rounded-lg border text-left transition-colors cursor-pointer ${
+                      className={`px-2 py-1.5 rounded-md border text-left transition-colors cursor-pointer ${
                         isActive
                           ? 'bg-indigo-600 border-indigo-600 text-white'
                           : 'bg-white dark:bg-slate-950/60 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600'
@@ -489,7 +491,7 @@ export function DistillationLab() {
                     >
                       <div className="text-[11px] font-semibold leading-tight">{opt.label}</div>
                       <div
-                        className={`text-[10px] mt-0.5 font-mono ${
+                        className={`text-[10px] mt-0.5 font-mono tabular-nums ${
                           isActive ? 'text-indigo-100' : 'text-slate-500 dark:text-slate-400'
                         }`}
                       >
@@ -502,7 +504,6 @@ export function DistillationLab() {
             </div>
 
             <LabParameterPanel<DistillationInputs>
-              className="lg:static lg:max-h-none lg:overflow-visible"
               subtitle="Molar flow ($\mathrm{kmol/h}$) & mole fraction inputs"
               groups={DISTILLATION_CONTROL_GROUPS}
               controls={DISTILLATION_CONTROLS}
@@ -511,7 +512,7 @@ export function DistillationLab() {
               onReset={handleReset}
               footerContent={
                 results.isValid ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 px-3 py-2 rounded-lg font-mono text-[11px] tabular-nums">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 px-3 py-2 rounded-md font-mono text-[11px] tabular-nums">
                     <span className="inline-flex items-center gap-1.5 font-sans font-semibold text-slate-900 dark:text-slate-100">
                       {stageCalculation.converged ? (
                         <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
@@ -540,11 +541,8 @@ export function DistillationLab() {
         }
         simulateContent={
           <div className="space-y-4">
-            {/* Primary 4 KPI Summary */}
-            <div
-              className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"
-              data-testid="distillation-results-dashboard"
-            >
+            {/* Primary 4-Column Instrument Telemetry Strip */}
+            <LabTelemetryStrip columns={4} testId="distillation-results-dashboard">
               <LabMetricCard
                 label="Theoretical Stages ($N$)"
                 value={
@@ -567,8 +565,8 @@ export function DistillationLab() {
                 testId="metric-theoretical-stages"
                 valueClassName={
                   results.isValid && !stageCalculation.converged
-                    ? 'text-lg text-amber-700 dark:text-amber-400'
-                    : 'text-xl sm:text-2xl text-indigo-700 dark:text-indigo-400'
+                    ? 'text-amber-700 dark:text-amber-400'
+                    : 'text-indigo-700 dark:text-indigo-400'
                 }
               />
               <LabMetricCard
@@ -617,15 +615,14 @@ export function DistillationLab() {
                 }
                 testId="metric-minimum-reflux"
               />
-            </div>
+            </LabTelemetryStrip>
 
-            {/* Column Design Objective Scorecard */}
-            <DistillationExperimentPanel
+            {/* Interactive Column Schematic (Linked to McCabe–Thiele Stages) */}
+            <DistillationSchematic
               inputs={inputs}
               results={results}
-              constraints={designConstraints}
-              evaluation={designEvaluation}
-              onUpdateConstraints={handleUpdateDesignConstraints}
+              activeStageNumber={stageProbe.activeValue}
+              onHoverStage={stageProbe.setProbe}
             />
 
             {/* Primary Interactive McCabe–Thiele Diagram (Linked to Column Trays) */}
@@ -641,13 +638,17 @@ export function DistillationLab() {
               activeStageNumber={stageProbe.activeValue}
               onHoverStage={stageProbe.setProbe}
             />
-
-            {/* Interactive Column Schematic (Linked to McCabe–Thiele Stages) */}
-            <DistillationSchematic
+          </div>
+        }
+        analyzeContent={
+          <div className="space-y-5">
+            {/* Column Design Objective Scorecard */}
+            <DistillationExperimentPanel
               inputs={inputs}
               results={results}
-              activeStageNumber={stageProbe.activeValue}
-              onHoverStage={stageProbe.setProbe}
+              constraints={designConstraints}
+              evaluation={designEvaluation}
+              onUpdateConstraints={handleUpdateDesignConstraints}
             />
 
             {/* Collapsible Secondary KPIs */}
@@ -655,7 +656,7 @@ export function DistillationLab() {
               count={5}
               summary="Distillate & Bottoms Flows ($D, B$), Fenske $N_{\\min}$, Internal Flows, and Balance Check"
             >
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 pt-2">
+              <LabTelemetryStrip columns={3}>
                 <LabMetricCard
                   label="Distillate Molar Flow ($D$)"
                   value={
@@ -726,12 +727,8 @@ export function DistillationLab() {
                   }
                   testId="metric-material-balance"
                 />
-              </div>
+              </LabTelemetryStrip>
             </LabAdditionalMetricsDisclosure>
-          </div>
-        }
-        analyzeContent={
-          <div className="space-y-5">
             <DistillationCharts
               inputs={inputs}
               results={results}
@@ -748,12 +745,9 @@ export function DistillationLab() {
             />
 
             {/* Live Physical Interpretation Card */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 flex flex-col justify-between">
               <div>
-                <div className="text-xs font-medium text-indigo-700 dark:text-indigo-400 mb-1">
-                  Live McCabe–Thiele Column Interpretation
-                </div>
-                <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-3">
+                <h3 className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-100 mb-3">
                   Physical Analysis of Current Binary Separation State
                 </h3>
 

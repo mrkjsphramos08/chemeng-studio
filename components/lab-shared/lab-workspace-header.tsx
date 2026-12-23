@@ -81,7 +81,7 @@ export function LabWorkspaceHeader({
 
   return (
     <div
-      className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-3"
+      className="bg-white rounded-lg border border-slate-200 p-4 sm:p-5 space-y-3"
       data-testid="lab-workspace-header"
     >
       {/* Top Row: Lab Identifier, Title, 1-Sentence Purpose & Essential Actions */}
@@ -112,7 +112,7 @@ export function LabWorkspaceHeader({
             type="button"
             onClick={onSaveScenario}
             disabled={!canSave}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-700 hover:bg-teal-600 disabled:opacity-50 text-white transition-colors cursor-pointer shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-700 hover:bg-teal-600 disabled:opacity-50 text-white transition-colors cursor-pointer"
             data-testid="header-save-scenario"
           >
             <BookmarkPlus className="w-3.5 h-3.5" />

@@ -742,7 +742,7 @@ export function FluidMechanicsCharts({
                       type="monotone"
                       dataKey="majorHeadLoss_m"
                       name="Major Loss hf (m)"
-                      stroke="#64748B"
+                      stroke="var(--chart-axis)"
                       strokeWidth={1.8}
                       strokeDasharray="4 3"
                       dot={false}
@@ -987,7 +987,7 @@ export function FluidMechanicsCharts({
                               ? '#14B8A6'
                               : entry.meetsAll
                               ? '#10B981'
-                              : '#64748B'
+                              : 'var(--chart-axis)'
                           }
                         />
                       ))}

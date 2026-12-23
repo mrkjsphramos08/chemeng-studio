@@ -22,6 +22,7 @@ import {
   LabMetricCard,
   LabParameterPanel,
   LabSliderControlConfig,
+  LabTelemetryStrip,
   LabTheoryDisclosureCard,
   LabValidationAlerts,
   LabWorkbenchShell,
@@ -677,19 +678,19 @@ export function ProcessControlLab() {
   };
 
   const parameterPanel = (
-    <div className="space-y-3" data-testid="process-control-left-col">
-      {/* Controller Mode Selector Card */}
-      <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2.5">
+    <div className="divide-y divide-slate-200 dark:divide-slate-800" data-testid="process-control-left-col">
+      {/* Controller Mode Selector Rail Section */}
+      <div className="p-4 space-y-2.5">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400">
+          <span className="text-xs font-semibold tracking-tight text-slate-900 dark:text-slate-100">
             Controller Mode
           </span>
-          <span className="font-mono text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+          <span className="font-mono text-[11px] tabular-nums font-semibold text-slate-600 dark:text-slate-400">
             {isOpenLoop ? 'Manual' : `Loop Kp·Kc = ${results.loopGain_KpKc.toFixed(2)}`}
           </span>
         </div>
         <div
-          className="grid grid-cols-4 gap-1 rounded-lg bg-slate-100 dark:bg-slate-950 p-1 border border-slate-200/70 dark:border-slate-800"
+          className="grid grid-cols-4 gap-1 rounded-md bg-slate-200/70 dark:bg-slate-950 p-0.5 border border-slate-200/80 dark:border-slate-800"
           role="group"
           aria-label="Select Controller Mode"
         >
@@ -699,9 +700,9 @@ export function ProcessControlLab() {
               type="button"
               aria-pressed={inputs.controllerMode === m.id}
               onClick={() => updateInput('controllerMode', m.id)}
-              className={`rounded-md px-1.5 py-1.5 text-[11px] font-bold transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-600 ${
+              className={`rounded px-1.5 py-1.5 text-[11px] font-semibold transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-600 ${
                 inputs.controllerMode === m.id
-                  ? 'bg-sky-600 text-white shadow-2xs'
+                  ? 'bg-sky-600 text-white'
                   : 'text-slate-700 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-800'
               }`}
             >
@@ -751,11 +752,11 @@ export function ProcessControlLab() {
         </div>
 
         <label
-          className={`flex items-center justify-between rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 px-2.5 py-1.5 text-xs ${
+          className={`flex items-center justify-between rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 px-2.5 py-1.5 text-xs ${
             isPIorPID ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'
           }`}
         >
-          <span className="font-semibold text-slate-800 dark:text-slate-200">
+          <span className="font-medium text-slate-800 dark:text-slate-200">
             Anti-Windup Clamping
           </span>
           <input
@@ -776,7 +777,6 @@ export function ProcessControlLab() {
         controls={pcControls}
         values={inputs}
         onChange={handlePanelChange}
-        className="lg:static lg:max-h-none lg:overflow-visible"
         onReset={() => {
           setInputs(DEFAULT_CONTROL_INPUTS);
           setActivePresetId('pi-integral-action');
@@ -786,9 +786,9 @@ export function ProcessControlLab() {
         }}
       />
 
-      {/* Timing & Horizon Settings */}
-      <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+      {/* Timing & Horizon Settings Rail Section */}
+      <div className="p-4 space-y-2">
+        <span className="block text-xs font-semibold tracking-tight text-slate-900 dark:text-slate-100">
           Simulation Timing &amp; Baseline
         </span>
         <div className="grid grid-cols-3 gap-1.5">
@@ -891,7 +891,7 @@ export function ProcessControlLab() {
 
   const toolbarExtra = (
     <div
-      className="hidden sm:inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-900 p-0.5"
+      className="hidden sm:inline-flex items-center rounded-md border border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-900 p-0.5"
       role="group"
       aria-label="Quick controller mode selector"
     >
@@ -900,9 +900,9 @@ export function ProcessControlLab() {
           key={m.id}
           type="button"
           onClick={() => updateInput('controllerMode', m.id)}
-          className={`px-2 py-1 text-[11px] font-bold rounded-md transition cursor-pointer ${
+          className={`px-2 py-1 text-[11px] font-semibold rounded transition cursor-pointer ${
             inputs.controllerMode === m.id
-              ? 'bg-sky-600 text-white shadow-2xs'
+              ? 'bg-sky-600 text-white'
               : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
@@ -936,6 +936,7 @@ export function ProcessControlLab() {
         setPlaybackTime(DEFAULT_CONTROL_INPUTS.simulationDuration_s);
       }}
       savedRunsCount={savedScenarios.length}
+      analyzeExperimentStatus={experimentEvaluation.status === 'meets_all' ? 'passed' : 'active'}
       toolbarExtra={toolbarExtra}
       parameterPanel={parameterPanel}
       alerts={
@@ -955,30 +956,8 @@ export function ProcessControlLab() {
       }
       simulateContent={
         <div className="space-y-4" data-testid="process-control-right-col">
-          {/* 1. Controller Performance Objective & Specification Scorecard */}
-          <ProcessControlExperimentPanel
-            inputs={inputs}
-            results={results}
-            spec={performanceSpec}
-            evaluation={experimentEvaluation}
-            antiWindupComparison={antiWindupComparison}
-            onUpdateSpec={handleUpdateSpec}
-            onToggleAntiWindup={(enabled) =>
-              updateInput('antiWindupEnabled', enabled)
-            }
-            onLoadSaturationPreset={(presetId) => handleApplyPreset(presetId)}
-            onFocusActuatorTab={() => setActiveChartTab('actuator')}
-          />
-
-          {/* 2. Live Interactive Feedback Block Diagram & Valve/Vessel Schematic */}
-          <ProcessControlSchematic
-            results={results}
-            activePoint={activePoint}
-            isPlaying={isPlaying}
-          />
-
-          {/* 3. 4 Primary KPI Cards */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {/* 1. 4-Column Instrument Telemetry Strip */}
+          <LabTelemetryStrip columns={4}>
             <LabMetricCard
               label="Controller & Loop Status"
               value={
@@ -987,7 +966,7 @@ export function ProcessControlLab() {
                   : `${inputs.controllerMode} Control`
               }
               subtext={results.metrics.stabilityStatus}
-              valueClassName="text-xl text-sky-700 dark:text-sky-400"
+              valueClassName="text-sky-700 dark:text-sky-400"
               testId="kpi-pc-mode"
             />
 
@@ -1012,8 +991,8 @@ export function ProcessControlLab() {
               subtext={results.metrics.settlingStatus}
               valueClassName={
                 results.metrics.isSettledWithinWindow
-                  ? 'text-2xl text-slate-900 dark:text-slate-100'
-                  : 'text-xl text-amber-700 dark:text-amber-400'
+                  ? 'text-slate-900 dark:text-slate-100'
+                  : 'text-amber-700 dark:text-amber-400'
               }
               testId="kpi-pc-settling"
             />
@@ -1028,50 +1007,16 @@ export function ProcessControlLab() {
               }
               testId="kpi-pc-ess"
             />
-          </div>
+          </LabTelemetryStrip>
 
-          {/* 4. Secondary KPIs Disclosure */}
-          <LabAdditionalMetricsDisclosure
-            count={4}
-            summary="Rise time ($t_r$), integral error ($\mathrm{IAE}/\mathrm{ITAE}$), actuator saturation, & $\theta/\tau$ loop gain"
-            testId="process-control-additional-metrics"
-          >
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 pt-2">
-              <LabMetricCard
-                label="10%–90% Rise Time ($t_r$)"
-                value={
-                  results.metrics.riseTime_10_90_s !== null
-                    ? `${results.metrics.riseTime_10_90_s.toFixed(2)} s`
-                    : 'Not Reached'
-                }
-                subtext={results.metrics.riseTimeStatus}
-              />
+          {/* 2. Live Interactive Feedback Block Diagram & Valve/Vessel Schematic */}
+          <ProcessControlSchematic
+            results={results}
+            activePoint={activePoint}
+            isPlaying={isPlaying}
+          />
 
-              <LabMetricCard
-                label="Integral Error ($\mathrm{IAE} / \mathrm{ITAE}$)"
-                value={`${results.metrics.iae.toFixed(1)} %·s`}
-                subtext={`ITAE = ${results.metrics.itae.toFixed(0)} %·s²`}
-              />
-
-              <LabMetricCard
-                label="Actuator Effort & Saturation"
-                value={
-                  results.metrics.saturationDuration_s > 0
-                    ? `Sat ${results.metrics.saturationDuration_s.toFixed(1)} s`
-                    : 'Unsaturated'
-                }
-                subtext={`Total travel $\\mathrm{TV}_u = ${results.metrics.controlEffort_TV.toFixed(1)}\\%$ MV`}
-              />
-
-              <LabMetricCard
-                label="Delay Ratio & Loop Gain"
-                value={`$\\theta / \\tau$ = ${results.controllabilityRatio_theta_over_tau.toFixed(2)}`}
-                subtext={`Loop gain $K_p K_c = ${results.loopGain_KpKc.toFixed(2)}$`}
-              />
-            </div>
-          </LabAdditionalMetricsDisclosure>
-
-          {/* 5. Primary 5-Tab Dynamic Charts with Live Playback Transport Bar */}
+          {/* 3. Primary 5-Tab Dynamic Charts with Live Playback Transport Bar */}
           <ProcessControlCharts
             results={results}
             modeComparison={modeComparison}
@@ -1105,6 +1050,65 @@ export function ProcessControlLab() {
       }
       analyzeContent={
         <div className="space-y-5">
+          {/* Controller Performance Objective & Specification Scorecard */}
+          <ProcessControlExperimentPanel
+            inputs={inputs}
+            results={results}
+            spec={performanceSpec}
+            evaluation={experimentEvaluation}
+            antiWindupComparison={antiWindupComparison}
+            onUpdateSpec={handleUpdateSpec}
+            onToggleAntiWindup={(enabled) =>
+              updateInput('antiWindupEnabled', enabled)
+            }
+            onLoadSaturationPreset={(presetId) => handleApplyPreset(presetId)}
+            onFocusActuatorTab={() => {
+              setActiveChartTab('actuator');
+              document.getElementById('stage-tab-simulate')?.click();
+            }}
+          />
+
+          {/* Secondary KPIs Disclosure */}
+          <LabAdditionalMetricsDisclosure
+            count={4}
+            summary="Rise time ($t_r$), integral error ($\mathrm{IAE}/\mathrm{ITAE}$), actuator saturation, & $\theta/\tau$ loop gain"
+            testId="process-control-additional-metrics"
+          >
+            <LabTelemetryStrip columns={4}>
+              <LabMetricCard
+                label="10%–90% Rise Time ($t_r$)"
+                value={
+                  results.metrics.riseTime_10_90_s !== null
+                    ? `${results.metrics.riseTime_10_90_s.toFixed(2)} s`
+                    : 'Not Reached'
+                }
+                subtext={results.metrics.riseTimeStatus}
+              />
+
+              <LabMetricCard
+                label="Integral Error ($\mathrm{IAE} / \mathrm{ITAE}$)"
+                value={`${results.metrics.iae.toFixed(1)} %·s`}
+                subtext={`ITAE = ${results.metrics.itae.toFixed(0)} %·s²`}
+              />
+
+              <LabMetricCard
+                label="Actuator Effort & Saturation"
+                value={
+                  results.metrics.saturationDuration_s > 0
+                    ? `Sat ${results.metrics.saturationDuration_s.toFixed(1)} s`
+                    : 'Unsaturated'
+                }
+                subtext={`Total travel $\\mathrm{TV}_u = ${results.metrics.controlEffort_TV.toFixed(1)}\\%$ MV`}
+              />
+
+              <LabMetricCard
+                label="Delay Ratio & Loop Gain"
+                value={`$\\theta / \\tau$ = ${results.controllabilityRatio_theta_over_tau.toFixed(2)}`}
+                subtext={`Loop gain $K_p K_c = ${results.loopGain_KpKc.toFixed(2)}$`}
+              />
+            </LabTelemetryStrip>
+          </LabAdditionalMetricsDisclosure>
+
           {/* Interactive Controller Gain (Kc) Tuning Sensitivity Sweep */}
           <ProcessControlCharts
             results={results}

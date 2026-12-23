@@ -131,7 +131,7 @@ export function VleAndBalanceCharts({ inputs, results }: VleAndBalanceChartsProp
                 type="monotone"
                 dataKey="alpha_4_0"
                 name="α = 4.0 (Easy)"
-                stroke="#64748B"
+                stroke="var(--chart-axis)"
                 strokeWidth={1.8}
                 strokeDasharray="3 3"
                 dot={false}
@@ -225,7 +225,7 @@ export function VleAndBalanceCharts({ inputs, results }: VleAndBalanceChartsProp
                 type="monotone"
                 dataKey="bottomsFlow_B_kmol_h"
                 name="Bottoms Flow B (kmol/h)"
-                stroke="#64748B"
+                stroke="var(--chart-axis)"
                 strokeWidth={2.2}
                 strokeDasharray="5 3"
                 dot={false}

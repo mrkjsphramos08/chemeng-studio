@@ -14,13 +14,13 @@ import { buildViewUrl, parseViewFromSearch } from '@/lib/navigation';
 
 function LabLoadingFallback() {
   return (
-    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 py-8">
-      <div className="h-12 w-full rounded-xl bg-slate-200/70 dark:bg-slate-800/70 animate-pulse mb-4" />
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-4 h-[520px] rounded-2xl bg-slate-200/60 dark:bg-slate-800/60 animate-pulse" />
-        <div className="lg:col-span-8 space-y-4">
-          <div className="h-32 rounded-2xl bg-slate-200/60 dark:bg-slate-800/60 animate-pulse" />
-          <div className="h-[360px] rounded-2xl bg-slate-200/60 dark:bg-slate-800/60 animate-pulse" />
+    <div className="mx-auto max-w-[1440px] border-x border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
+      <div className="h-12 w-full border-b border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/70 animate-pulse" />
+      <div className="grid grid-cols-1 lg:grid-cols-12">
+        <div className="lg:col-span-4 h-[520px] lg:border-r border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 animate-pulse" />
+        <div className="lg:col-span-8 p-5 space-y-4">
+          <div className="h-20 rounded-lg bg-slate-200/60 dark:bg-slate-800/60 animate-pulse" />
+          <div className="h-[360px] rounded-lg bg-slate-200/60 dark:bg-slate-800/60 animate-pulse" />
         </div>
       </div>
     </div>

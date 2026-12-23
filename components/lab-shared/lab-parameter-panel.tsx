@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { RotateCcw, ChevronDown, ChevronUp, SlidersHorizontal } from 'lucide-react';
+import { RotateCcw, ChevronDown, ChevronUp } from 'lucide-react';
 import { MathInline, MathText } from './math';
 import { NumericDraftInput } from './numeric-draft-input';
 
@@ -72,22 +72,15 @@ export function LabParameterPanel<T extends object>({
   return (
     <aside
       aria-label={title}
-      className={`lg:col-span-4 min-w-0 bg-slate-50/85 dark:bg-slate-900/80 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-4 shadow-2xs space-y-3 lg:sticky lg:top-16 lg:self-start lg:max-h-[calc(100vh-4.75rem)] lg:overflow-y-auto subtle-scrollbar ${className}`}
+      className={`min-w-0 p-4 space-y-3 ${className}`}
       data-testid="lab-parameter-panel"
     >
-      <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800 pb-2.5 gap-2">
+      <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2.5 gap-2">
         <div className="min-w-0">
-          <div
-            className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider"
-            style={{ color: 'var(--lab-accent)' }}
-          >
-            <SlidersHorizontal className="w-3 h-3" aria-hidden="true" />
-            <span>Control Rail</span>
-          </div>
-          <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-tight mt-0.5">
+          <h2 className="text-[13px] font-semibold tracking-tight text-slate-900 dark:text-slate-100 leading-tight">
             {title}
           </h2>
-          <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 leading-snug">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
             <MathText text={subtitle} />
           </p>
         </div>
@@ -107,7 +100,7 @@ export function LabParameterPanel<T extends object>({
 
       {(topSlot || headerSlot) && <div className="pb-0.5">{topSlot ?? headerSlot}</div>}
 
-      <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
+      <div className="divide-y divide-slate-200 dark:divide-slate-800">
         {groups.map((group) => {
           const groupControls = controls.filter((c) => c.group === group.id);
           if (groupControls.length === 0) return null;
@@ -115,18 +108,18 @@ export function LabParameterPanel<T extends object>({
           const groupBodyId = `param-group-${group.id}`;
 
           return (
-            <div key={group.id} className="py-2.5 first:pt-0 last:pb-0 space-y-1.5">
+            <div key={group.id} className="py-2.5 first:pt-0 last:pb-0 space-y-1">
               <button
                 type="button"
                 onClick={() => toggleGroup(group.id)}
-                className="w-full flex items-center justify-between text-left gap-2 rounded-lg bg-white/80 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800 px-2.5 py-1.5 hover:bg-white dark:hover:bg-slate-800/80 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-600"
+                className="w-full flex items-center justify-between text-left gap-2 py-1 text-slate-800 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-teal-600 rounded"
                 aria-expanded={!isCollapsed}
                 aria-controls={groupBodyId}
               >
-                <span className="text-[11px] font-bold tracking-wide text-slate-800 dark:text-slate-200">
+                <span className="text-[11px] font-semibold tracking-tight text-slate-700 dark:text-slate-300">
                   <MathText text={group.title} />
                 </span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-mono text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">
+                <span className="inline-flex items-center gap-1 text-[10px] font-mono text-slate-400 dark:text-slate-500 shrink-0 whitespace-nowrap tabular-nums">
                   <span>{groupControls.length}</span>
                   {isCollapsed ? (
                     <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
@@ -139,7 +132,7 @@ export function LabParameterPanel<T extends object>({
               {!isCollapsed && (
                 <div
                   id={groupBodyId}
-                  className="divide-y divide-slate-200/60 dark:divide-slate-800/80 px-0.5"
+                  className="divide-y divide-slate-200/70 dark:divide-slate-800/80"
                 >
                   {groupControls.map((ctrl) => {
                     const currentVal = Number(

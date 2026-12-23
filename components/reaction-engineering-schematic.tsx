@@ -326,15 +326,15 @@ export function ReactionEngineeringSchematic({
               markerHeight="5.5"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-pipe-stroke)" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-stroke)" />
             </marker>
           </defs>
 
-          <rect x="0" y="0" width="320" height="134" rx="8" fill="var(--svg-bg)" stroke="var(--svg-card-border)" strokeWidth="1" />
+          <rect x="0" y="0" width="320" height="134" rx="8" fill="var(--svg-bg)" stroke="var(--svg-callout-border)" strokeWidth="1" />
 
           {reactorType === 'batch' && (
             <>
-              <rect x="108" y="24" width="104" height="88" rx="12" fill="var(--svg-card-bg)" stroke="var(--svg-pipe-stroke)" strokeWidth="2" />
+              <rect x="108" y="24" width="104" height="88" rx="12" fill="var(--svg-surface)" stroke="var(--svg-stroke)" strokeWidth="2" />
               <rect
                 x="111"
                 y="48"
@@ -345,17 +345,17 @@ export function ReactionEngineeringSchematic({
                 stroke={vesselStroke}
                 strokeWidth="1.4"
               />
-              <rect x="142" y="15" width="36" height="9" rx="3" fill="var(--svg-pipe-stroke)" />
+              <rect x="142" y="15" width="36" height="9" rx="3" fill="var(--svg-stroke)" />
               <line x1="160" y1="15" x2="160" y2="92" stroke="var(--svg-text-muted)" strokeWidth="2.2" />
-              <rect x="138" y="86" width="44" height="6" rx="2.5" fill="var(--svg-pipe-stroke)" />
+              <rect x="138" y="86" width="44" height="6" rx="2.5" fill="var(--svg-stroke)" />
               <rect x="144" y="68" width="32" height="5" rx="2" fill="var(--svg-text-muted)" />
-              <text x="160" y="39" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--svg-text-primary)">
+              <text x="160" y="39" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--svg-text)">
                 CLOSED BATCH
               </text>
-              <text x="160" y="61" textAnchor="middle" fontSize="8.5" fontFamily="monospace" fontWeight="700" fill="var(--svg-text-primary)">
+              <text x="160" y="61" textAnchor="middle" fontSize="8.5" fontFamily="monospace" fontWeight="700" fill="var(--svg-text)">
                 t = {displayBatchTime.toFixed(1)} s
               </text>
-              <text x="54" y="54" textAnchor="middle" fontSize="8.2" fontWeight="700" fill="var(--svg-text-secondary)">
+              <text x="54" y="54" textAnchor="middle" fontSize="8.2" fontWeight="700" fill="var(--svg-text-muted)">
                 NO FLOW
               </text>
               <text x="54" y="68" textAnchor="middle" fontSize="8.5" fontFamily="monospace" fill="#10B981">
@@ -364,13 +364,13 @@ export function ReactionEngineeringSchematic({
               <text x="54" y="82" textAnchor="middle" fontSize="8" fill="var(--svg-text-muted)">
                 Closed Charge
               </text>
-              <text x="266" y="54" textAnchor="middle" fontSize="8.2" fontWeight="700" fill="var(--svg-text-secondary)">
+              <text x="266" y="54" textAnchor="middle" fontSize="8.2" fontWeight="700" fill="var(--svg-text-muted)">
                 REACTION A → B
               </text>
               <text x="266" y="70" textAnchor="middle" fontSize="10.5" fontFamily="monospace" fontWeight="700" fill="#10B981">
                 X = {(displayBatchConversion * 100).toFixed(1)}%
               </text>
-              <text x="266" y="84" textAnchor="middle" fontSize="8" fontFamily="monospace" fill="var(--svg-text-secondary)">
+              <text x="266" y="84" textAnchor="middle" fontSize="8" fontFamily="monospace" fill="var(--svg-text-muted)">
                 Da = {batchDa.toFixed(2)}
               </text>
               <text x="160" y="125" textAnchor="middle" fontSize="8.2" fill="var(--svg-text-muted)">
@@ -381,23 +381,23 @@ export function ReactionEngineeringSchematic({
 
           {reactorType === 'cstr' && (
             <>
-              <rect x="14" y="54" width="88" height="12" fill="rgba(2, 132, 199, 0.25)" stroke="var(--svg-pipe-stroke)" strokeWidth="1.2" />
+              <rect x="14" y="54" width="88" height="12" fill="rgba(2, 132, 199, 0.25)" stroke="var(--svg-stroke)" strokeWidth="1.2" />
               <FlowStreamPath d="M 20 60 L 94 60" stroke="#0284C7" strokeWidth={2.5} flowSpeedNorm={flowSpeedNorm} />
               <text x="54" y="46" textAnchor="middle" fontSize="8" fontWeight="700" fill="#0284C7">
                 FEED CA0, q
               </text>
-              <rect x="102" y="24" width="116" height="86" rx="10" fill="var(--svg-card-bg)" stroke="var(--svg-pipe-stroke)" strokeWidth="2" />
+              <rect x="102" y="24" width="116" height="86" rx="10" fill="var(--svg-surface)" stroke="var(--svg-stroke)" strokeWidth="2" />
               <rect x="105" y="44" width="110" height="63" rx="7" fill={vesselFill} stroke={vesselStroke} strokeWidth="1.4" />
-              <rect x="144" y="15" width="32" height="9" rx="3" fill="var(--svg-pipe-stroke)" />
+              <rect x="144" y="15" width="32" height="9" rx="3" fill="var(--svg-stroke)" />
               <line x1="160" y1="15" x2="160" y2="92" stroke="var(--svg-text-muted)" strokeWidth="2.2" />
-              <rect x="136" y="86" width="48" height="6" rx="2.5" fill="var(--svg-pipe-stroke)" />
-              <text x="160" y="38" textAnchor="middle" fontSize="8.2" fontWeight="700" fill="var(--svg-text-primary)">
+              <rect x="136" y="86" width="48" height="6" rx="2.5" fill="var(--svg-stroke)" />
+              <text x="160" y="38" textAnchor="middle" fontSize="8.2" fontWeight="700" fill="var(--svg-text)">
                 IDEAL CSTR
               </text>
-              <text x="160" y="58" textAnchor="middle" fontSize="8" fontFamily="monospace" fontWeight="700" fill="var(--svg-text-primary)">
+              <text x="160" y="58" textAnchor="middle" fontSize="8" fontFamily="monospace" fontWeight="700" fill="var(--svg-text)">
                 CA = CA,out
               </text>
-              <rect x="218" y="82" width="88" height="12" fill={vesselFill} stroke="var(--svg-pipe-stroke)" strokeWidth="1.2" />
+              <rect x="218" y="82" width="88" height="12" fill={vesselFill} stroke="var(--svg-stroke)" strokeWidth="1.2" />
               <FlowStreamPath d="M 224 88 L 300 88" stroke={vesselStroke} strokeWidth={2.5} flowSpeedNorm={flowSpeedNorm} />
               <text x="266" y="74" textAnchor="middle" fontSize="8" fontWeight="700" fill="#10B981">
                 EFFLUENT
@@ -405,7 +405,7 @@ export function ReactionEngineeringSchematic({
               <text x="266" y="106" textAnchor="middle" fontSize="8.5" fontFamily="monospace" fontWeight="700" fill="#10B981">
                 X = {labels.conversionLabel}
               </text>
-              <text x="160" y="125" textAnchor="middle" fontSize="8.2" fontFamily="monospace" fill="var(--svg-text-secondary)">
+              <text x="160" y="125" textAnchor="middle" fontSize="8.2" fontFamily="monospace" fill="var(--svg-text-muted)">
                 V = {inputs.reactorVolume_m3.toFixed(2)} m³ · {labels.characteristicTimeLabel} · Instant Backmixing
               </text>
             </>
@@ -413,17 +413,17 @@ export function ReactionEngineeringSchematic({
 
           {reactorType === 'pfr' && (
             <>
-              <rect x="12" y="61" width="54" height="12" fill="rgba(2, 132, 199, 0.25)" stroke="var(--svg-pipe-stroke)" strokeWidth="1.2" />
+              <rect x="12" y="61" width="54" height="12" fill="rgba(2, 132, 199, 0.25)" stroke="var(--svg-stroke)" strokeWidth="1.2" />
               <FlowStreamPath d="M 16 67 L 60 67" stroke="#0284C7" strokeWidth={2.2} flowSpeedNorm={flowSpeedNorm} />
               <text x="38" y="53" textAnchor="middle" fontSize="7.6" fontWeight="700" fill="#0284C7">
                 INLET (V=0)
               </text>
-              <rect x="66" y="42" width="188" height="50" rx="8" fill="url(#pfrAxialGradMobile)" stroke="var(--svg-pipe-stroke)" strokeWidth="2" />
+              <rect x="66" y="42" width="188" height="50" rx="8" fill="url(#pfrAxialGradMobile)" stroke="var(--svg-stroke)" strokeWidth="2" />
               <FlowStreamPath d="M 74 67 L 246 67" stroke="#FFFFFF" strokeWidth={2.4} flowSpeedNorm={flowSpeedNorm} opacity={0.9} />
-              <text x="160" y="33" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--svg-text-primary)">
+              <text x="160" y="33" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="var(--svg-text)">
                 PLUG FLOW TUBE · CA0 → CA(V) AXIAL DECAY
               </text>
-              <rect x="254" y="61" width="54" height="12" fill={vesselFill} stroke="var(--svg-pipe-stroke)" strokeWidth="1.2" />
+              <rect x="254" y="61" width="54" height="12" fill={vesselFill} stroke="var(--svg-stroke)" strokeWidth="1.2" />
               <FlowStreamPath d="M 258 67 L 302 67" stroke={vesselStroke} strokeWidth={2.2} flowSpeedNorm={flowSpeedNorm} />
               <text x="282" y="53" textAnchor="middle" fontSize="8" fontWeight="700" fill="#10B981">
                 OUTLET
@@ -431,7 +431,7 @@ export function ReactionEngineeringSchematic({
               <text x="282" y="86" textAnchor="middle" fontSize="8.5" fontFamily="monospace" fontWeight="700" fill="#10B981">
                 X={labels.conversionLabel}
               </text>
-              <text x="160" y="114" textAnchor="middle" fontSize="8.2" fontFamily="monospace" fill="var(--svg-text-secondary)">
+              <text x="160" y="114" textAnchor="middle" fontSize="8.2" fontFamily="monospace" fill="var(--svg-text-muted)">
                 V = {inputs.reactorVolume_m3.toFixed(2)} m³ · {labels.characteristicTimeLabel} · k = {inputs.rateConstant_per_s.toFixed(4)} s⁻¹
               </text>
               <text x="160" y="126" textAnchor="middle" fontSize="8" fill="var(--svg-text-muted)">
@@ -531,7 +531,7 @@ export function ReactionEngineeringSchematic({
               markerHeight="6"
               orient="auto-start-reverse"
             >
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-pipe-stroke)" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-stroke)" />
             </marker>
           </defs>
 
@@ -547,8 +547,8 @@ export function ReactionEngineeringSchematic({
                 width="260"
                 height="190"
                 rx="18"
-                fill="var(--svg-card-bg)"
-                stroke="var(--svg-pipe-stroke)"
+                fill="var(--svg-surface)"
+                stroke="var(--svg-stroke)"
                 strokeWidth="2.5"
               />
               {/* Liquid Volume Fill strictly interpolated by live Batch X(t) */}
@@ -563,7 +563,7 @@ export function ReactionEngineeringSchematic({
                 strokeWidth="1.6"
               />
               {/* Top Closure Cap */}
-              <rect x="325" y="46" width="80" height="16" rx="4" fill="var(--svg-pipe-stroke)" />
+              <rect x="325" y="46" width="80" height="16" rx="4" fill="var(--svg-stroke)" />
               {/* Impeller Shaft */}
               <line x1="365" y1="46" x2="365" y2="205" stroke="var(--svg-text-muted)" strokeWidth="3" />
               {/* GPU-composited rotating impeller hub */}
@@ -572,13 +572,13 @@ export function ReactionEngineeringSchematic({
                 style={{ '--viz-duration': `${agitatorDurationSec}s` } as React.CSSProperties}
               >
                 <ellipse cx="365" cy="198" rx="46" ry="7" fill="none" stroke={vesselStroke} strokeWidth="2.5" strokeDasharray="16 8" />
-                <circle cx="365" cy="198" r="7" fill="var(--svg-pipe-stroke)" />
-                <line x1="323" y1="198" x2="407" y2="198" stroke="var(--svg-pipe-stroke)" strokeWidth="4.5" strokeLinecap="round" />
+                <circle cx="365" cy="198" r="7" fill="var(--svg-stroke)" />
+                <line x1="323" y1="198" x2="407" y2="198" stroke="var(--svg-stroke)" strokeWidth="4.5" strokeLinecap="round" />
               </g>
               <rect x="332" y="156" width="66" height="7" rx="3" fill="var(--svg-text-muted)" />
 
               {/* Conversion Progress Bar inside Vessel Bottom */}
-              <rect x="260" y="226" width="210" height="10" rx="5" fill="var(--svg-bg)" stroke="var(--svg-card-border)" strokeWidth="1" />
+              <rect x="260" y="226" width="210" height="10" rx="5" fill="var(--svg-bg)" stroke="var(--svg-callout-border)" strokeWidth="1" />
               <rect
                 x="261"
                 y="227"
@@ -595,8 +595,8 @@ export function ReactionEngineeringSchematic({
                 width="172"
                 height="112"
                 rx="8"
-                fill="var(--svg-card-bg)"
-                stroke="var(--svg-card-border)"
+                fill="var(--svg-surface)"
+                stroke="var(--svg-callout-border)"
                 strokeWidth="1.5"
               />
               <text x="44" y="112" fontSize="10" fontWeight="700" fill="var(--svg-text-muted)">
@@ -605,10 +605,10 @@ export function ReactionEngineeringSchematic({
               <text x="44" y="136" fontSize="12" fontFamily="monospace" fontWeight="700" fill="#0284C7">
                 CA0 = {inputs.initialConcentration_mol_m3.toFixed(1)} mol/m³
               </text>
-              <text x="44" y="156" fontSize="11" fontFamily="monospace" fill="var(--svg-text-secondary)">
+              <text x="44" y="156" fontSize="11" fontFamily="monospace" fill="var(--svg-text-muted)">
                 V = {inputs.reactorVolume_m3.toFixed(2)} m³
               </text>
-              <text x="44" y="175" fontSize="11" fontFamily="monospace" fill="var(--svg-text-secondary)">
+              <text x="44" y="175" fontSize="11" fontFamily="monospace" fill="var(--svg-text-muted)">
                 k = {inputs.rateConstant_per_s.toFixed(4)} s⁻¹
               </text>
               <text x="44" y="191" fontSize="10" fill="var(--svg-text-muted)">
@@ -616,10 +616,10 @@ export function ReactionEngineeringSchematic({
               </text>
 
               {/* Vessel Interior Labels */}
-              <text x="365" y="86" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--svg-text-primary)">
+              <text x="365" y="86" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--svg-text)">
                 BATCH VESSEL · A → B
               </text>
-              <text x="365" y="134" textAnchor="middle" fontSize="12" fontFamily="monospace" fontWeight="700" fill="var(--svg-text-primary)">
+              <text x="365" y="134" textAnchor="middle" fontSize="12" fontFamily="monospace" fontWeight="700" fill="var(--svg-text)">
                 t = {displayBatchTime.toFixed(1)} s {Math.abs(displayBatchTime - inputs.batchTime_s) > 0.2 ? `(set: ${inputs.batchTime_s.toFixed(0)}s)` : ''}
               </text>
 
@@ -630,8 +630,8 @@ export function ReactionEngineeringSchematic({
                 width="312"
                 height="168"
                 rx="8"
-                fill="var(--svg-card-bg)"
-                stroke="var(--svg-pipe-stroke)"
+                fill="var(--svg-surface)"
+                stroke="var(--svg-stroke)"
                 strokeWidth="1.6"
               />
               <text x="554" y="96" fontSize="10" fontWeight="700" fill="var(--svg-text-muted)">
@@ -640,13 +640,13 @@ export function ReactionEngineeringSchematic({
               <text x="554" y="122" fontSize="14" fontFamily="monospace" fontWeight="700" fill="#10B981">
                 X(t) = {isValid ? `${(displayBatchConversion * 100).toFixed(2)} %` : '—'}
               </text>
-              <text x="554" y="146" fontSize="12" fontFamily="monospace" fontWeight="600" fill="var(--svg-text-primary)">
+              <text x="554" y="146" fontSize="12" fontFamily="monospace" fontWeight="600" fill="var(--svg-text)">
                 CA(t) = {isValid ? `${displayBatchCA.toFixed(2)} mol/m³` : '—'}
               </text>
-              <text x="554" y="168" fontSize="11" fontFamily="monospace" fill="var(--svg-text-secondary)">
+              <text x="554" y="168" fontSize="11" fontFamily="monospace" fill="var(--svg-text-muted)">
                 −rA(t) = {isValid ? `${displayBatchRate.toFixed(3)} mol/(m³·s)` : '—'}
               </text>
-              <text x="554" y="190" fontSize="11" fontFamily="monospace" fill="var(--svg-text-secondary)">
+              <text x="554" y="190" fontSize="11" fontFamily="monospace" fill="var(--svg-text-muted)">
                 Moles Conv. ={' '}
                 {isValid
                   ? `${(inputs.reactorVolume_m3 * (inputs.initialConcentration_mol_m3 - displayBatchCA)).toFixed(1)} mol`
@@ -661,28 +661,28 @@ export function ReactionEngineeringSchematic({
           {reactorType === 'cstr' && (
             <>
               {/* Feed Pipe */}
-              <rect x="44" y="132" width="210" height="16" fill="rgba(2, 132, 199, 0.22)" stroke="var(--svg-pipe-stroke)" strokeWidth="1.5" />
+              <rect x="44" y="132" width="210" height="16" fill="rgba(2, 132, 199, 0.22)" stroke="var(--svg-stroke)" strokeWidth="1.5" />
               <FlowStreamPath d="M 52 140 L 246 140" stroke="#0284C7" strokeWidth={3} flowSpeedNorm={flowSpeedNorm} />
-              <line x1="210" y1="140" x2="232" y2="140" stroke="var(--svg-pipe-stroke)" strokeWidth="2" markerEnd="url(#rxnFlowArrow)" />
+              <line x1="210" y1="140" x2="232" y2="140" stroke="var(--svg-stroke)" strokeWidth="2" markerEnd="url(#rxnFlowArrow)" />
 
               {/* Feed Callout */}
-              <rect x="32" y="56" width="196" height="62" rx="6" fill="var(--svg-card-bg)" stroke="var(--svg-card-border)" strokeWidth="1.5" />
+              <rect x="32" y="56" width="196" height="62" rx="6" fill="var(--svg-surface)" stroke="var(--svg-callout-border)" strokeWidth="1.5" />
               <text x="44" y="76" fontSize="10" fontWeight="700" fill="var(--svg-text-muted)">
                 CONTINUOUS FEED INLET
               </text>
               <text x="44" y="95" fontSize="11" fontFamily="monospace" fontWeight="700" fill="#0284C7">
                 CA0 = {inputs.initialConcentration_mol_m3.toFixed(1)} mol/m³
               </text>
-              <text x="44" y="110" fontSize="11" fontFamily="monospace" fill="var(--svg-text-secondary)">
+              <text x="44" y="110" fontSize="11" fontFamily="monospace" fill="var(--svg-text-muted)">
                 q = {inputs.volumetricFlowRate_m3_s.toFixed(4)} m³/s
               </text>
 
               {/* CSTR Tank */}
-              <rect x="254" y="62" width="250" height="190" rx="14" fill="var(--svg-card-bg)" stroke="var(--svg-pipe-stroke)" strokeWidth="2.5" />
+              <rect x="254" y="62" width="250" height="190" rx="14" fill="var(--svg-surface)" stroke="var(--svg-stroke)" strokeWidth="2.5" />
               {/* Uniform Mixed Liquid strictly interpolated from solver outlet X */}
               <rect x="258" y="100" width="242" height="148" rx="10" fill={vesselFill} stroke={vesselStroke} strokeWidth="1.6" />
               {/* Agitator */}
-              <rect x="348" y="46" width="62" height="16" rx="4" fill="var(--svg-pipe-stroke)" />
+              <rect x="348" y="46" width="62" height="16" rx="4" fill="var(--svg-stroke)" />
               <line x1="379" y1="46" x2="379" y2="205" stroke="var(--svg-text-muted)" strokeWidth="3" />
               {/* GPU-composited rotating CSTR impeller */}
               <g
@@ -690,42 +690,42 @@ export function ReactionEngineeringSchematic({
                 style={{ '--viz-duration': `${agitatorDurationSec}s` } as React.CSSProperties}
               >
                 <circle cx="379" cy="198" r="28" fill="none" stroke={vesselStroke} strokeWidth="2" strokeDasharray="10 8" opacity="0.85" />
-                <line x1="335" y1="198" x2="423" y2="198" stroke="var(--svg-pipe-stroke)" strokeWidth="5" strokeLinecap="round" />
-                <line x1="379" y1="176" x2="379" y2="220" stroke="var(--svg-pipe-stroke)" strokeWidth="4" strokeLinecap="round" />
+                <line x1="335" y1="198" x2="423" y2="198" stroke="var(--svg-stroke)" strokeWidth="5" strokeLinecap="round" />
+                <line x1="379" y1="176" x2="379" y2="220" stroke="var(--svg-stroke)" strokeWidth="4" strokeLinecap="round" />
                 <circle cx="379" cy="198" r="6" fill={vesselStroke} />
               </g>
               <rect x="342" y="154" width="74" height="7" rx="3" fill="var(--svg-text-muted)" />
 
-              <text x="379" y="84" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--svg-text-primary)">
+              <text x="379" y="84" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--svg-text)">
                 IDEAL CSTR (UNIFORM MIXING)
               </text>
-              <text x="379" y="122" textAnchor="middle" fontSize="11" fontFamily="monospace" fontWeight="700" fill="var(--svg-text-primary)">
+              <text x="379" y="122" textAnchor="middle" fontSize="11" fontFamily="monospace" fontWeight="700" fill="var(--svg-text)">
                 V = {inputs.reactorVolume_m3.toFixed(2)} m³ · τ = {isValid ? `${active.characteristicTime_s.toFixed(1)} s` : '—'}
               </text>
-              <text x="379" y="140" textAnchor="middle" fontSize="10" fontFamily="monospace" fill="var(--svg-text-secondary)">
+              <text x="379" y="140" textAnchor="middle" fontSize="10" fontFamily="monospace" fill="var(--svg-text-muted)">
                 Uniform CA = CA,out everywhere
               </text>
 
               {/* Outlet Pipe */}
-              <rect x="504" y="186" width="126" height="16" fill={vesselFill} stroke="var(--svg-pipe-stroke)" strokeWidth="1.5" />
+              <rect x="504" y="186" width="126" height="16" fill={vesselFill} stroke="var(--svg-stroke)" strokeWidth="1.5" />
               <FlowStreamPath d="M 510 194 L 622 194" stroke={vesselStroke} strokeWidth={3} flowSpeedNorm={flowSpeedNorm} />
-              <line x1="590" y1="194" x2="614" y2="194" stroke="var(--svg-pipe-stroke)" strokeWidth="2" markerEnd="url(#rxnFlowArrow)" />
+              <line x1="590" y1="194" x2="614" y2="194" stroke="var(--svg-stroke)" strokeWidth="2" markerEnd="url(#rxnFlowArrow)" />
 
               {/* Outlet Readout Box */}
-              <rect x="630" y="72" width="224" height="168" rx="8" fill="var(--svg-card-bg)" stroke="var(--svg-pipe-stroke)" strokeWidth="1.6" />
+              <rect x="630" y="72" width="224" height="168" rx="8" fill="var(--svg-surface)" stroke="var(--svg-stroke)" strokeWidth="1.6" />
               <text x="646" y="96" fontSize="10" fontWeight="700" fill="var(--svg-text-muted)">
                 STEADY CSTR EFFLUENT
               </text>
               <text x="646" y="122" fontSize="14" fontFamily="monospace" fontWeight="700" fill="#10B981">
                 X = {isValid ? `${active.conversion_pct.toFixed(2)} %` : '—'}
               </text>
-              <text x="646" y="146" fontSize="12" fontFamily="monospace" fontWeight="600" fill="var(--svg-text-primary)">
+              <text x="646" y="146" fontSize="12" fontFamily="monospace" fontWeight="600" fill="var(--svg-text)">
                 CA = {isValid ? `${active.outletConcentration_mol_m3.toFixed(2)} mol/m³` : '—'}
               </text>
-              <text x="646" y="168" fontSize="11" fontFamily="monospace" fill="var(--svg-text-secondary)">
+              <text x="646" y="168" fontSize="11" fontFamily="monospace" fill="var(--svg-text-muted)">
                 −rA = {isValid ? `${active.reactionRate_mol_m3_s.toFixed(3)} mol/(m³·s)` : '—'}
               </text>
-              <text x="646" y="190" fontSize="11" fontFamily="monospace" fill="var(--svg-text-secondary)">
+              <text x="646" y="190" fontSize="11" fontFamily="monospace" fill="var(--svg-text-muted)">
                 ΔFA = {isValid && active.molarFlowConverted_mol_s !== null ? `${active.molarFlowConverted_mol_s.toFixed(2)} mol/s` : '—'}
               </text>
               <text x="646" y="214" fontSize="10" fill="var(--svg-text-muted)">
@@ -737,24 +737,24 @@ export function ReactionEngineeringSchematic({
           {reactorType === 'pfr' && (
             <>
               {/* Feed Pipe */}
-              <rect x="28" y="142" width="180" height="16" fill="rgba(2, 132, 199, 0.22)" stroke="var(--svg-pipe-stroke)" strokeWidth="1.5" />
+              <rect x="28" y="142" width="180" height="16" fill="rgba(2, 132, 199, 0.22)" stroke="var(--svg-stroke)" strokeWidth="1.5" />
               <FlowStreamPath d="M 36 150 L 200 150" stroke="#0284C7" strokeWidth={3} flowSpeedNorm={flowSpeedNorm} />
-              <line x1="170" y1="150" x2="192" y2="150" stroke="var(--svg-pipe-stroke)" strokeWidth="2" markerEnd="url(#rxnFlowArrow)" />
+              <line x1="170" y1="150" x2="192" y2="150" stroke="var(--svg-stroke)" strokeWidth="2" markerEnd="url(#rxnFlowArrow)" />
 
               {/* Feed Callout */}
-              <rect x="24" y="54" width="170" height="70" rx="6" fill="var(--svg-card-bg)" stroke="var(--svg-card-border)" strokeWidth="1.5" />
+              <rect x="24" y="54" width="170" height="70" rx="6" fill="var(--svg-surface)" stroke="var(--svg-callout-border)" strokeWidth="1.5" />
               <text x="36" y="74" fontSize="10" fontWeight="700" fill="var(--svg-text-muted)">
                 PFR INLET (V = 0 m³)
               </text>
               <text x="36" y="94" fontSize="11" fontFamily="monospace" fontWeight="700" fill="#0284C7">
                 CA0 = {inputs.initialConcentration_mol_m3.toFixed(1)} mol/m³
               </text>
-              <text x="36" y="112" fontSize="11" fontFamily="monospace" fill="var(--svg-text-secondary)">
+              <text x="36" y="112" fontSize="11" fontFamily="monospace" fill="var(--svg-text-muted)">
                 q = {inputs.volumetricFlowRate_m3_s.toFixed(4)} m³/s
               </text>
 
               {/* Tubular PFR Body with Physics-Derived Exponential Axial Gradient */}
-              <rect x="208" y="102" width="362" height="96" rx="12" fill="url(#pfrAxialGrad)" stroke="var(--svg-pipe-stroke)" strokeWidth="2.5" />
+              <rect x="208" y="102" width="362" height="96" rx="12" fill="url(#pfrAxialGrad)" stroke="var(--svg-stroke)" strokeWidth="2.5" />
               {/* Plug-Flow Velocity Fronts */}
               {[286, 389, 492].map((xPos) => (
                 <line
@@ -800,7 +800,7 @@ export function ReactionEngineeringSchematic({
                     width="172"
                     height="40"
                     rx="6"
-                    fill="var(--svg-card-bg)"
+                    fill="var(--svg-surface)"
                     stroke="#F59E0B"
                     strokeWidth="1.5"
                   />
@@ -811,7 +811,7 @@ export function ReactionEngineeringSchematic({
                     fontSize="10"
                     fontFamily="monospace"
                     fontWeight="700"
-                    fill="var(--svg-text-primary)"
+                    fill="var(--svg-text)"
                   >
                     V = {probedPfrState.volume_m3.toFixed(2)} m³ · X = {probedPfrState.conversion_pct.toFixed(1)}%
                   </text>
@@ -821,7 +821,7 @@ export function ReactionEngineeringSchematic({
                     textAnchor="middle"
                     fontSize="9.5"
                     fontFamily="monospace"
-                    fill="var(--svg-text-secondary)"
+                    fill="var(--svg-text-muted)"
                   >
                     CA(V) = {probedPfrState.ca.toFixed(1)} mol/m³
                   </text>
@@ -842,11 +842,11 @@ export function ReactionEngineeringSchematic({
               />
 
               {/* Tube Title & Volume Axis Callout */}
-              <text x="389" y="84" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--svg-text-primary)">
+              <text x="389" y="84" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--svg-text)">
                 IDEAL PLUG FLOW REACTOR (CA0 → CA(V) AXIAL GRADIENT)
               </text>
-              <rect x="249" y="214" width="280" height="48" rx="6" fill="var(--svg-card-bg)" stroke="var(--svg-card-border)" strokeWidth="1.3" />
-              <text x="389" y="234" textAnchor="middle" fontSize="11" fontFamily="monospace" fontWeight="700" fill="var(--svg-text-primary)">
+              <rect x="249" y="214" width="280" height="48" rx="6" fill="var(--svg-surface)" stroke="var(--svg-callout-border)" strokeWidth="1.3" />
+              <text x="389" y="234" textAnchor="middle" fontSize="11" fontFamily="monospace" fontWeight="700" fill="var(--svg-text)">
                 V = {inputs.reactorVolume_m3.toFixed(2)} m³ · τ = {isValid ? `${active.characteristicTime_s.toFixed(1)} s` : '—'}
               </text>
               <text x="389" y="251" textAnchor="middle" fontSize="10" fontFamily="monospace" fill="#10B981">
@@ -854,25 +854,25 @@ export function ReactionEngineeringSchematic({
               </text>
 
               {/* Outlet Pipe */}
-              <rect x="570" y="142" width="62" height="16" fill={vesselFill} stroke="var(--svg-pipe-stroke)" strokeWidth="1.5" />
+              <rect x="570" y="142" width="62" height="16" fill={vesselFill} stroke="var(--svg-stroke)" strokeWidth="1.5" />
               <FlowStreamPath d="M 574 150 L 626 150" stroke={vesselStroke} strokeWidth={3} flowSpeedNorm={flowSpeedNorm} />
-              <line x1="600" y1="150" x2="622" y2="150" stroke="var(--svg-pipe-stroke)" strokeWidth="2" markerEnd="url(#rxnFlowArrow)" />
+              <line x1="600" y1="150" x2="622" y2="150" stroke="var(--svg-stroke)" strokeWidth="2" markerEnd="url(#rxnFlowArrow)" />
 
               {/* Outlet Readout Box */}
-              <rect x="632" y="64" width="222" height="168" rx="8" fill="var(--svg-card-bg)" stroke="var(--svg-pipe-stroke)" strokeWidth="1.6" />
+              <rect x="632" y="64" width="222" height="168" rx="8" fill="var(--svg-surface)" stroke="var(--svg-stroke)" strokeWidth="1.6" />
               <text x="648" y="88" fontSize="10" fontWeight="700" fill="var(--svg-text-muted)">
                 PFR OUTLET (V = {inputs.reactorVolume_m3.toFixed(2)} m³)
               </text>
               <text x="648" y="114" fontSize="14" fontFamily="monospace" fontWeight="700" fill="#10B981">
                 X = {isValid ? `${active.conversion_pct.toFixed(2)} %` : '—'}
               </text>
-              <text x="648" y="138" fontSize="12" fontFamily="monospace" fontWeight="600" fill="var(--svg-text-primary)">
+              <text x="648" y="138" fontSize="12" fontFamily="monospace" fontWeight="600" fill="var(--svg-text)">
                 CA,out = {isValid ? `${active.outletConcentration_mol_m3.toFixed(2)} mol/m³` : '—'}
               </text>
-              <text x="648" y="160" fontSize="11" fontFamily="monospace" fill="var(--svg-text-secondary)">
+              <text x="648" y="160" fontSize="11" fontFamily="monospace" fill="var(--svg-text-muted)">
                 −rA,out = {isValid ? `${active.reactionRate_mol_m3_s.toFixed(3)} mol/(m³·s)` : '—'}
               </text>
-              <text x="648" y="182" fontSize="11" fontFamily="monospace" fill="var(--svg-text-secondary)">
+              <text x="648" y="182" fontSize="11" fontFamily="monospace" fill="var(--svg-text-muted)">
                 ΔFA = {isValid && active.molarFlowConverted_mol_s !== null ? `${active.molarFlowConverted_mol_s.toFixed(2)} mol/s` : '—'}
               </text>
               <text x="648" y="206" fontSize="10" fill="var(--svg-text-muted)">

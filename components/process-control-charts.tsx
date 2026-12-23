@@ -39,7 +39,6 @@ import {
   Pause,
   Play,
   RotateCcw,
-  SlidersHorizontal,
   Trash2,
   XCircle,
 } from 'lucide-react';
@@ -264,15 +263,12 @@ export function ProcessControlCharts({
       {/* Main Chart Card */}
       {showCharts && (
         <div
-          className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs"
+          className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4"
           data-testid="process-control-charts-card"
         >
-          <div className="mb-3 flex flex-col justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3 lg:flex-row lg:items-center">
+          <div className="mb-3 flex flex-col justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3 lg:flex-row lg:items-center">
             <div>
-              <span className="text-[11px] font-bold tracking-wider text-sky-700 dark:text-sky-400 uppercase">
-                Dynamic Time-Domain Diagnostics
-              </span>
-              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              <h3 className="text-sm sm:text-base font-semibold tracking-tight text-slate-900 dark:text-slate-100">
                 Closed-Loop &amp; Open-Loop Trajectory Analysis
               </h3>
             </div>
@@ -523,7 +519,7 @@ export function ProcessControlCharts({
                           type="stepAfter"
                           dataKey="setpoint_r"
                           name="Setpoint r(t)"
-                          stroke="#64748b"
+                          stroke="var(--chart-axis)"
                           strokeWidth={2}
                           strokeDasharray="5 4"
                           dot={false}
@@ -911,7 +907,7 @@ export function ProcessControlCharts({
                         type="stepAfter"
                         dataKey="setpoint_r"
                         name="Setpoint r(t)"
-                        stroke="#64748b"
+                        stroke="var(--chart-axis)"
                         strokeWidth={1.8}
                         strokeDasharray="5 4"
                         dot={false}
@@ -1033,7 +1029,7 @@ export function ProcessControlCharts({
                         type="stepAfter"
                         dataKey="setpoint_r"
                         name="Setpoint r(t)"
-                        stroke="#64748b"
+                        stroke="var(--chart-axis)"
                         strokeWidth={1.8}
                         strokeDasharray="5 4"
                         dot={false}
@@ -1087,24 +1083,15 @@ export function ProcessControlCharts({
       {/* Controller Gain (Kc) Tuning Sensitivity Chart (Mode A: Overshoot vs Kc, Mode B: Settling Time vs Kc) */}
       {showGainSensitivity && gainSensitivity && performanceSpec && (
         <div
-          className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs space-y-3"
+          className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3"
           data-testid="pc-gain-sensitivity-card"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 border-b border-slate-200 dark:border-slate-800 pb-3">
             <div>
-              <div className="flex items-center gap-1.5">
-                <SlidersHorizontal
-                  className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400"
-                  aria-hidden="true"
-                />
-                <span className="text-[11px] font-bold tracking-wider text-sky-700 dark:text-sky-400 uppercase">
-                  Controller Tuning Sensitivity Sweep
-                </span>
-              </div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              <h3 className="text-sm sm:text-base font-semibold tracking-tight text-slate-900 dark:text-slate-100">
                 Performance Trade-Off vs. Proportional Gain (<MathInline latex="K_c" />)
               </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                 Direct FOPDT–PID sweep holding plant, step, actuator bounds,{' '}
                 <MathInline latex="\tau_I" />, and <MathInline latex="\tau_D" /> fixed (
                 {gainSensitivity.points.length} samples). Unsettled points are shown as gaps, never
@@ -1349,18 +1336,15 @@ export function ProcessControlCharts({
       {showSaved && (
         <div
           id="saved-runs-section"
-          className="scroll-mt-16 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs space-y-3"
+          className="scroll-mt-16 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3"
           data-testid="process-control-saved-table"
         >
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
             <div>
-              <span className="text-[11px] font-bold tracking-wider text-sky-700 dark:text-sky-400 uppercase">
-                Target-Aware &amp; Fair Controller Comparison
-              </span>
-              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              <h3 className="text-sm sm:text-base font-semibold tracking-tight text-slate-900 dark:text-slate-100">
                 Compare Saved Controller Scenarios ({savedScenarios.length} saved + Live)
               </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                 All rows are evaluated against the currently active performance specifications;
                 changing limits re-evaluates pass/fail badges without altering historical
                 trajectories.

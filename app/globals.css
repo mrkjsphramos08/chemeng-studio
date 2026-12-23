@@ -39,6 +39,7 @@
     --svg-stroke-subtle: #cbd5e1;
     --svg-text: #0f172a;
     --svg-text-muted: #475569;
+    --svg-grid: rgba(15, 23, 42, 0.06);
     --svg-grid-dot: rgba(15, 23, 42, 0.085);
     --svg-callout-bg: rgba(255, 255, 255, 0.94);
     --svg-callout-border: #cbd5e1;
@@ -62,6 +63,13 @@
     --entrolume-ink-secondary: #cbd5e1;
     --entrolume-ink-muted: #94a3b8;
 
+    /* Default Discipline Accent (Teal fallback, Dark) */
+    --lab-accent: #2dd4bf;
+    --lab-accent-bright: #14b8a6;
+    --lab-accent-muted: rgba(45, 212, 191, 0.16);
+    --lab-accent-border: rgba(45, 212, 191, 0.35);
+    --lab-accent-foreground: #0f172a;
+
     /* SVG Schematic & Instrument Canvas Tokens (Dark) */
     --svg-bg: #020617;
     --svg-surface: #0f172a;
@@ -70,6 +78,7 @@
     --svg-stroke-subtle: #334155;
     --svg-text: #f1f5f9;
     --svg-text-muted: #cbd5e1;
+    --svg-grid: rgba(148, 163, 184, 0.12);
     --svg-grid-dot: rgba(148, 163, 184, 0.14);
     --svg-callout-bg: rgba(15, 23, 42, 0.94);
     --svg-callout-border: #334155;
@@ -160,10 +169,10 @@
   }
 
   [data-lab-accent="process-control"] {
-    --lab-accent: #0284c7;
-    --lab-accent-bright: #0ea5e9;
-    --lab-accent-muted: rgba(14, 165, 233, 0.11);
-    --lab-accent-border: rgba(14, 165, 233, 0.34);
+    --lab-accent: #0369a1;
+    --lab-accent-bright: #0284c7;
+    --lab-accent-muted: rgba(2, 132, 199, 0.11);
+    --lab-accent-border: rgba(2, 132, 199, 0.34);
     --lab-accent-foreground: #ffffff;
   }
   .dark [data-lab-accent="process-control"] {
@@ -314,6 +323,7 @@
 
 .viz-spin {
   animation-name: entrolume-spin;
+  animation-duration: var(--viz-duration, 2.5s);
   animation-timing-function: linear;
   animation-iteration-count: infinite;
   transform-box: fill-box;
@@ -323,6 +333,7 @@
 
 .viz-rise {
   animation-name: entrolume-rise;
+  animation-duration: var(--viz-duration, 2.2s);
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
   will-change: transform, opacity;

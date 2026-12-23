@@ -38,6 +38,7 @@ import {
   LabMetricCard,
   LabParameterPanel,
   LabSliderControlConfig,
+  LabTelemetryStrip,
   LabTheoryDisclosureCard,
   LabValidationAlerts,
   LabWorkbenchShell,
@@ -516,7 +517,7 @@ export function ThermodynamicsLab() {
         }}
         className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded transition-colors cursor-pointer ${
           activeModule === 'real-gas-pvt'
-            ? 'bg-amber-600 text-white shadow-xs'
+            ? 'bg-amber-600 text-white'
             : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
         }`}
       >
@@ -543,7 +544,7 @@ export function ThermodynamicsLab() {
         }}
         className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded transition-colors cursor-pointer ${
           activeModule === 'binary-vle'
-            ? 'bg-amber-600 text-white shadow-xs'
+            ? 'bg-amber-600 text-white'
             : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
         }`}
       >
@@ -555,11 +556,11 @@ export function ThermodynamicsLab() {
 
   const parameterPanel =
     activeModule === 'real-gas-pvt' ? (
-      <div className="space-y-3" data-testid="thermo-pvt-left-col">
-        {/* Reference Fluid Selector Card */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 space-y-2">
+      <div className="divide-y divide-slate-200 dark:divide-slate-800" data-testid="thermo-pvt-left-col">
+        {/* Reference Fluid Selector Rail Section */}
+        <div className="p-4 space-y-2">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+            <h2 className="text-xs font-semibold tracking-tight text-slate-900 dark:text-slate-100">
               Reference Chemical Species (NIST)
             </h2>
             <span className="text-[10px] font-mono font-semibold text-amber-700 dark:text-amber-400">
@@ -575,24 +576,24 @@ export function ThermodynamicsLab() {
                   key={fid}
                   type="button"
                   onClick={() => handleSelectFluid(fid)}
-                  className={`rounded-lg border p-2 text-left transition cursor-pointer ${
+                  className={`rounded-md border p-2 text-left transition cursor-pointer ${
                     isSelected
                       ? 'border-amber-600 bg-amber-50/80 dark:bg-amber-950/50 text-amber-950 dark:text-amber-100'
-                      : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
+                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-xs font-bold text-slate-900 dark:text-slate-100">
                       <MathInline latex={fl.formulaLatex} />
                     </span>
-                    <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-400">
+                    <span className="text-[10px] font-mono tabular-nums font-semibold text-amber-700 dark:text-amber-400">
                       ω={fl.omega.toFixed(2)}
                     </span>
                   </div>
                   <div className="mt-0.5 text-[11px] font-semibold text-slate-800 dark:text-slate-200 truncate">
                     {fl.name}
                   </div>
-                  <div className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                  <div className="font-mono text-[10px] tabular-nums text-slate-500 dark:text-slate-400">
                     {fl.Tc_K.toFixed(0)} K · {fl.Pc_bar.toFixed(1)} bar
                   </div>
                 </button>
@@ -609,14 +610,13 @@ export function ThermodynamicsLab() {
           values={pvtPanelValues}
           onChange={handlePvtPanelChange}
           onReset={handleReset}
-          className="lg:static lg:max-h-none lg:overflow-visible"
           footerContent={
             <div className="space-y-2 pt-1">
               <div className="flex items-center justify-between text-[11px]">
                 <span className="font-semibold text-slate-700 dark:text-slate-300">
                   Cubic Root Branch (<MathInline latex="Z > B" />)
                 </span>
-                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+                <span className="font-mono text-[10px] tabular-nums text-slate-600 dark:text-slate-400">
                   {pvtResults.rootDiagnosis.hasMultipleValidRoots ? '3 Roots' : '1 Root'}
                 </span>
               </div>
@@ -624,7 +624,7 @@ export function ThermodynamicsLab() {
                 <button
                   type="button"
                   onClick={() => handleSelectRootPreference('vapor')}
-                  className={`rounded-lg border px-2 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  className={`rounded-md border px-2 py-1.5 text-xs font-semibold transition cursor-pointer ${
                     pvtInputs.rootPreference !== 'liquid'
                       ? 'border-amber-600 bg-amber-600 text-white'
                       : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
@@ -636,7 +636,7 @@ export function ThermodynamicsLab() {
                   type="button"
                   onClick={() => handleSelectRootPreference('liquid')}
                   disabled={!pvtResults.rootDiagnosis.hasMultipleValidRoots}
-                  className={`rounded-lg border px-2 py-1.5 text-xs font-semibold transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                  className={`rounded-md border px-2 py-1.5 text-xs font-semibold transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                     pvtInputs.rootPreference === 'liquid' &&
                     pvtResults.rootDiagnosis.hasMultipleValidRoots
                       ? 'border-amber-600 bg-amber-600 text-white'
@@ -709,22 +709,13 @@ export function ThermodynamicsLab() {
         aria-labelledby="tab-real-gas-pvt"
         data-testid="thermo-pvt-right-col"
       >
-        <PVTExperimentPanel
-          results={pvtResults}
-          constraints={pvtConstraints}
-          evaluation={pvtEvaluation}
-          onUpdateConstraints={(patch) => setPvtConstraints((prev) => ({ ...prev, ...patch }))}
-        />
-
-        <PureFluidPVTSchematic results={pvtResults} />
-
-        {/* 4 Primary KPI Cards */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {/* 4-Column Primary PVT Telemetry Strip */}
+        <LabTelemetryStrip columns={4}>
           <LabMetricCard
             label="Compressibility ($Z = Pv/RT$)"
             value={pvtResults.compressibilityFactor_Z.toFixed(4)}
             subtext={`Ideal Z = 1.000 (${pvtResults.regime})`}
-            valueClassName="text-2xl text-amber-700 dark:text-amber-400"
+            valueClassName="text-amber-700 dark:text-amber-400"
             testId="kpi-pvt-z"
           />
           <LabMetricCard
@@ -749,17 +740,109 @@ export function ThermodynamicsLab() {
             }
             valueClassName={
               Math.abs(pvtResults.volumeDeviationPercent) > 15
-                ? 'text-2xl text-amber-700 dark:text-amber-400'
-                : 'text-2xl text-slate-900 dark:text-slate-100'
+                ? 'text-amber-700 dark:text-amber-400'
+                : 'text-slate-900 dark:text-slate-100'
             }
             testId="kpi-pvt-deviation"
           />
-        </div>
+        </LabTelemetryStrip>
+
+        {/* Live PVT Cylinder Schematic */}
+        <PureFluidPVTSchematic results={pvtResults} />
+
+        {/* Primary PVT Operating Charts */}
+        <PureFluidPVTCharts
+          results={pvtResults}
+          pressureSweepSeries={pressureSweepSeries}
+          isothermData={isothermData}
+          savedScenarios={savedPvtScenarios}
+          onRemoveScenario={(id) =>
+            setSavedPvtScenarios((prev) => prev.filter((s) => s.id !== id))
+          }
+          onClearScenarios={() => setSavedPvtScenarios([])}
+          renderSection="charts"
+        />
+      </div>
+    ) : (
+      <div
+        className="space-y-4"
+        role="tabpanel"
+        id="panel-binary-vle"
+        aria-labelledby="tab-binary-vle"
+        data-testid="thermo-vle-right-col"
+      >
+        {/* 4-Column Primary VLE Telemetry Strip */}
+        <LabTelemetryStrip columns={4}>
+          <LabMetricCard
+            label="Bubble Pressure ($P_{\mathrm{bubble}}$)"
+            value={`${vleResults.bubblePressure_kPa.toFixed(2)} kPa`}
+            subtext={`First bubble at y_A = ${vleResults.equilibriumVapor_yA.toFixed(4)}`}
+            valueClassName="text-amber-700 dark:text-amber-400"
+            testId="kpi-vle-pbubble"
+          />
+          <LabMetricCard
+            label="Vapor Composition ($y_A$)"
+            value={vleResults.equilibriumVapor_yA.toFixed(4)}
+            subtext={`y_B = ${vleResults.equilibriumVapor_yB.toFixed(4)} (x_A = ${vleResults.xA.toFixed(2)})`}
+            valueClassName="text-amber-700 dark:text-amber-400"
+            testId="kpi-vle-ya"
+          />
+          <LabMetricCard
+            label="Dew Pressure ($P_{\mathrm{dew}}$)"
+            value={`${vleResults.dewPressureAtComposition_kPa.toFixed(2)} kPa`}
+            subtext={`First drop at x_A,dew = ${vleResults.equilibriumLiquidAtDew_xA.toFixed(4)}`}
+            testId="kpi-vle-pdew"
+          />
+          <LabMetricCard
+            label={`Cell State @ $P_{\\mathrm{sys}} = ${vleResults.systemPressure_kPa.toFixed(1)}\\,\\mathrm{kPa}$`}
+            value={
+              vleResults.phaseStateAtSystemPressure === 'Two-Phase Vapor–Liquid Equilibrium'
+                ? `2-Phase (V/F = ${(vleResults.vaporMoleFraction_betaV * 100).toFixed(0)}%)`
+                : vleResults.phaseStateAtSystemPressure === 'Compressed (Subcooled) Liquid'
+                  ? 'Subcooled Liquid'
+                  : 'Superheated Vapor'
+            }
+            subtext={
+              vleResults.tieLineLiquid_xA !== null && vleResults.tieLineVapor_yA !== null
+                ? `Tie-line: x_A = ${vleResults.tieLineLiquid_xA.toFixed(3)}, y_A = ${vleResults.tieLineVapor_yA.toFixed(3)}`
+                : 'Single-phase region'
+            }
+            valueClassName="text-amber-800 dark:text-amber-300"
+            testId="kpi-vle-cell-state"
+          />
+        </LabTelemetryStrip>
+
+        {/* Live Binary VLE Flash Cell Schematic */}
+        <BinaryVLESchematic results={vleResults} />
+
+        {/* Primary P-x-y & y-x Operating Charts */}
+        <BinaryVLECharts
+          results={vleResults}
+          pxySeries={pxySeries}
+          savedScenarios={savedVleScenarios}
+          onRemoveScenario={(id) =>
+            setSavedVleScenarios((prev) => prev.filter((s) => s.id !== id))
+          }
+          onClearScenarios={() => setSavedVleScenarios([])}
+          renderSection="charts"
+        />
+      </div>
+    );
+
+  const analyzeContent =
+    activeModule === 'real-gas-pvt' ? (
+      <div className="space-y-5">
+        <PVTExperimentPanel
+          results={pvtResults}
+          constraints={pvtConstraints}
+          evaluation={pvtEvaluation}
+          onUpdateConstraints={(patch) => setPvtConstraints((prev) => ({ ...prev, ...patch }))}
+        />
 
         {/* Multi-Root Diagnostic Strip */}
         {pvtResults.rootDiagnosis.hasMultipleValidRoots && (
           <div
-            className="rounded-xl border border-purple-200 dark:border-purple-800 bg-purple-50/70 dark:bg-purple-950/35 p-3.5 text-xs text-purple-950 dark:text-purple-100"
+            className="rounded-lg border border-purple-200 dark:border-purple-800 bg-purple-50/70 dark:bg-purple-950/35 p-3.5 text-xs text-purple-950 dark:text-purple-100"
             data-testid="pvt-multi-root-diagnostic"
           >
             <div className="font-bold">
@@ -790,7 +873,7 @@ export function ThermodynamicsLab() {
           summary="Reduced coordinates ($T_r, P_r$) & dimensionless PR groups ($A, B$)"
           testId="thermo-pvt-additional-metrics"
         >
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 pt-2">
+          <LabTelemetryStrip columns={2}>
             <LabMetricCard
               label="Reduced Coordinates ($T_r, P_r$)"
               value={`${pvtResults.reducedTemperature_Tr.toFixed(3)} / ${pvtResults.reducedPressure_Pr.toFixed(3)}`}
@@ -801,114 +884,9 @@ export function ThermodynamicsLab() {
               value={`${pvtResults.dimensionless_A.toFixed(4)} / ${pvtResults.dimensionless_B.toFixed(4)}`}
               subtext={`Max cubic residual $|f(Z)|$ = ${pvtResults.rootDiagnosis.maxResidual.toExponential(1)}`}
             />
-          </div>
+          </LabTelemetryStrip>
         </LabAdditionalMetricsDisclosure>
 
-        <PureFluidPVTCharts
-          results={pvtResults}
-          pressureSweepSeries={pressureSweepSeries}
-          isothermData={isothermData}
-          savedScenarios={savedPvtScenarios}
-          onRemoveScenario={(id) =>
-            setSavedPvtScenarios((prev) => prev.filter((s) => s.id !== id))
-          }
-          onClearScenarios={() => setSavedPvtScenarios([])}
-          renderSection="charts"
-        />
-      </div>
-    ) : (
-      <div
-        className="space-y-4"
-        role="tabpanel"
-        id="panel-binary-vle"
-        aria-labelledby="tab-binary-vle"
-        data-testid="thermo-vle-right-col"
-      >
-        <VLEExperimentPanel
-          results={vleResults}
-          constraints={vleConstraints}
-          evaluation={vleEvaluation}
-          onUpdateConstraints={(patch) => setVleConstraints((prev) => ({ ...prev, ...patch }))}
-        />
-
-        <BinaryVLESchematic results={vleResults} />
-
-        {/* 4 Primary KPI Cards */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <LabMetricCard
-            label="Bubble Pressure ($P_{\mathrm{bubble}}$)"
-            value={`${vleResults.bubblePressure_kPa.toFixed(2)} kPa`}
-            subtext={`First bubble at y_A = ${vleResults.equilibriumVapor_yA.toFixed(4)}`}
-            valueClassName="text-2xl text-amber-700 dark:text-amber-400"
-            testId="kpi-vle-pbubble"
-          />
-          <LabMetricCard
-            label="Vapor Composition ($y_A$)"
-            value={vleResults.equilibriumVapor_yA.toFixed(4)}
-            subtext={`y_B = ${vleResults.equilibriumVapor_yB.toFixed(4)} (x_A = ${vleResults.xA.toFixed(2)})`}
-            valueClassName="text-2xl text-amber-700 dark:text-amber-400"
-            testId="kpi-vle-ya"
-          />
-          <LabMetricCard
-            label="Dew Pressure ($P_{\mathrm{dew}}$)"
-            value={`${vleResults.dewPressureAtComposition_kPa.toFixed(2)} kPa`}
-            subtext={`First drop at x_A,dew = ${vleResults.equilibriumLiquidAtDew_xA.toFixed(4)}`}
-            testId="kpi-vle-pdew"
-          />
-          <LabMetricCard
-            label={`Cell State @ $P_{\\mathrm{sys}} = ${vleResults.systemPressure_kPa.toFixed(1)}\\,\\mathrm{kPa}$`}
-            value={
-              vleResults.phaseStateAtSystemPressure === 'Two-Phase Vapor–Liquid Equilibrium'
-                ? `2-Phase (V/F = ${(vleResults.vaporMoleFraction_betaV * 100).toFixed(0)}%)`
-                : vleResults.phaseStateAtSystemPressure === 'Compressed (Subcooled) Liquid'
-                  ? 'Subcooled Liquid'
-                  : 'Superheated Vapor'
-            }
-            subtext={
-              vleResults.tieLineLiquid_xA !== null && vleResults.tieLineVapor_yA !== null
-                ? `Tie-line: x_A = ${vleResults.tieLineLiquid_xA.toFixed(3)}, y_A = ${vleResults.tieLineVapor_yA.toFixed(3)}`
-                : 'Single-phase region'
-            }
-            valueClassName="text-xl text-amber-800 dark:text-amber-300"
-            testId="kpi-vle-cell-state"
-          />
-        </div>
-
-        <LabAdditionalMetricsDisclosure
-          count={2}
-          summary="Partial pressures ($p_A / p_B$) & relative volatility ($\alpha_{AB}$)"
-          testId="thermo-vle-additional-metrics"
-        >
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 pt-2">
-            <LabMetricCard
-              label="Partial Pressures ($p_A / p_B$)"
-              value={`${vleResults.partialPressureA_kPa.toFixed(1)} / ${vleResults.partialPressureB_kPa.toFixed(1)} kPa`}
-              subtext={`Sum p_A + p_B = ${vleResults.bubblePressure_kPa.toFixed(2)} kPa`}
-            />
-            <LabMetricCard
-              label="Relative Volatility ($\alpha_{AB} = P_A^{\mathrm{sat}}/P_B^{\mathrm{sat}}$)"
-              value={vleResults.relativeVolatility_alphaAB.toFixed(3)}
-              subtext={`More volatile: ${vleResults.moreVolatileComponent}`}
-            />
-          </div>
-        </LabAdditionalMetricsDisclosure>
-
-        <BinaryVLECharts
-          results={vleResults}
-          pxySeries={pxySeries}
-          savedScenarios={savedVleScenarios}
-          onRemoveScenario={(id) =>
-            setSavedVleScenarios((prev) => prev.filter((s) => s.id !== id))
-          }
-          onClearScenarios={() => setSavedVleScenarios([])}
-          renderSection="charts"
-        />
-      </div>
-    );
-
-  const analyzeContent =
-    activeModule === 'real-gas-pvt' ? (
-      <div className="space-y-5">
         <PureFluidPVTCharts
           results={pvtResults}
           pressureSweepSeries={pressureSweepSeries}
@@ -924,7 +902,7 @@ export function ThermodynamicsLab() {
           onClearScenarios={() => setSavedPvtScenarios([])}
           renderSection="saved"
         />
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-2 text-xs text-slate-700 dark:text-slate-300">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 space-y-2 text-xs text-slate-700 dark:text-slate-300">
           <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             NIST Reference Context — {pvtResults.fluid.name} ({pvtResults.fluid.formula})
           </h3>
@@ -936,6 +914,32 @@ export function ThermodynamicsLab() {
       </div>
     ) : (
       <div className="space-y-5">
+        <VLEExperimentPanel
+          results={vleResults}
+          constraints={vleConstraints}
+          evaluation={vleEvaluation}
+          onUpdateConstraints={(patch) => setVleConstraints((prev) => ({ ...prev, ...patch }))}
+        />
+
+        <LabAdditionalMetricsDisclosure
+          count={2}
+          summary="Partial pressures ($p_A / p_B$) & relative volatility ($\alpha_{AB}$)"
+          testId="thermo-vle-additional-metrics"
+        >
+          <LabTelemetryStrip columns={2}>
+            <LabMetricCard
+              label="Partial Pressures ($p_A / p_B$)"
+              value={`${vleResults.partialPressureA_kPa.toFixed(1)} / ${vleResults.partialPressureB_kPa.toFixed(1)} kPa`}
+              subtext={`Sum p_A + p_B = ${vleResults.bubblePressure_kPa.toFixed(2)} kPa`}
+            />
+            <LabMetricCard
+              label="Relative Volatility ($\alpha_{AB} = P_A^{\mathrm{sat}}/P_B^{\mathrm{sat}}$)"
+              value={vleResults.relativeVolatility_alphaAB.toFixed(3)}
+              subtext={`More volatile: ${vleResults.moreVolatileComponent}`}
+            />
+          </LabTelemetryStrip>
+        </LabAdditionalMetricsDisclosure>
+
         <BinaryVLECharts
           results={vleResults}
           pxySeries={pxySeries}
@@ -1179,6 +1183,12 @@ export function ThermodynamicsLab() {
         onReset={handleReset}
         savedRunsCount={
           activeModule === 'real-gas-pvt' ? savedPvtScenarios.length : savedVleScenarios.length
+        }
+        analyzeExperimentStatus={
+          (activeModule === 'real-gas-pvt' ? pvtEvaluation.status : vleEvaluation.status) ===
+          'meets_all'
+            ? 'passed'
+            : 'active'
         }
         toolbarExtra={toolbarExtra}
         parameterPanel={parameterPanel}
