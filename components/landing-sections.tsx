@@ -183,12 +183,14 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
                 </div>
 
                 {/* Governing Equation Line */}
-                <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-800 dark:text-slate-200 overflow-x-auto">
-                  {module.governingEquationLatex ? (
-                    <MathInline latex={module.governingEquationLatex} />
-                  ) : (
-                    <span className="font-mono">{module.governingEquation}</span>
-                  )}
+                <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800">
+                  <div className="py-1.5 text-xs leading-normal text-slate-800 dark:text-slate-200 overflow-x-auto overflow-y-hidden no-scrollbar whitespace-nowrap">
+                    {module.governingEquationLatex ? (
+                      <MathInline latex={module.governingEquationLatex} className="leading-normal" />
+                    ) : (
+                      <span className="font-mono">{module.governingEquation}</span>
+                    )}
+                  </div>
                 </div>
               </button>
             </article>

@@ -221,9 +221,9 @@ export function LabsDirectory({ onOpenLab }: LabsDirectoryProps) {
                   </div>
 
                   {/* Governing Equation */}
-                  <div className="py-2 px-3 rounded-md bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 text-xs text-slate-800 dark:text-slate-200 overflow-x-auto">
+                  <div className="py-2.5 px-3 rounded-md bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 text-xs leading-normal text-slate-800 dark:text-slate-200 overflow-x-auto overflow-y-hidden no-scrollbar whitespace-nowrap">
                     {module.governingEquationLatex ? (
-                      <MathInline latex={module.governingEquationLatex} />
+                      <MathInline latex={module.governingEquationLatex} className="leading-normal" />
                     ) : (
                       <span className="font-mono">{module.governingEquation}</span>
                     )}

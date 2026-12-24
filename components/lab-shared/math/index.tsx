@@ -19,7 +19,7 @@ export function MathInline({ latex, className = '', ariaLabel }: MathInlineProps
   return (
     <span
       {...(ariaLabel ? { 'aria-label': ariaLabel } : {})}
-      className={`normal-case inline-block align-baseline leading-none ${className}`}
+      className={`normal-case inline-block align-baseline ${className.includes('leading-') ? '' : 'leading-none'} ${className}`.trim()}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
@@ -48,12 +48,12 @@ export function MathBlock({
   return (
     <div
       {...(ariaLabel ? { 'aria-label': ariaLabel } : {})}
-      className={`normal-case relative flex w-full items-center gap-3 overflow-x-auto py-1.5 ${
+      className={`normal-case relative flex w-full items-center gap-3 overflow-x-auto overflow-y-hidden subtle-scrollbar py-1.5 ${
         align === 'center' ? 'justify-center' : 'justify-start'
       } ${className}`}
     >
       <div
-        className="min-w-0 max-w-full overflow-x-auto py-0.5 text-[0.95rem] text-slate-900 dark:text-slate-100 [&_.katex-display]:my-0.5 [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden"
+        className="min-w-0 max-w-full overflow-x-auto overflow-y-hidden subtle-scrollbar py-1 leading-normal text-[0.95rem] text-slate-900 dark:text-slate-100 [&_.katex-display]:my-0.5 [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden"
         dangerouslySetInnerHTML={{ __html: html }}
       />
       {equationNumber && (

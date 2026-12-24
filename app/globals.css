@@ -9,6 +9,7 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     /* Entrolume Design System Semantic Tokens (Light) */
     --entrolume-navy: #0f172a;
     --entrolume-navy-elevated: #1e293b;
@@ -54,6 +55,7 @@
   }
 
   .dark {
+    color-scheme: dark;
     --entrolume-bg: #020617;
     --entrolume-surface: #0f172a;
     --entrolume-surface-muted: #1e293b;
@@ -241,6 +243,7 @@
 }
 .subtle-scrollbar::-webkit-scrollbar {
   width: 6px;
+  height: 5px;
 }
 .subtle-scrollbar::-webkit-scrollbar-track {
   background: transparent;
@@ -385,7 +388,7 @@
   margin: 0.35em 0 !important;
   overflow-x: auto;
   overflow-y: hidden;
-  padding-bottom: 0.15rem;
+  padding: 0.25rem 0;
 }
 
 .katex {
