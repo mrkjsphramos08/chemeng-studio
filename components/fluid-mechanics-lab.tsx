@@ -1,5 +1,8 @@
 'use client';
 
+import { bindStudy } from '@/lib/study/model';
+import { pipe } from '@/lib/study/transport';
+
 import React, { useMemo, useState } from 'react';
 import {
   DEFAULT_FLUID_MECHANICS_INPUTS,
@@ -451,14 +454,10 @@ export function FluidMechanicsLab() {
       ? 'text-amber-700 dark:text-amber-400'
       : 'text-slate-600 dark:text-slate-400';
 
-  const frictionSplitMajorPct =
-    results.totalFrictionHeadLoss_m > 0
-      ? (results.majorHeadLoss_m / results.totalFrictionHeadLoss_m) * 100
-      : 0;
-
   return (
     <div data-testid="fluid-mechanics-lab-workspace">
       <LabWorkbenchShell
+        study={bindStudy(pipe, inputs, results, handleApplyGuidedInputs)}
         labId="fluid-mechanics"
         labCode="02"
         labTitle="Fluid Flow & Pipe Hydraulics Virtual Laboratory"
@@ -666,6 +665,8 @@ export function FluidMechanicsLab() {
               </LabTelemetryStrip>
             </LabAdditionalMetricsDisclosure>
 
+            <div id="study-plots" />
+
             <FluidMechanicsCharts
               section="analyze"
               inputs={inputs}
@@ -678,125 +679,10 @@ export function FluidMechanicsLab() {
               onLoadScenario={handleApplyGuidedInputs}
               onClearScenarios={handleClearScenarios}
             />
-
-            {/* Live Hydraulic Interpretation Card */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 flex flex-col justify-between">
-              <div>
-                <h3 className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-100 mb-3">
-                  Physical Analysis of Current Hydraulic State
-                </h3>
-
-                {results.isValid ? (
-                  results.flowRegime === 'Zero Flow' ? (
-                    <div className="space-y-2.5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                      <p>
-                        Volumetric flow rate is zero (<MathInline latex="Q = 0\text{ L/s}" />), so
-                        fluid velocity and all viscous/turbulent friction losses vanish (
-                        <MathInline latex="h_f = h_m = 0\text{ m}" />,{' '}
-                        <MathInline latex="\Delta P_{\mathrm{f}} = 0.00\text{ kPa}" />).
-                      </p>
-                      <p>
-                        To hold the static liquid column across{' '}
-                        <span className="font-mono text-xs">
-                          <MathInline latex="\Delta z" /> = {inputs.elevationDiff_m.toFixed(1)} m
-                        </span>
-                        , the required static head is{' '}
-                        <strong className="font-mono text-slate-900 dark:text-slate-100">
-                          <MathInline latex="H" /> = {results.requiredPumpHead_m.toFixed(2)} m
-                        </strong>{' '}
-                        (<span className="font-mono text-xs">{results.elevationPressure_kPa.toFixed(2)} kPa</span>),
-                        with zero hydraulic or shaft power delivered to a flowing stream.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="space-y-2.5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                      <p>
-                        At{' '}
-                        <span className="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
-                          <MathInline latex="v" /> = {results.velocity_m_s.toFixed(2)} m/s
-                        </span>{' '}
-                        in a{' '}
-                        <span className="font-mono text-xs">
-                          <MathInline latex="D" /> = {inputs.diameter_m.toFixed(3)} m
-                        </span>{' '}
-                        pipe, the Reynolds number is{' '}
-                        <strong className="font-mono text-slate-900 dark:text-slate-100">
-                          <MathInline latex="\mathrm{Re}" /> ={' '}
-                          {Math.round(results.reynoldsNumber).toLocaleString()}
-                        </strong>{' '}
-                        ({results.flowRegime} regime). Using{' '}
-                        <span className="font-medium text-slate-900 dark:text-slate-100">
-                          {results.frictionCorrelationUsed}
-                        </span>
-                        , Darcy friction factor is{' '}
-                        <strong className="font-mono text-blue-700 dark:text-blue-400">
-                          <MathInline latex="f_D" /> = {results.darcyFrictionFactor.toFixed(4)}
-                        </strong>{' '}
-                        (Fanning{' '}
-                        <span className="font-mono text-xs">
-                          <MathInline latex="f_F" /> = {results.fanningFrictionFactor.toFixed(4)}
-                        </span>
-                        ).
-                      </p>
-                      <p>
-                        Total frictional head loss is{' '}
-                        <strong className="font-mono text-slate-900 dark:text-slate-100">
-                          {(results.majorHeadLoss_m + results.minorHeadLoss_m).toFixed(2)} m
-                        </strong>{' '}
-                        (yielding{' '}
-                        <strong className="font-mono text-rose-700 dark:text-rose-400">
-                          <MathInline latex="\Delta P_{\mathrm{f}}" /> ={' '}
-                          {results.frictionalPressureLoss_kPa.toFixed(2)} kPa
-                        </strong>
-                        ), where major wall friction contributes{' '}
-                        <span className="font-mono text-xs font-semibold">
-                          {frictionSplitMajorPct.toFixed(1)}%
-                        </span>{' '}
-                        (<MathInline latex="h_f" /> = {results.majorHeadLoss_m.toFixed(2)} m) and
-                        minor fitting losses contribute{' '}
-                        <span className="font-mono text-xs font-semibold">
-                          {(100 - frictionSplitMajorPct).toFixed(1)}%
-                        </span>{' '}
-                        (<MathInline latex="h_m" /> = {results.minorHeadLoss_m.toFixed(2)} m).
-                      </p>
-                      <p>
-                        Including static elevation lift (
-                        <span className="font-mono text-xs">
-                          <MathInline latex="\Delta z" /> = {inputs.elevationDiff_m.toFixed(1)} m
-                        </span>
-                        ), the pump must supply{' '}
-                        <strong className="font-mono text-blue-700 dark:text-blue-400">
-                          <MathInline latex="H" /> = {results.requiredPumpHead_m.toFixed(2)} m
-                        </strong>{' '}
-                        and{' '}
-                        <strong className="font-mono text-slate-900 dark:text-slate-100">
-                          <MathInline latex="P_s" /> = {results.shaftPower_kW.toFixed(2)} kW
-                        </strong>{' '}
-                        of shaft power at <MathInline latex="\eta" /> = {inputs.pumpEfficiency_pct}%.
-                      </p>
-                    </div>
-                  )
-                ) : (
-                  <p className="text-sm text-rose-700 dark:text-rose-400 font-medium">
-                    Simulation paused: resolve the physical input validation errors above to compute
-                    Reynolds numbers, friction factors, and pumping requirements.
-                  </p>
-                )}
-              </div>
-
-              <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums">
-                <span>
-                  <MathInline latex="f_D = 4 f_F" /> (Darcy–Weisbach vs. Fanning convention verified)
-                </span>
-                <span>
-                  SI Units Verified (<MathInline latex="\rho g Q H" />)
-                </span>
-              </div>
-            </div>
           </div>
         }
         learnContent={
-          <div className="space-y-5" data-testid="fluid-learning-panel">
+          { reference: (<div className="space-y-5" data-testid="fluid-learning-panel">
             <LabAssumptionsCard
               eyebrow="Model Scope & Limitations · Steady Pipe Hydraulics"
               title="Documented Engineering Assumptions"
@@ -804,6 +690,7 @@ export function FluidMechanicsLab() {
             />
 
             <LabTheoryDisclosureCard
+              defaultExpanded
               eyebrow="Conceptual Reference · Core Variables & Physical Meaning"
               title="Understanding Darcy–Weisbach & Colebrook–White Hydraulics"
               subtitle="From pipe velocity and Reynolds number ($\mathrm{Re}$) to friction factor correlations, major/minor head losses, and mechanical energy balances."
@@ -815,8 +702,8 @@ export function FluidMechanicsLab() {
                   body: (
                     <>
                       <MathInline latex="\mathrm{Re} = \frac{\rho v D}{\mu}" /> compares inertial to
-                      viscous forces. Flow is Laminar below <MathInline latex="2,100" />, Transitional
-                      in <MathInline latex="2,100\text{–}4,000" />, and Turbulent above{' '}
+                      viscous forces. For positive flow, the model uses laminar below <MathInline latex="2,100" />, transitional
+                      in <MathInline latex="2,100\text{–}4,000" />, and turbulent above{' '}
                       <MathInline latex="4,000" />.
                     </>
                   ),
@@ -900,6 +787,7 @@ export function FluidMechanicsLab() {
                       latex:
                         '\\frac{1}{\\sqrt{f_D}} = -2 \\log_{10}\\!\\left( \\frac{\\varepsilon / D}{3.7} + \\frac{2.51}{\\mathrm{Re}\\sqrt{f_D}} \\right)',
                       equationNumber: '5',
+                      note: 'The solver also uses this correlation as an uncertain estimate across the transition range. At zero flow no friction correlation is needed.',
                       tone: 'teal',
                     },
                     {
@@ -947,13 +835,13 @@ export function FluidMechanicsLab() {
                 },
               ]}
             />
-
-            <LabGuidedInquiryCard<FluidMechanicsInputs>
+          </div>), practice: (
+          <LabGuidedInquiryCard<FluidMechanicsInputs>
               questions={FLUID_GUIDED_EXPLORATION_QUESTIONS}
               onApplyInputs={handleApplyGuidedInputs}
               derivationHeading="Hydraulic & Mechanical Energy Derivation"
             />
-          </div>
+        ) }
         }
       />
     </div>

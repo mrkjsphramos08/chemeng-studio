@@ -302,7 +302,7 @@ export function RefluxSensitivityChart({
                 isAnimationActive={false}
               />
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="fractionalStages_N"
                 name="Fractional Stages N_frac"
                 stroke="#14B8A6"
@@ -418,7 +418,7 @@ export function RefluxSensitivityChart({
                 )}
 
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="rectifyingVapor_V_kmol_h"
                 name="Rectifying Vapor V = (R+1)D (kmol/h)"
                 stroke="#14B8A6"
@@ -427,7 +427,7 @@ export function RefluxSensitivityChart({
                 isAnimationActive={false}
               />
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="strippingVapor_Vbar_kmol_h"
                 name="Stripping Vapor V̄ (kmol/h)"
                 stroke="var(--chart-axis)"

@@ -1,5 +1,8 @@
 'use client';
 
+import { bindStudy } from '@/lib/study/model';
+import { column } from '@/lib/study/conversion';
+
 import React, { useMemo, useState } from 'react';
 import {
   DEFAULT_DISTILLATION_INPUTS,
@@ -278,12 +281,14 @@ export function DistillationLab() {
   };
 
   const handleReset = () => {
+    stageProbe.clearAll();
     setSelectedPresetId('baseline-moderate-alpha');
     setInputs({ ...DEFAULT_DISTILLATION_INPUTS });
     setDesignConstraints({ ...DEFAULT_DISTILLATION_CONSTRAINTS });
   };
 
   const handleSelectPreset = (presetId: string) => {
+    stageProbe.clearAll();
     const found = DISTILLATION_PRESETS.find((p) => p.id === presetId);
     if (found) {
       setSelectedPresetId(found.id);
@@ -440,6 +445,7 @@ export function DistillationLab() {
   return (
     <div data-testid="distillation-lab-workspace">
       <LabWorkbenchShell
+        study={bindStudy(column, inputs, results, handleApplyGuidedInputs)}
         labId="distillation"
         labCode="04"
         labTitle="Distillation & Separation Processes Virtual Laboratory"
@@ -717,7 +723,7 @@ export function DistillationLab() {
                     !results.isValid
                       ? 'Invalid'
                       : materialBalance.isBalanced
-                      ? 'Balanced (0.00 Δ)'
+                      ? 'Balanced within tolerance'
                       : 'Check Balance'
                   }
                   subtext={
@@ -729,6 +735,7 @@ export function DistillationLab() {
                 />
               </LabTelemetryStrip>
             </LabAdditionalMetricsDisclosure>
+            <div id="study-plots" />
             <DistillationCharts
               inputs={inputs}
               results={results}
@@ -743,114 +750,10 @@ export function DistillationLab() {
               refluxSensitivity={refluxSensitivity}
               scenarioComparison={scenarioComparison}
             />
-
-            {/* Live Physical Interpretation Card */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 flex flex-col justify-between">
-              <div>
-                <h3 className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-100 mb-3">
-                  Physical Analysis of Current Binary Separation State
-                </h3>
-
-                {results.isValid ? (
-                  <div className="space-y-2.5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                    <p>
-                      Separating{' '}
-                      <strong className="font-mono text-slate-900 dark:text-slate-100">
-                        <MathInline latex="F" /> = {inputs.feedFlow_kmol_h.toFixed(1)} kmol/h
-                      </strong>{' '}
-                      of feed (<MathInline latex="z_F" /> ={' '}
-                      <span className="font-mono">{inputs.feedComposition_zF.toFixed(2)}</span>)
-                      into distillate (<MathInline latex="x_D" /> ={' '}
-                      <span className="font-mono">{inputs.distillateComposition_xD.toFixed(2)}</span>)
-                      and bottoms (<MathInline latex="x_B" /> ={' '}
-                      <span className="font-mono">{inputs.bottomsComposition_xB.toFixed(2)}</span>)
-                      yields{' '}
-                      <strong className="font-mono text-indigo-700 dark:text-indigo-400">
-                        <MathInline latex="D" /> = {materialBalance.distillateFlow_kmol_h.toFixed(2)} kmol/h
-                      </strong>{' '}
-                      and{' '}
-                      <strong className="font-mono text-slate-900 dark:text-slate-100">
-                        <MathInline latex="B" /> = {materialBalance.bottomsFlow_kmol_h.toFixed(2)} kmol/h
-                      </strong>
-                      , recovering{' '}
-                      <strong className="font-mono text-slate-900 dark:text-slate-100">
-                        {materialBalance.lightRecoveryInDistillate_pct.toFixed(1)}%
-                      </strong>{' '}
-                      of Component A in the overhead distillate.
-                    </p>
-
-                    <p>
-                      At relative volatility{' '}
-                      <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
-                        <MathInline latex="\alpha" /> = {inputs.relativeVolatility_alpha.toFixed(2)}
-                      </span>{' '}
-                      and feed quality{' '}
-                      <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
-                        <MathInline latex="q" /> = {inputs.feedQuality_q.toFixed(2)}
-                      </span>
-                      , the minimum reflux ratio is{' '}
-                      <strong className="font-mono text-slate-900 dark:text-slate-100">
-                        <MathInline latex="R_{\min}" /> ={' '}
-                        {minimumReflux.minimumRefluxRatio_Rmin !== null
-                          ? minimumReflux.minimumRefluxRatio_Rmin.toFixed(3)
-                          : '—'}
-                      </strong>{' '}
-                      and the Fenske total-reflux minimum stage limit is{' '}
-                      <strong className="font-mono text-slate-900 dark:text-slate-100">
-                        <MathInline latex="N_{\min}" /> ={' '}
-                        {minimumReflux.fenskeMinimumStages_Nmin !== null
-                          ? minimumReflux.fenskeMinimumStages_Nmin.toFixed(2)
-                          : '—'}
-                      </strong>
-                      .
-                    </p>
-
-                    {stageCalculation.converged &&
-                    stageCalculation.totalTheoreticalStages !== null &&
-                    stageCalculation.fractionalTheoreticalStages !== null ? (
-                      <p>
-                        Operating at{' '}
-                        <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
-                          <MathInline latex="R" /> = {inputs.refluxRatio_R.toFixed(2)} (
-                          {(minimumReflux.operatingToMinRefluxRatio ?? 1).toFixed(2)}×{' '}
-                          <MathInline latex="R_{\min}" />)
-                        </span>{' '}
-                        requires{' '}
-                        <strong className="font-mono text-indigo-700 dark:text-indigo-400">
-                          {stageCalculation.totalTheoreticalStages} graphical equilibrium stages (
-                          {stageCalculation.fractionalTheoreticalStages.toFixed(2)} fractional stages)
-                        </strong>{' '}
-                        with optimal feed entry at{' '}
-                        <strong className="font-mono text-slate-900 dark:text-slate-100">
-                          Stage <MathInline latex="N_F" /> = {stageCalculation.feedStageNumber}
-                        </strong>{' '}
-                        ({stageCalculation.columnTheoreticalTrays} theoretical column trays plus 1
-                        partial reboiler).
-                      </p>
-                    ) : (
-                      <p className="text-amber-950 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2 text-xs">
-                        <strong>Pinch / Non-Convergence Notice:</strong>{' '}
-                        {stageCalculation.terminationReason}
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <p className="text-sm text-rose-700 dark:text-rose-400 font-medium">
-                    Simulation paused: resolve the composition ordering or parameter validation errors
-                    above to compute column material balances and McCabe–Thiele stages.
-                  </p>
-                )}
-              </div>
-
-              <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums">
-                <span>Constant Relative Volatility · Constant Molar Overflow</span>
-                <span>Total Condenser (0) · Partial Reboiler (1)</span>
-              </div>
-            </div>
           </div>
         }
         learnContent={
-          <div className="space-y-5" data-testid="distillation-learning-panel">
+          { reference: (<div className="space-y-5" data-testid="distillation-learning-panel">
             <LabAssumptionsCard
               eyebrow="Model Scope & Limitations · Ideal Binary Distillation"
               title="Documented Engineering Assumptions"
@@ -858,6 +761,7 @@ export function DistillationLab() {
             />
 
             <LabTheoryDisclosureCard
+              defaultExpanded
               eyebrow="Conceptual Reference · McCabe–Thiele Equations"
               title="Understanding VLE, Operating Lines, $q$-Line, and Stage Stepping"
               subtitle="From constant-relative-volatility phase equilibrium and Constant Molar Overflow balances to minimum reflux pinch points $R_{\min}$ and Fenske limits $N_{\min}$."
@@ -892,7 +796,7 @@ export function DistillationLab() {
                   body: (
                     <>
                       Feed thermal quality <MathInline latex="q" /> sets the <MathInline latex="q" />
-                      -line slope <MathInline latex="\frac{q}{q - 1}" /> through{' '}
+                      -line slope for q ≠ 1 as <MathInline latex="\frac{q}{q - 1}" /> through{' '}
                       <MathInline latex="(z_F, z_F)" />, governing where the two operating lines
                       intersect.
                     </>
@@ -958,13 +862,13 @@ export function DistillationLab() {
                 },
               ]}
             />
-
-            <LabGuidedInquiryCard<DistillationInputs>
+          </div>), practice: (
+          <LabGuidedInquiryCard<DistillationInputs>
               questions={DISTILLATION_GUIDED_EXPLORATION_QUESTIONS}
               onApplyInputs={handleApplyGuidedInputs}
               derivationHeading="McCabe–Thiele & Binary Distillation Derivation"
             />
-          </div>
+        ) }
         }
       />
     </div>

@@ -401,3 +401,86 @@
     font-size: 0.92em;
   }
 }
+
+/* Sectional apparatus bench */
+.bench-layout { color: var(--svg-text); }
+.bench-stage { background: var(--svg-surface); }
+.bench-stage [data-bench], .bench-readings {
+  border-radius: 12px;
+  box-shadow: 0 2px 5px #14283f08;
+}
+.bench-stage [data-bench] > div:first-child { background:var(--svg-bg); }
+.bench-stage [data-bench] h3 { font-size:15px; }
+[data-bench] button { min-height:30px; }
+.bench-window { overflow-x:auto; overscroll-behavior-x:contain; background:var(--svg-surface); }
+.bench-drawing { display:block; user-select:none; }
+[data-bench][data-zoom=true] .bench-drawing { width:145%; min-width:760px; }
+.bench-flow { animation: bench-flow linear infinite; }
+@keyframes bench-flow { to { stroke-dashoffset:-32; } }
+[data-motion-paused=true] .bench-flow { animation-play-state: paused; }
+@media(prefers-reduced-motion:reduce) { .bench-flow { animation:none; } }
+.bench-inspect, .bench-notes {
+  padding:10px 16px; border-top:1px solid var(--svg-stroke-subtle);
+  font-size:12px; color:var(--svg-text-muted); line-height:1.55;
+}
+.bench-inspect {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+  gap:8px 18px; color:var(--svg-text); font-weight:600;
+}
+.bench-inspect label { display:flex; align-items:center; gap:12px; flex:1; white-space:nowrap; }
+.bench-inspect input { width:100%; min-width:90px; height:24px; cursor:pointer; accent-color:var(--lab-accent); }
+.bench-inspect output { font: 500 12px/1.6 var(--font-mono); }
+[data-bench] [data-testid=model-scope-disclosure] { margin:0; border:0; border-top:1px solid var(--svg-stroke-subtle); border-radius:0; }
+#bench-parameters { background:var(--svg-bg); }
+#bench-parameters aside button[aria-expanded] > span:first-child { font-size:12px; }
+#bench-parameters input[type=number] { min-height:28px; }
+#bench-parameters input:focus-visible { outline:2px solid var(--lab-accent); outline-offset:2px; }
+.bench-readings > div { overflow-wrap:anywhere; }
+.bench-readings > div > div:nth-child(2) { font-size:clamp(14px,1.25vw,19px); }
+.bench-stage .recharts-cartesian-axis-tick-value { font-size:11px; fill:var(--svg-text-muted); }
+.bench-stage .recharts-legend-wrapper { font-size:12px; }
+@media(max-width:1023px){
+  #bench-parameters { max-height:56dvh; overflow-y:auto; }
+  .bench-layout { align-content:start; scroll-margin-top:48px; }
+  #stage-panel-simulate > div:has(> [data-bench]) { display:flex;flex-direction:column;gap:12px; }
+  #stage-panel-simulate > div:has(> [data-bench]) > * { margin-block:0; }
+  #stage-panel-simulate [data-bench] { order:-1; }
+  .bench-stage [role=tablist] { max-width:100%; overflow-x:auto; }
+  .bench-stage [role=tab] { min-height:34px; padding-inline:7px; }
+}
+@media(max-width:639px){
+  .bench-stage { padding:12px 10px; }
+  .bench-notes,.bench-inspect { padding:8px 12px; }
+  .bench-readings > div { padding:9px; }
+  .bench-inspect label { flex-basis:100%; }
+  [data-bench] button { min-height:34px; }
+}
+
+.bench-mobile { display:none; }
+@media (max-width:639px) {
+  .bench-mobile { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 12px; padding:10px 12px; border-top:1px solid var(--svg-stroke-subtle); font-size:12px; }
+  .bench-mobile dt { color:var(--svg-text-muted); }
+  .bench-mobile dd { font-family:var(--font-mono); font-weight:600; }
+  [data-bench] > div:first-child { padding:10px 12px; }
+  [data-bench] [data-testid=model-scope-disclosure] button > div { display:none; }
+  [data-bench] [data-testid=model-scope-disclosure] button > span { font-size:12px; }
+  .bench-stage [data-testid=scientific-advisory-banner] { padding:9px; gap:6px; }
+  .bench-stage [data-testid=scientific-advisory-banner] .font-semibold { font-size:12px; }
+}
+
+/* Analyze and Learn plots share these colors with the SVG cursor. */
+#stage-panel-analyze,
+#stage-panel-learn {
+  --study-rule: color-mix(in srgb, var(--svg-text) 13%, transparent);
+  --study-secondary: #9a5406;
+  --study-pad: clamp(14px, 2vw, 24px);
+}
+.dark :is(#stage-panel-analyze, #stage-panel-learn) {
+  --study-secondary: #fbbf24;
+}
+[data-lab-accent='thermodynamics'] :is(#stage-panel-analyze, #stage-panel-learn) {
+  --study-secondary: #0369a1;
+}
+.dark [data-lab-accent='thermodynamics'] :is(#stage-panel-analyze, #stage-panel-learn) {
+  --study-secondary: #38bdf8;
+}

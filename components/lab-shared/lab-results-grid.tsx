@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { MathText } from './math';
-import { AnimatedKpiValue } from './viz/animated-kpi-value';
+
 
 export interface LabTelemetryStripProps {
   children: React.ReactNode;
@@ -27,7 +27,7 @@ export function LabTelemetryStrip({
 
   return (
     <div
-      className={`grid ${colClass} gap-px bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden ${className}`}
+      className={`bench-readings grid ${colClass} gap-px bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden ${className}`}
       data-testid={testId}
     >
       {children}
@@ -55,13 +55,13 @@ export function LabMetricCard({
       className="bg-white dark:bg-slate-900 px-3 py-2.5 flex flex-col justify-between min-w-0"
       data-testid={testId}
     >
-      <div className="text-[11px] font-medium tracking-tight text-slate-500 dark:text-slate-400 leading-tight truncate">
+      <div className="text-[11px] font-medium tracking-tight text-slate-500 dark:text-slate-400 leading-tight">
         <MathText text={label} />
       </div>
       <div
         className={`font-mono font-bold tracking-tight mt-1 tabular-nums leading-tight ${valueClassName}`}
       >
-        <AnimatedKpiValue value={value} />
+        {value}
       </div>
       <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1 leading-snug">
         <MathText text={subtext} />

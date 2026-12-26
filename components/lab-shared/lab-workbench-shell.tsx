@@ -1,5 +1,7 @@
 'use client';
 
+import { Analysis, Learn, type Chapters } from './study/workspace';
+import type { Study } from '@/lib/study/model';
 import React, {
   createContext,
   useCallback,
@@ -18,7 +20,7 @@ import {
   ChevronDown,
   Download,
   RotateCcw,
-  Search,
+  Search, SlidersHorizontal,
   X,
 } from 'lucide-react';
 import { EntrolumeLogo } from '@/components/branding/entrolume-logo';
@@ -82,13 +84,23 @@ export interface LabWorkbenchShellProps {
   /** Analyze Stage (Experiment Challenge, Sensitivity & secondary charts, Saved Runs Comparison Table, CSV actions) */
   analyzeContent: React.ReactNode;
   /** Learn & Theory Stage (Model Assumptions, Progressive Theory Disclosure, Guided Inquiry) */
-  learnContent: React.ReactNode;
+  learnContent: Chapters;
+  study: Study;
   /** Optional subtle status cue on the Analyze tab when an experiment challenge is active or passed */
   analyzeExperimentStatus?: 'active' | 'passed';
   /** Optional externally controlled tab */
   activeTab?: WorkbenchStageTab;
   onTabChange?: (tab: WorkbenchStageTab) => void;
 }
+
+const objectives: Record<WorkbenchLabId,string> = {
+  'heat-exchanger': 'Vary flow or area and locate the smallest temperature approach.',
+  'fluid-mechanics': 'Change the bore and trace how friction affects pump head.',
+  'reaction-engineering': 'Compare conversion at the same reaction or residence time.',
+  distillation: 'Adjust reflux and find the stages needed for both purities.',
+  thermodynamics: 'Vary pressure to compare gas volumes or investigate a phase split.',
+  'process-control': 'Tune the loop and compare tracking, overshoot and settling.',
+};
 
 const STAGE_TABS: {
   id: WorkbenchStageTab;
@@ -130,6 +142,7 @@ export function LabWorkbenchShell({
   simulateContent,
   analyzeContent,
   learnContent,
+  study,
   analyzeExperimentStatus,
   activeTab: controlledTab,
   onTabChange,
@@ -138,6 +151,7 @@ export function LabWorkbenchShell({
   const [internalTab, setInternalTab] = useState<WorkbenchStageTab>('simulate');
   const activeTab = controlledTab ?? internalTab;
 
+  const [adjusting,setAdjusting] = useState(false);
   const [labMenuOpen, setLabMenuOpen] = useState(false);
   const labMenuRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -465,20 +479,31 @@ export function LabWorkbenchShell({
 
       {/* Main Two-Column Flat Studio Workbench */}
       <div className="flex-1 w-full max-w-[1440px] mx-auto border-x border-transparent 2xl:border-slate-200/80 2xl:dark:border-slate-800/80 bg-white dark:bg-slate-950">
-        <div className="grid grid-cols-1 lg:grid-cols-12 items-start min-h-[calc(100vh-3rem)]">
+        <div className="bench-layout grid grid-cols-1 lg:grid-cols-[minmax(340px,28%)_minmax(0,1fr)] items-start min-h-[calc(100vh-3rem)]">
           {/* Left Docked Continuous Control Rail (1px hairline vertical divider) */}
-          <div className="lg:col-span-4 min-w-0 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 lg:sticky lg:top-12 lg:self-start lg:h-[calc(100vh-3rem)] lg:overflow-y-auto subtle-scrollbar">
+          <button type="button" className="lg:hidden sticky top-12 z-40 flex gap-2 items-center px-4 py-3 font-semibold text-sm border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900" aria-expanded={adjusting} aria-controls="bench-parameters" onClick={(event) => {
+              const workspace = event.currentTarget.parentElement;
+              setAdjusting(!adjusting);
+              if (workspace && workspace.getBoundingClientRect().top < 48) {
+                workspace.scrollIntoView({block:'start', behavior:'instant'});
+              }
+            }}>
+            <SlidersHorizontal size={16} /> {adjusting?(activeTab === 'simulate' ? 'Return to apparatus' : 'Return to workspace'):'Adjust parameters'}
+            <ChevronDown className={adjusting?'ml-auto rotate-180':'ml-auto'} size={16}/>
+          </button>
+          <div id="bench-parameters" className={`${adjusting?'block':'hidden'} lg:block min-w-0 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 lg:sticky lg:top-12 lg:self-start lg:h-[calc(100vh-3rem)] lg:overflow-y-auto subtle-scrollbar`}>
             {parameterPanel}
           </div>
 
           {/* Right Stage Canvas + Tabbed Workspace */}
-          <div className="lg:col-span-8 min-w-0 px-3.5 sm:px-5 lg:px-6 py-4 space-y-3.5">
+          <div className="bench-stage min-w-0 px-3.5 sm:px-5 lg:px-6 py-4 space-y-3.5">
             {/* Compact Studio Heading + Workbench Stage Tabs */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-slate-800">
               <div className="min-w-0">
-                <h1 className="text-base sm:text-[17px] font-semibold tracking-tight text-slate-900 dark:text-white truncate">
-                  {labTitle}
+                <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+                  {labTitle.replace(' Virtual Laboratory','')}
                 </h1>
+                <p className="text-xs mt-1 text-slate-600 dark:text-slate-400">{objectives[labId]}</p>
               </div>
 
               <div
@@ -565,11 +590,17 @@ export function LabWorkbenchShell({
               id={`stage-panel-${activeTab}`}
               aria-labelledby={`stage-tab-${activeTab}`}
               tabIndex={0}
-              className="space-y-3.5 focus:outline-none"
+              className="space-y-3.5 focus:outline-none min-w-0"
             >
               {activeTab === 'simulate' && simulateContent}
-              {activeTab === 'analyze' && analyzeContent}
-              {activeTab === 'learn' && learnContent}
+              {activeTab === 'analyze' && <Analysis study={study}>{analyzeContent}</Analysis>}
+              {activeTab === 'learn' && (
+                <Learn study={study} chapters={learnContent} openAnalysis={() => {
+                  setActiveTab('analyze');
+                  window.scrollTo({ top: 0 });
+                  tabRefs.current[1]?.focus({preventScroll: true});
+                }} />
+              )}
             </div>
           </div>
         </div>

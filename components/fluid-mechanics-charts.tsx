@@ -345,7 +345,7 @@ export function FluidMechanicsCharts({
                   )}
 
                   <Line
-                    type="monotone"
+                    type="linear"
                     dataKey={
                       isPressureMode ? 'frictionalPressureLoss_kPa' : 'velocity_m_s'
                     }
@@ -453,7 +453,7 @@ export function FluidMechanicsCharts({
                     />
                     <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }} />
                     <Line
-                      type="monotone"
+                      type="linear"
                       dataKey="frictionalPressureLoss_kPa"
                       name="Frictional ΔP (kPa)"
                       stroke="#2563EB"
@@ -534,7 +534,7 @@ export function FluidMechanicsCharts({
                     <ReferenceLine y={2100} stroke="#D97706" strokeDasharray="4 4" />
                     <ReferenceLine y={4000} stroke="#B45309" strokeDasharray="4 4" />
                     <Line
-                      type="monotone"
+                      type="linear"
                       dataKey="reynoldsNumber"
                       name="Reynolds Number (Re)"
                       stroke="#0EA5E9"
@@ -629,7 +629,7 @@ export function FluidMechanicsCharts({
                     <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
                     <ReferenceArea x1={2100} x2={4000} fill="#F59E0B" fillOpacity={0.18} />
                     <Line
-                      type="monotone"
+                      type="linear"
                       dataKey="laminarFriction"
                       name="Laminar (64 / Re)"
                       stroke="#0EA5E9"
@@ -639,7 +639,7 @@ export function FluidMechanicsCharts({
                       isAnimationActive={false}
                     />
                     <Line
-                      type="monotone"
+                      type="linear"
                       dataKey="turbulentCurrentRoughness"
                       name={`Turbulent (ε/D = ${results.relativeRoughness.toFixed(5)})`}
                       stroke="#2563EB"
@@ -649,7 +649,7 @@ export function FluidMechanicsCharts({
                       isAnimationActive={false}
                     />
                     <Line
-                      type="monotone"
+                      type="linear"
                       dataKey="turbulentSmoothPipe"
                       name="Smooth Pipe Limit (ε/D = 0)"
                       stroke="#14B8A6"
@@ -730,7 +730,7 @@ export function FluidMechanicsCharts({
                     />
                     <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
                     <Line
-                      type="monotone"
+                      type="linear"
                       dataKey="requiredPumpHead_m"
                       name="Required Pump Head H (m)"
                       stroke="#14B8A6"
@@ -739,7 +739,7 @@ export function FluidMechanicsCharts({
                       isAnimationActive={false}
                     />
                     <Line
-                      type="monotone"
+                      type="linear"
                       dataKey="majorHeadLoss_m"
                       name="Major Loss hf (m)"
                       stroke="var(--chart-axis)"
@@ -749,7 +749,7 @@ export function FluidMechanicsCharts({
                       isAnimationActive={false}
                     />
                     <Line
-                      type="monotone"
+                      type="linear"
                       dataKey="minorHeadLoss_m"
                       name="Minor Loss hm (m)"
                       stroke="#0EA5E9"

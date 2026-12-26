@@ -462,7 +462,7 @@ export function VLEExperimentPanel({
             </span>
           </div>
           <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 leading-tight font-mono tabular-nums">
-            L/F = {((1 - results.vaporMoleFraction_betaV) * 100).toFixed(1)}%
+            L/F = {flashCheck.actual_betaV === null ? '—' : ((1 - flashCheck.actual_betaV) * 100).toFixed(1) + '%'}
           </p>
         </div>
 

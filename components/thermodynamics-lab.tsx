@@ -1,5 +1,9 @@
 'use client';
 
+import { bindStudy } from '@/lib/study/model';
+import { gas, flash } from '@/lib/study/states';
+
+import { phaseSplit } from '@/lib/thermodynamics-experiment';
 import React, { useMemo, useRef, useState } from 'react';
 import {
   GAS_CONSTANT_R,
@@ -396,6 +400,7 @@ export function ThermodynamicsLab() {
       dewP_kPa: vleResults.dewPressureAtComposition_kPa,
       yA_eq: vleResults.equilibriumVapor_yA,
       phaseState: vleResults.phaseStateAtSystemPressure,
+      split: phaseSplit(vleResults),
     };
     setSavedVleScenarios((prev) => [newScenario, ...prev.slice(0, 9)]);
   };
@@ -691,9 +696,11 @@ export function ThermodynamicsLab() {
             severity: 'error' as const,
             message,
           })),
-          ...vleResults.advisories.map((message) => ({
+          ...vleResults.advisories.map((advisory) => ({
+            message: phaseSplit(vleResults)===null && advisory.includes('V/F')
+              ? 'Coincident equilibrium compositions leave the molar phase split undetermined.'
+              : advisory.replace('enriched vapor', 'equilibrium vapor'),
             severity: 'warning' as const,
-            message,
           })),
         ]}
         warningTitle="Phase Equilibrium & Tie-Line State Advisory (Raoult–Dalton VLE)"
@@ -781,7 +788,7 @@ export function ThermodynamicsLab() {
             testId="kpi-vle-pbubble"
           />
           <LabMetricCard
-            label="Vapor Composition ($y_A$)"
+            label="Bubble vapor ($y_A$)"
             value={vleResults.equilibriumVapor_yA.toFixed(4)}
             subtext={`y_B = ${vleResults.equilibriumVapor_yB.toFixed(4)} (x_A = ${vleResults.xA.toFixed(2)})`}
             valueClassName="text-amber-700 dark:text-amber-400"
@@ -797,7 +804,7 @@ export function ThermodynamicsLab() {
             label={`Cell State @ $P_{\\mathrm{sys}} = ${vleResults.systemPressure_kPa.toFixed(1)}\\,\\mathrm{kPa}$`}
             value={
               vleResults.phaseStateAtSystemPressure === 'Two-Phase Vapor–Liquid Equilibrium'
-                ? `2-Phase (V/F = ${(vleResults.vaporMoleFraction_betaV * 100).toFixed(0)}%)`
+                ? phaseSplit(vleResults)===null ? 'Split indeterminate' : `2-Phase (V/F = ${(vleResults.vaporMoleFraction_betaV * 100).toFixed(0)}%)`
                 : vleResults.phaseStateAtSystemPressure === 'Compressed (Subcooled) Liquid'
                   ? 'Subcooled Liquid'
                   : 'Superheated Vapor'
@@ -887,6 +894,8 @@ export function ThermodynamicsLab() {
           </LabTelemetryStrip>
         </LabAdditionalMetricsDisclosure>
 
+        <div id="study-plots" />
+
         <PureFluidPVTCharts
           results={pvtResults}
           pressureSweepSeries={pressureSweepSeries}
@@ -900,7 +909,7 @@ export function ThermodynamicsLab() {
             setSavedPvtScenarios((prev) => prev.filter((s) => s.id !== id))
           }
           onClearScenarios={() => setSavedPvtScenarios([])}
-          renderSection="saved"
+          renderSection="all"
         />
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 space-y-2 text-xs text-slate-700 dark:text-slate-300">
           <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -940,6 +949,8 @@ export function ThermodynamicsLab() {
           </LabTelemetryStrip>
         </LabAdditionalMetricsDisclosure>
 
+        <div id="study-plots" />
+
         <BinaryVLECharts
           results={vleResults}
           pxySeries={pxySeries}
@@ -952,23 +963,24 @@ export function ThermodynamicsLab() {
             setSavedVleScenarios((prev) => prev.filter((s) => s.id !== id))
           }
           onClearScenarios={() => setSavedVleScenarios([])}
-          renderSection="saved"
+          renderSection="all"
         />
       </div>
     );
 
   const learnContent =
     activeModule === 'real-gas-pvt' ? (
-      <div className="space-y-6">
+      { reference: (<div className="space-y-6">
         <LabAssumptionsCard
           eyebrow="Model Scope & Limitations · Peng–Robinson EOS"
           title="Documented Engineering Assumptions"
           assumptions={PVT_MODEL_ASSUMPTIONS}
         />
         <LabTheoryDisclosureCard
+          defaultExpanded
           eyebrow="Mathematical Formulation · Peng–Robinson Equation of State"
           title="Ideal Gas, Compressibility Factor $Z$, and Cubic Equations of State"
-          subtitle="How Peng and Robinson (1976) modified the van der Waals attractive and repulsive terms to accurately predict real-fluid PVT behavior from critical constants $T_c, P_c, \omega$."
+          subtitle="How Peng and Robinson (1976) modified the van der Waals attractive and repulsive terms to estimate real-fluid PVT behavior from critical constants $T_c, P_c, \omega$."
           expandLabel="Expand Peng–Robinson Equations & Nomenclature"
           collapseLabel="Hide Peng–Robinson Equations"
           concepts={[
@@ -1058,7 +1070,8 @@ export function ThermodynamicsLab() {
             },
           ]}
         />
-        <LabGuidedInquiryCard<PureFluidPVTInputs>
+      </div>), practice: (
+          <LabGuidedInquiryCard<PureFluidPVTInputs>
           questions={THERMO_PVT_GUIDED_QUESTIONS}
           onApplyInputs={(suggested) => {
             setPvtInputs({ ...suggested });
@@ -1066,15 +1079,16 @@ export function ThermodynamicsLab() {
           }}
           derivationHeading="Peng–Robinson & Real-Gas PVT Explanation"
         />
-      </div>
+        ) }
     ) : (
-      <div className="space-y-6">
+      { reference: (<div className="space-y-6">
         <LabAssumptionsCard
           eyebrow="Model Scope & Limitations · Ideal Binary VLE"
           title="Documented Engineering Assumptions"
           assumptions={VLE_MODEL_ASSUMPTIONS}
         />
         <LabTheoryDisclosureCard
+          defaultExpanded
           eyebrow="Mathematical Formulation · Raoult's Law & Dalton's Law"
           title="Ideal Binary Vapor–Liquid Equilibrium & $P\text{–}x\text{–}y$ Phase Diagrams"
           subtitle="Deriving bubble-point pressure, dew-point pressure, equilibrium vapor enrichment, and constant relative volatility $\alpha_{AB}$ from fundamental phase equilibrium."
@@ -1147,7 +1161,8 @@ export function ThermodynamicsLab() {
             },
           ]}
         />
-        <LabGuidedInquiryCard<BinaryVLEInputs>
+      </div>), practice: (
+          <LabGuidedInquiryCard<BinaryVLEInputs>
           questions={THERMO_VLE_GUIDED_QUESTIONS}
           onApplyInputs={(suggested) => {
             setVleInputs({ ...suggested });
@@ -1155,12 +1170,15 @@ export function ThermodynamicsLab() {
           }}
           derivationHeading="Raoult–Dalton Binary VLE Explanation"
         />
-      </div>
+        ) }
     );
 
   return (
     <div data-testid="thermodynamics-lab-workspace">
       <LabWorkbenchShell
+        study={activeModule === 'real-gas-pvt'
+          ? bindStudy(gas, pvtInputs, pvtResults, next => { setPvtInputs(next); setActivePvtPresetId('custom'); })
+          : bindStudy(flash, vleInputs, vleResults, next => { setVleInputs(next); setActiveVlePresetId('custom'); })}
         labId="thermodynamics"
         labCode="05"
         labTitle="Chemical Engineering Thermodynamics Virtual Laboratory"

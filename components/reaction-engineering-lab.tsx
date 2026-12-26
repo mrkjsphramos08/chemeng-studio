@@ -1,6 +1,10 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { bindStudy } from '@/lib/study/model';
+import { reactor } from '@/lib/study/conversion';
+
+import React, { useMemo, useState } from 'react';
+import { usePlayback } from './lab-shared/viz/use-playback';
 import {
   DEFAULT_REACTION_ENGINEERING_INPUTS,
   REACTION_ENGINEERING_PRESETS,
@@ -29,7 +33,6 @@ import {
   LabValidationAlerts,
   LabWorkbenchShell,
   MathInline,
-  useStudioMotion,
 } from '@/components/lab-shared';
 import { useLinkedProbe } from '@/components/lab-shared/viz';
 import { ReactionEngineeringSchematic } from './reaction-engineering-schematic';
@@ -218,14 +221,12 @@ export function ReactionEngineeringLab() {
   const axialProbe = useLinkedProbe<number>(null);
 
   // Batch kinetics live scrubber state
-  const { effectiveMotionActive } = useStudioMotion();
-  const effectivePaused = !effectiveMotionActive;
+  // Time playback starts only on explicit request. Decorative motion is independent.
   const [batchCursorTime, setBatchCursorTime] = useState<number>(
     DEFAULT_REACTION_ENGINEERING_INPUTS.batchTime_s
   );
   const [isBatchPlaying, setIsBatchPlaying] = useState<boolean>(false);
   const [batchSpeed, setBatchSpeed] = useState<1 | 2 | 4>(1);
-  const lastFrameRef = useRef<number | null>(null);
 
   const results = useMemo(() => calculateReactionEngineering(inputs), [inputs]);
   const evaluation = useMemo(
@@ -239,38 +240,11 @@ export function ReactionEngineeringLab() {
   }, [inputs]);
 
 
-  // Batch kinetics animation loop (GPU-friendly rAF, stops automatically when global motion paused)
-  useEffect(() => {
-    if (!isBatchPlaying || inputs.reactorType !== 'batch' || effectivePaused || !results.isValid) {
-      lastFrameRef.current = null;
-      return;
-    }
-
-    let rafId = 0;
-    const step = (now: number) => {
-      if (lastFrameRef.current !== null) {
-        const dtSec = Math.min(0.1, (now - lastFrameRef.current) / 1000);
-        // Scale playback so full batch horizon plays cleanly in ~8 seconds at 1×
-        const simRate = (batchMaxTime_s / 8) * batchSpeed;
-        setBatchCursorTime((prev) => {
-          const next = prev + dtSec * simRate;
-          if (next >= batchMaxTime_s) {
-            setIsBatchPlaying(false);
-            return batchMaxTime_s;
-          }
-          return next;
-        });
-      }
-      lastFrameRef.current = now;
-      rafId = window.requestAnimationFrame(step);
-    };
-
-    rafId = window.requestAnimationFrame(step);
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      lastFrameRef.current = null;
-    };
-  }, [isBatchPlaying, inputs.reactorType, effectivePaused, results.isValid, batchMaxTime_s, batchSpeed]);
+  usePlayback(
+    isBatchPlaying && inputs.reactorType === 'batch' && results.isValid,
+    Math.min(batchCursorTime, batchMaxTime_s), batchMaxTime_s,
+    batchMaxTime_s * batchSpeed / 8, setBatchCursorTime, setIsBatchPlaying
+  );
 
   // Filter controls and groups dynamically to display ONLY parameters relevant to the selected reactor
   const { visibleGroups, visibleControls } = useMemo(() => {
@@ -361,7 +335,6 @@ export function ReactionEngineeringLab() {
   };
 
   const handleToggleBatchPlay = () => {
-    if (effectivePaused) return;
     if (!isBatchPlaying && batchCursorTime >= batchMaxTime_s - 0.5) {
       setBatchCursorTime(0);
     }
@@ -370,9 +343,7 @@ export function ReactionEngineeringLab() {
 
   const handleReplayBatch = () => {
     setBatchCursorTime(0);
-    if (!effectivePaused) {
-      setIsBatchPlaying(true);
-    }
+    setIsBatchPlaying(true);
   };
 
   const handleScrubBatchTime = (time_s: number) => {
@@ -697,7 +668,7 @@ export function ReactionEngineeringLab() {
       <ReactionEngineeringSchematic
         inputs={inputs}
         results={results}
-        activeAxialFrac={axialProbe.activeValue}
+        activeAxialFrac={axialProbe.activeValue ?? 0.5}
         onAxialProbeChange={axialProbe.setProbe}
         batchCursorTime_s={batchCursorTime}
         batchMaxTime_s={batchMaxTime_s}
@@ -719,9 +690,9 @@ export function ReactionEngineeringLab() {
         onRemoveScenario={handleRemoveScenario}
         onLoadScenario={handleApplyGuidedInputs}
         onClearScenarios={handleClearScenarios}
-        activeAxialFrac={axialProbe.activeValue}
+        activeAxialFrac={axialProbe.activeValue ?? 0.5}
         onAxialProbeChange={axialProbe.setProbe}
-        batchCursorTime_s={inputs.reactorType === 'batch' ? batchCursorTime : undefined}
+        batchCursorTime_s={inputs.reactorType === 'batch' ? Math.min(batchCursorTime, batchMaxTime_s) : undefined}
       />
     </div>
   );
@@ -776,6 +747,8 @@ export function ReactionEngineeringLab() {
         </LabTelemetryStrip>
       </LabAdditionalMetricsDisclosure>
 
+      <div id="study-plots" />
+
       <ReactionEngineeringCharts
         section="analyze"
         inputs={inputs}
@@ -786,105 +759,11 @@ export function ReactionEngineeringLab() {
         onLoadScenario={handleApplyGuidedInputs}
         onClearScenarios={handleClearScenarios}
       />
-
-      {/* Live Physical Analysis Card */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 flex flex-col justify-between">
-        <div>
-          <h3 className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-100 mb-3">
-            Physical Analysis of Current Reactor State
-          </h3>
-
-          {results.isValid ? (
-            <div className="space-y-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-              <p>
-                For the <strong className="text-slate-900 dark:text-slate-100">{active.label}</strong>{' '}
-                at{' '}
-                <span className="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
-                  <MathInline latex={active.timeSymbol === 'τ' ? '\\tau' : 't'} /> ={' '}
-                  {active.characteristicTime_s.toFixed(1)} s
-                </span>{' '}
-                and dimensionless Damköhler number{' '}
-                <strong className="font-mono text-slate-900 dark:text-slate-100">
-                  <MathInline latex="\mathrm{Da}" /> = {active.damkohlerNumber.toFixed(2)}
-                </strong>
-                , conversion reaches{' '}
-                <strong className="font-mono text-emerald-700 dark:text-emerald-400">
-                  <MathInline latex="X" /> = {active.conversion_pct.toFixed(2)}%
-                </strong>{' '}
-                with reactant concentration{' '}
-                <strong className="font-mono text-slate-900 dark:text-slate-100">
-                  <MathInline latex="C_A" /> = {active.outletConcentration_mol_m3.toFixed(2)} mol/m³
-                </strong>
-                .
-              </p>
-
-              <p>
-                At identical characteristic time ({active.characteristicTime_s.toFixed(1)} s),{' '}
-                <span className="font-medium text-slate-900 dark:text-slate-100">
-                  Ideal PFR and Batch reactors achieve identical conversion (
-                  {results.pfrAtBatchTime.conversion_pct.toFixed(2)}%)
-                </span>{' '}
-                because plug-flow fluid elements experience the same reaction-time history as a batch
-                vessel, whereas an{' '}
-                <span className="font-medium text-slate-900 dark:text-slate-100">
-                  Ideal CSTR achieves {results.cstrAtBatchTime.conversion_pct.toFixed(2)}%
-                </span>{' '}
-                because immediate backmixing drops its entire interior to the lower outlet concentration.
-              </p>
-
-              {targetDesign.isTargetAchievable &&
-              targetDesign.requiredVolumeCSTR_m3 !== null &&
-              targetDesign.requiredVolumePFR_m3 !== null ? (
-                <p>
-                  To hit{' '}
-                  <span className="font-mono text-xs font-semibold">
-                    <MathInline latex="X_{\mathrm{target}}" /> = {inputs.targetConversion_pct}%
-                  </span>
-                  , an Ideal CSTR requires{' '}
-                  <strong className="font-mono text-rose-700 dark:text-rose-400">
-                    {targetDesign.requiredVolumeCSTR_m3.toFixed(2)} m³
-                  </strong>{' '}
-                  versus{' '}
-                  <strong className="font-mono text-emerald-700 dark:text-emerald-400">
-                    {targetDesign.requiredVolumePFR_m3.toFixed(2)} m³
-                  </strong>{' '}
-                  for an Ideal PFR (a{' '}
-                  <strong className="font-mono text-slate-900 dark:text-slate-100">
-                    {(targetDesign.cstrToPfrVolumeRatio ?? 1).toFixed(2)}×
-                  </strong>{' '}
-                  volume penalty). Batch operation requires{' '}
-                  <span className="font-mono text-xs font-semibold">
-                    <MathInline latex="t_{\mathrm{req}}" /> ={' '}
-                    {(targetDesign.requiredBatchTime_s ?? 0).toFixed(1)} s
-                  </span>{' '}
-                  of active reaction time (excluding filling, emptying, and turnaround).
-                </p>
-              ) : (
-                <p className="text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2 text-xs">
-                  <strong>Target Sizing Notice:</strong> {targetDesign.unachievableReason}
-                </p>
-              )}
-            </div>
-          ) : (
-            <p className="text-sm text-rose-700 dark:text-rose-400 font-medium">
-              Simulation paused: resolve the kinetic or operating validation errors above to compute
-              reactor conversion and sizing metrics.
-            </p>
-          )}
-        </div>
-
-        <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums">
-          <span>
-            First-Order Irreversible <MathInline latex="A \rightarrow B \quad (-r_A = k C_A)" />
-          </span>
-          <span>Isothermal · Constant Density</span>
-        </div>
-      </div>
     </div>
   );
 
   const learnContent = (
-    <div className="space-y-6" data-testid="reaction-learning-panel">
+    { reference: (<div className="space-y-6" data-testid="reaction-learning-panel">
       <LabAssumptionsCard
         eyebrow="Model Scope & Limitations · Ideal Isothermal Reactors"
         title="Documented Engineering Assumptions"
@@ -892,6 +771,7 @@ export function ReactionEngineeringLab() {
       />
 
       <LabTheoryDisclosureCard
+        defaultExpanded
         eyebrow="Conceptual Reference · Reactor Design Equations"
         title="Understanding Batch, CSTR, and PFR Material Balances"
         subtitle="From mole balances and rate laws to Damköhler numbers $\mathrm{Da}$, residence time $\tau$, and why CSTRs require larger volumes at high conversion."
@@ -954,6 +834,7 @@ export function ReactionEngineeringLab() {
               {
                 latex: 't_{\\mathrm{req}} = -\\frac{\\ln(1 - X_{\\mathrm{target}})}{k}',
                 equationNumber: '3.3',
+                note: 'Sizing equations assume k > 0 and 0 ≤ X < 1. At k = 0, only zero conversion is reachable.',
                 tone: 'muted',
               },
             ],
@@ -1051,18 +932,19 @@ export function ReactionEngineeringLab() {
           },
         ]}
       />
-
-      <LabGuidedInquiryCard<ReactionEngineeringInputs>
+    </div>), practice: (
+          <LabGuidedInquiryCard<ReactionEngineeringInputs>
         questions={REACTION_GUIDED_EXPLORATION_QUESTIONS}
         onApplyInputs={handleApplyGuidedInputs}
         derivationHeading="Reaction Kinetics & Reactor Design Derivation"
       />
-    </div>
+        ) }
   );
 
   return (
     <div data-testid="reaction-engineering-lab-workspace">
       <LabWorkbenchShell
+        study={bindStudy(reactor, inputs, results, handleApplyGuidedInputs)}
         labId="reaction-engineering"
         labCode="03"
         labTitle="Chemical Reaction Engineering Virtual Laboratory"

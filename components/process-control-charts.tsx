@@ -528,7 +528,7 @@ export function ProcessControlCharts({
                       )}
 
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="processOutput_Y"
                         name={`Process Output Y(t) [${inputs.controllerMode}]`}
                         stroke="#0284c7"
@@ -539,7 +539,7 @@ export function ProcessControlCharts({
 
                       {showAnalyticalReference && (
                         <Line
-                          type="monotone"
+                          type="linear"
                           dataKey="analyticalOpenLoop_Y"
                           name="Analytical Open-Loop FOPDT Reference"
                           stroke="#f59e0b"
@@ -674,7 +674,7 @@ export function ProcessControlCharts({
                       />
 
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="unconstrainedCommand_Ucmd"
                         name="Unconstrained Controller Demand u(cmd)"
                         stroke="#6366f1"
@@ -684,7 +684,7 @@ export function ProcessControlCharts({
                         isAnimationActive={false}
                       />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="actuatorOutput_Uact"
                         name="Actual Saturated Actuator U(act)"
                         stroke="#0284c7"
@@ -694,7 +694,7 @@ export function ProcessControlCharts({
                       />
                       {inputs.deadTime_theta_s > 0 && (
                         <Line
-                          type="monotone"
+                          type="linear"
                           dataKey="delayedActuator_Udel"
                           name={`Delayed Process Input U(t − θ)`}
                           stroke="#f59e0b"
@@ -778,7 +778,7 @@ export function ProcessControlCharts({
                       <ReferenceLine y={0} stroke="var(--chart-axis)" strokeWidth={1.5} />
 
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="error_e"
                         name="Tracking Error e(t) = r(t) − Y(t)"
                         stroke="#e11d48"
@@ -787,7 +787,7 @@ export function ProcessControlCharts({
                         isAnimationActive={false}
                       />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="proportionalTerm_P"
                         name="Proportional Term K_c·e(t)"
                         stroke="#0284c7"
@@ -798,7 +798,7 @@ export function ProcessControlCharts({
                       {(inputs.controllerMode === 'PI' ||
                         inputs.controllerMode === 'PID') && (
                         <Line
-                          type="monotone"
+                          type="linear"
                           dataKey="integralTerm_I"
                           name="Integral Term (K_c/τ_I)∫e dt"
                           stroke="#10b981"
@@ -809,7 +809,7 @@ export function ProcessControlCharts({
                       )}
                       {inputs.controllerMode === 'PID' && (
                         <Line
-                          type="monotone"
+                          type="linear"
                           dataKey="derivativeTerm_D"
                           name="Filtered Derivative Term −K_c·D_f(t)"
                           stroke="#f59e0b"
@@ -914,7 +914,7 @@ export function ProcessControlCharts({
                         isAnimationActive={false}
                       />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="pControl_Y"
                         name="P Controller (Proportional Only)"
                         stroke="#6366f1"
@@ -923,7 +923,7 @@ export function ProcessControlCharts({
                         isAnimationActive={false}
                       />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="piControl_Y"
                         name="PI Controller (Proportional-Integral)"
                         stroke="#f59e0b"
@@ -932,7 +932,7 @@ export function ProcessControlCharts({
                         isAnimationActive={false}
                       />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="pidControl_Y"
                         name="PID Controller (Filtered Derivative)"
                         stroke="#0284c7"
@@ -1036,7 +1036,7 @@ export function ProcessControlCharts({
                         isAnimationActive={false}
                       />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="lowCase_Y"
                         name={sensitivitySweep.lowLabel}
                         stroke="#6366f1"
@@ -1045,7 +1045,7 @@ export function ProcessControlCharts({
                         isAnimationActive={false}
                       />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="nominalCase_Y"
                         name={sensitivitySweep.nominalLabel}
                         stroke="#0284c7"
@@ -1054,7 +1054,7 @@ export function ProcessControlCharts({
                         isAnimationActive={false}
                       />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="highCase_Y"
                         name={sensitivitySweep.highLabel}
                         stroke="#e11d48"
@@ -1263,7 +1263,7 @@ export function ProcessControlCharts({
 
                     {gainChartMode === 'overshoot' ? (
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="overshootPercent"
                         name="Percent Overshoot (%)"
                         stroke="#0284c7"
@@ -1275,7 +1275,7 @@ export function ProcessControlCharts({
                       />
                     ) : (
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="settlingTime_2pct_s"
                         name="±2% Settling Time (s)"
                         stroke="#10b981"

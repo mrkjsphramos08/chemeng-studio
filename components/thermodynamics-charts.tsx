@@ -1,5 +1,6 @@
 'use client';
 
+import { phaseSplit } from '@/lib/thermodynamics-experiment';
 import React, { useRef, useState } from 'react';
 import {
   ResponsiveContainer,
@@ -197,7 +198,7 @@ export function PureFluidPVTCharts({
                       />
                       <Legend verticalAlign="top" height={30} wrapperStyle={{ fontSize: '11px' }} />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="Z_ideal"
                         name="Ideal Gas Reference (Z = 1.000)"
                         stroke="var(--chart-axis)"
@@ -207,7 +208,7 @@ export function PureFluidPVTCharts({
                         isAnimationActive={false}
                       />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="Z_PR_selected"
                         name={`Peng–Robinson Z (${results.fluid.formula}, T = ${results.temperature_K.toFixed(0)} K)`}
                         stroke="#d97706"
@@ -283,7 +284,7 @@ export function PureFluidPVTCharts({
                       />
                       <Legend verticalAlign="top" height={30} wrapperStyle={{ fontSize: '11px' }} />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="v_ideal_L_mol"
                         name="Ideal Gas v_ideal = RT/P (L/mol)"
                         stroke="#0284c7"
@@ -293,7 +294,7 @@ export function PureFluidPVTCharts({
                         isAnimationActive={false}
                       />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="v_PR_L_mol"
                         name="Peng–Robinson v_PR = ZRT/P (L/mol)"
                         stroke="#d97706"
@@ -365,7 +366,7 @@ export function PureFluidPVTCharts({
                       />
                       <Legend verticalAlign="top" height={30} wrapperStyle={{ fontSize: '11px' }} />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="P_ideal_activeT_bar"
                         name={`Ideal Gas @ T = ${isothermData.labels.activeT_K.toFixed(1)} K`}
                         stroke="var(--chart-axis)"
@@ -375,7 +376,7 @@ export function PureFluidPVTCharts({
                         isAnimationActive={false}
                       />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="P_PR_activeT_bar"
                         name={`PR Active (T = ${isothermData.labels.activeT_K.toFixed(1)} K)`}
                         stroke="#d97706"
@@ -384,7 +385,7 @@ export function PureFluidPVTCharts({
                         isAnimationActive={false}
                       />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="P_PR_criticalT_bar"
                         name={`PR Critical (T_c = ${isothermData.labels.criticalT_K.toFixed(1)} K)`}
                         stroke="#ef4444"
@@ -393,7 +394,7 @@ export function PureFluidPVTCharts({
                         isAnimationActive={false}
                       />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="P_PR_highT_bar"
                         name={`PR Supercritical (1.2 T_c = ${isothermData.labels.highT_K.toFixed(1)} K)`}
                         stroke="#6366f1"
@@ -462,7 +463,7 @@ export function PureFluidPVTCharts({
                       <Legend verticalAlign="top" height={30} wrapperStyle={{ fontSize: '11px' }} />
                       <ReferenceLine y={0} stroke="var(--chart-axis)" strokeDasharray="4 4" />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="deviationPercent"
                         name="Volume Error vs. Ideal Gas (%) = (Z - 1) × 100%"
                         stroke="#e11d48"
@@ -618,6 +619,10 @@ export function PureFluidPVTCharts({
 // MODULE B CHARTS: IDEAL BINARY VAPOR–LIQUID EQUILIBRIUM (P-x-y, y-x, PARTIAL P)
 // ============================================================================
 
+function splitLabel(beta: number | null) {
+  return beta === null ? 'Indeterminate' : (100 * beta).toFixed(2) + '%';
+}
+
 export interface SavedVLEScenario {
   id: string;
   label: string;
@@ -630,6 +635,7 @@ export interface SavedVLEScenario {
   dewP_kPa: number;
   yA_eq: number;
   phaseState: string;
+  split: number | null;
 }
 
 interface BinaryVLEChartsProps {
@@ -795,7 +801,7 @@ export function BinaryVLECharts({
                       <Legend verticalAlign="top" height={30} wrapperStyle={{ fontSize: '11px' }} />
 
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="bubblePressure_kPa"
                         name="Bubble-Point Curve P_bubble(x_A) [Liquid]"
                         stroke="#0284c7"
@@ -804,7 +810,7 @@ export function BinaryVLECharts({
                         isAnimationActive={false}
                       />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="dewPressure_kPa"
                         name="Dew-Point Curve P_dew(y_A) [Vapor]"
                         stroke="#f59e0b"
@@ -896,7 +902,7 @@ export function BinaryVLECharts({
                 </div>
 
                 {/* Live Lever-Rule Bar when inside Two-Phase Envelope */}
-                {isTwoPhase &&
+                {isTwoPhase && phaseSplit(results)!==null &&
                   results.tieLineLiquid_xA !== null &&
                   results.tieLineVapor_yA !== null && (
                     <div className="mt-2.5 rounded-lg border border-amber-200 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/35 px-3 py-2 text-xs space-y-1.5">
@@ -974,7 +980,7 @@ export function BinaryVLECharts({
                       />
                       <Legend verticalAlign="top" height={30} wrapperStyle={{ fontSize: '11px' }} />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="diagonal_x"
                         name="45° Diagonal Reference (y_A = x_A)"
                         stroke="var(--chart-axis)"
@@ -984,7 +990,7 @@ export function BinaryVLECharts({
                         isAnimationActive={false}
                       />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="equilibriumVapor_yA"
                         name={`Raoult–Dalton VLE y_A(x_A) [α_AB = ${results.relativeVolatility_alphaAB.toFixed(2)}]`}
                         stroke="#d97706"
@@ -1054,7 +1060,7 @@ export function BinaryVLECharts({
                       />
                       <Legend verticalAlign="top" height={30} wrapperStyle={{ fontSize: '11px' }} />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="bubblePressure_kPa"
                         name="Total Bubble Pressure P_total = p_A + p_B"
                         stroke="#d97706"
@@ -1063,7 +1069,7 @@ export function BinaryVLECharts({
                         isAnimationActive={false}
                       />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="partialPressureA_kPa"
                         name="Partial Pressure p_A = x_A · P_A^sat"
                         stroke="#0284c7"
@@ -1072,7 +1078,7 @@ export function BinaryVLECharts({
                         isAnimationActive={false}
                       />
                       <Line
-                        type="monotone"
+                        type="linear"
                         dataKey="partialPressureB_kPa"
                         name="Partial Pressure p_B = (1 - x_A) · P_B^sat"
                         stroke="#6366f1"
@@ -1130,9 +1136,10 @@ export function BinaryVLECharts({
 
           {savedScenarios.length === 0 && (
             <p className="mb-3 rounded-lg border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/60 px-3.5 py-2.5 text-xs text-slate-600 dark:text-slate-400">
-              Click <strong className="text-slate-900 dark:text-slate-100">Save Run</strong> in the top bar to snapshot states and compare relative volatility <MathInline latex="\alpha_{AB}" />, bubble/dew pressures, and vapor enrichment.
+              Click <strong className="text-slate-900 dark:text-slate-100">Save Run</strong> in the top bar to snapshot states and compare relative volatility <MathInline latex="\alpha_{AB}" />, bubble/dew pressures, and vapor fraction.
             </p>
           )}
+          <p className="mb-3 text-xs text-slate-600 dark:text-slate-400">Pressures in kPa. The vapor composition refers to the first bubble. V/F uses the actual cell pressure.</p>
           <div
             className="overflow-x-auto rounded-lg"
             role="region"
@@ -1149,7 +1156,9 @@ export function BinaryVLECharts({
                   <th className="px-3 py-2 whitespace-nowrap"><MathInline latex="\alpha_{AB}" /></th>
                   <th className="px-3 py-2 whitespace-nowrap"><MathInline latex="P_{\mathrm{bub}}" /></th>
                   <th className="px-3 py-2 whitespace-nowrap"><MathInline latex="P_{\mathrm{dew}}" /></th>
-                  <th className="px-3 py-2 whitespace-nowrap"><MathInline latex="y_A^*" /></th>
+                  <th className="px-3 py-2 whitespace-nowrap"><MathInline latex="y_{A,\mathrm{bub}}" /></th>
+                  <th className="px-3 py-2 whitespace-nowrap">Cell P (kPa)</th>
+                  <th className="px-3 py-2 whitespace-nowrap">Vapor V/F</th>
                   <th className="px-3 py-2 whitespace-nowrap">Phase State</th>
                   <th className="px-2 py-2 text-right whitespace-nowrap">Actions</th>
                 </tr>
@@ -1165,7 +1174,9 @@ export function BinaryVLECharts({
                     <td className="px-3 py-2 font-mono text-slate-700 dark:text-slate-300 whitespace-nowrap">{sc.bubbleP_kPa.toFixed(2)}</td>
                     <td className="px-3 py-2 font-mono text-slate-700 dark:text-slate-300 whitespace-nowrap">{sc.dewP_kPa.toFixed(2)}</td>
                     <td className="px-3 py-2 font-mono font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">{sc.yA_eq.toFixed(4)}</td>
-                    <td className="px-3 py-2 text-slate-600 dark:text-slate-400 whitespace-nowrap">{sc.phaseState}</td>
+                    <td className="px-3 py-2 text-slate-600 dark:text-slate-400 whitespace-nowrap">{sc.inputs.systemPressure_kPa.toFixed(2)}</td>
+                    <td className="px-3 py-2 whitespace-nowrap">{splitLabel(sc.split)}</td>
+                    <td className="px-3 py-2">{sc.phaseState}</td>
                     <td className="px-2 py-2 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
                         {onLoadScenario && (
@@ -1201,7 +1212,9 @@ export function BinaryVLECharts({
                   <td className="px-3 py-2 font-mono whitespace-nowrap">{results.bubblePressure_kPa.toFixed(2)}</td>
                   <td className="px-3 py-2 font-mono whitespace-nowrap">{results.dewPressureAtComposition_kPa.toFixed(2)}</td>
                   <td className="px-3 py-2 font-mono font-bold whitespace-nowrap">{results.equilibriumVapor_yA.toFixed(4)}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">{results.phaseStateAtSystemPressure}</td>
+                  <td className="px-3 py-2 whitespace-nowrap">{results.systemPressure_kPa.toFixed(2)}</td>
+                  <td className="px-3 py-2 whitespace-nowrap">{splitLabel(phaseSplit(results))}</td>
+                  <td className="px-3 py-2">{results.phaseStateAtSystemPressure}</td>
                   <td className="px-2 py-2 text-right text-xs text-amber-700 dark:text-amber-400 whitespace-nowrap">Active</td>
                 </tr>
               </tbody>

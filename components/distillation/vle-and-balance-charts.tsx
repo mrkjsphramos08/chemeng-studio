@@ -100,7 +100,7 @@ export function VleAndBalanceCharts({ inputs, results }: VleAndBalanceChartsProp
               />
               <Legend verticalAlign="bottom" wrapperStyle={{ fontSize: 11, paddingTop: 14 }} />
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="diagonal_y"
                 name="Diagonal y = x (α = 1.0)"
                 stroke="#94A3B8"
@@ -110,7 +110,7 @@ export function VleAndBalanceCharts({ inputs, results }: VleAndBalanceChartsProp
                 isAnimationActive={false}
               />
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="alpha_1_5"
                 name="α = 1.5 (Close-Boiling)"
                 stroke="#F59E0B"
@@ -119,7 +119,7 @@ export function VleAndBalanceCharts({ inputs, results }: VleAndBalanceChartsProp
                 isAnimationActive={false}
               />
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="alpha_2_5"
                 name="α = 2.5 (Moderate)"
                 stroke="#0EA5E9"
@@ -128,7 +128,7 @@ export function VleAndBalanceCharts({ inputs, results }: VleAndBalanceChartsProp
                 isAnimationActive={false}
               />
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="alpha_4_0"
                 name="α = 4.0 (Easy)"
                 stroke="var(--chart-axis)"
@@ -138,7 +138,7 @@ export function VleAndBalanceCharts({ inputs, results }: VleAndBalanceChartsProp
                 isAnimationActive={false}
               />
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="active_alpha_y"
                 name={`Active (α = ${inputs.relativeVolatility_alpha.toFixed(2)})`}
                 stroke="#6366F1"
@@ -213,7 +213,7 @@ export function VleAndBalanceCharts({ inputs, results }: VleAndBalanceChartsProp
               />
               <Legend verticalAlign="bottom" wrapperStyle={{ fontSize: 11, paddingTop: 14 }} />
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="distillateFlow_D_kmol_h"
                 name="Distillate Flow D (kmol/h)"
                 stroke="#14B8A6"
@@ -222,7 +222,7 @@ export function VleAndBalanceCharts({ inputs, results }: VleAndBalanceChartsProp
                 isAnimationActive={false}
               />
               <Line
-                type="monotone"
+                type="linear"
                 dataKey="bottomsFlow_B_kmol_h"
                 name="Bottoms Flow B (kmol/h)"
                 stroke="var(--chart-axis)"

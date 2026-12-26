@@ -1,0 +1,33 @@
+{
+  "report": [
+    [
+      "heat-exchanger",
+      "Heat duty\n120 kW\nEffectiveness\n50%\nClosest approach\n30 K\nLog mean ΔT\n30 K"
+    ],
+    [
+      "fluid-mechanics",
+      "Pump head\n2.143 m\nReynolds number\n636.62\nDarcy factor\n0.1005\nShaft power\n0.01313 kW"
+    ],
+    [
+      "reaction-engineering",
+      "Conversion\n50%\nDamköhler number\n1\nRemaining A\n400 mol/m³\nConsumption rate\n8 mol/(m³·s)"
+    ],
+    [
+      "distillation",
+      "Ideal stages\n7\nMinimum reflux\n0.875\nDistillate\n45 kmol/h\nLight recovery\n84.38%"
+    ],
+    [
+      "thermodynamics",
+      "PR volume\n1.076 L\nIdeal volume\n1.33 L\nZ factor\n0.808791\nVolume departure\n-19.12%"
+    ],
+    [
+      "vle",
+      "Vapor fraction\n38.1%\nLiquid xₐ\n0.3\nVapor yₐ\n0.5625\nBubble pressure\n90 kPa"
+    ],
+    [
+      "process-control",
+      "Final PV\n55.9984%\n10–90% rise\n21.97 s\nOvershoot\n0%\nSettling\n42.2 s"
+    ]
+  ],
+  "errors": []
+}

@@ -244,7 +244,8 @@ export function ReactionEngineeringCharts({
                         />
                       )}
                       <Line
-                        type="monotone"
+                        isAnimationActive={false}
+                        type="linear"
                         dataKey="concentration_mol_m3"
                         name="Concentration CA(t) (mol/m³)"
                         stroke="#0284C7"
@@ -336,7 +337,8 @@ export function ReactionEngineeringCharts({
                         />
                       )}
                       <Line
-                        type="monotone"
+                        isAnimationActive={false}
+                        type="linear"
                         dataKey="conversion_pct"
                         name="Batch Conversion X(t) (%)"
                         stroke="#10B981"
@@ -428,7 +430,8 @@ export function ReactionEngineeringCharts({
                       />
                     )}
                     <Line
-                      type="monotone"
+                      isAnimationActive={false}
+                      type="linear"
                       dataKey="pfrConversion_pct"
                       name="Ideal PFR Conversion (%)"
                       stroke="#10B981"
@@ -436,7 +439,8 @@ export function ReactionEngineeringCharts({
                       dot={false}
                     />
                     <Line
-                      type="monotone"
+                      isAnimationActive={false}
+                      type="linear"
                       dataKey="cstrConversion_pct"
                       name="Ideal CSTR Conversion (%)"
                       stroke="#6366F1"
@@ -541,7 +545,8 @@ export function ReactionEngineeringCharts({
                         />
                       )}
                       <Line
-                        type="monotone"
+                        isAnimationActive={false}
+                        type="linear"
                         dataKey="concentration_mol_m3"
                         name="PFR Concentration CA(V) (mol/m³)"
                         stroke="#0284C7"
@@ -634,7 +639,7 @@ export function ReactionEngineeringCharts({
                           />
                         }
                       />
-                      <Bar dataKey="conversion_pct" name="Conversion X (%)" radius={[4, 4, 0, 0]}>
+                      <Bar isAnimationActive={false} dataKey="conversion_pct" name="Conversion X (%)" radius={[4, 4, 0, 0]}>
                         {reactorComparisonBars.map((entry, idx) => (
                           <Cell
                             key={`rxn-bar-${idx}`}
@@ -684,7 +689,7 @@ export function ReactionEngineeringCharts({
                           />
                         }
                       />
-                      <Bar dataKey="conversion_pct" name="Conversion X (%)" radius={[4, 4, 0, 0]}>
+                      <Bar isAnimationActive={false} dataKey="conversion_pct" name="Conversion X (%)" radius={[4, 4, 0, 0]}>
                         {reactorComparisonBars.map((entry, idx) => (
                           <Cell
                             key={`rxn-bar-cont-${idx}`}
@@ -762,7 +767,8 @@ export function ReactionEngineeringCharts({
                       />
                       <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '16px' }} />
                       <Line
-                        type="monotone"
+                        isAnimationActive={false}
+                        type="linear"
                         dataKey="cstrRequiredVolume_m3"
                         name="Required CSTR Volume (m³)"
                         stroke="#EF4444"
@@ -770,7 +776,8 @@ export function ReactionEngineeringCharts({
                         dot={false}
                       />
                       <Line
-                        type="monotone"
+                        isAnimationActive={false}
+                        type="linear"
                         dataKey="pfrRequiredVolume_m3"
                         name="Required PFR Volume (m³)"
                         stroke="#10B981"
@@ -886,7 +893,7 @@ export function ReactionEngineeringCharts({
                         />
                       }
                     />
-                    <Bar dataKey="conversion_pct" name="Conversion X (%)" radius={[4, 4, 0, 0]}>
+                    <Bar isAnimationActive={false} dataKey="conversion_pct" name="Conversion X (%)" radius={[4, 4, 0, 0]}>
                       {savedComparisonBarData.map((entry, index) => (
                         <Cell
                           key={`rxn-saved-cell-${index}`}

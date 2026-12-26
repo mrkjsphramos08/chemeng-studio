@@ -171,6 +171,14 @@ export interface VLEDesignEvaluation {
   interpretations: string[];
 }
 
+// Coincident endpoints make the lever rule 0/0. The solver's numeric
+// placeholder is not a phase amount and cannot certify a recovery target.
+export function phaseSplit(r:BinaryVLEResults) {
+  const x=r.tieLineLiquid_xA, y=r.tieLineVapor_yA;
+  if(x!==null && y!==null && Math.abs(y-x)<=1e-9) return null;
+  return r.vaporMoleFraction_betaV;
+}
+
 export function evaluateVLEDesign(
   results: BinaryVLEResults,
   constraints: VLEDesignConstraints
@@ -211,6 +219,17 @@ export function evaluateVLEDesign(
     isTwoPhase && results.tieLineVapor_yA !== null
       ? results.tieLineVapor_yA
       : results.equilibriumVapor_yA;
+
+  if (phaseSplit(results) === null) {
+    return {
+      status: 'outside_flash_window',
+      statusLabel: 'Split indeterminate',
+      inputsAndConstraintsValid: true,
+      purityCheck: {pass:null, actual_yA:activeVaporYA, target_yA:constraints.targetVaporPurity_yA},
+      flashCheck: {pass:null, isTwoPhase, actual_betaV:null, min_betaV:constraints.minFlashVaporFraction_betaV},
+      interpretations:['Coincident equilibrium compositions leave the vapor fraction undetermined. The flash recovery target cannot be assessed.'],
+    };
+  }
 
   const purityPass = activeVaporYA >= constraints.targetVaporPurity_yA - 1e-6;
   const flashPass =

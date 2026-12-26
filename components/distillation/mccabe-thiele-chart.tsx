@@ -37,7 +37,6 @@ export function McCabeThieleChart({
   const { prefersReducedMotion } = useStudioMotion();
   // null means "Show All Stages"; a positive number (1..N) steps up to that stage
   const [visibleStageLimit, setVisibleStageLimit] = useState<number | null>(null);
-  const [inspectedStageNumber, setInspectedStageNumber] = useState<number | null>(null);
   const [isTracing, setIsTracing] = useState(false);
 
   const stages = results.stageCalculation.stages;
@@ -50,21 +49,14 @@ export function McCabeThieleChart({
   useEffect(() => {
     if (!effectiveIsTracing) return;
 
-    const timer = window.setInterval(() => {
-      setVisibleStageLimit((prev) => {
-        const next = prev === null ? 1 : prev + 1;
-        if (next >= totalStages) {
-          setIsTracing(false);
-          setInspectedStageNumber(totalStages);
-          return totalStages;
-        }
-        setInspectedStageNumber(next);
-        return next;
-      });
+    const timer = window.setTimeout(() => {
+      const next = Math.min(totalStages,(visibleStageLimit ?? 0)+1);
+      setVisibleStageLimit(next);
+      onHoverStage?.(next);
+      if (next >= totalStages) setIsTracing(false);
     }, 420);
-
-    return () => window.clearInterval(timer);
-  }, [effectiveIsTracing, totalStages]);
+    return () => window.clearTimeout(timer);
+  }, [effectiveIsTracing, totalStages, visibleStageLimit, onHoverStage]);
 
   if (!results.isValid) {
     return (
@@ -85,8 +77,6 @@ export function McCabeThieleChart({
   const effectiveInspectedStageNum =
     activeStageNumber !== null && activeStageNumber <= totalStages
       ? activeStageNumber
-      : inspectedStageNumber !== null && inspectedStageNumber <= totalStages
-      ? inspectedStageNumber
       : visibleStageLimit !== null && visibleStageLimit <= totalStages
       ? visibleStageLimit
       : results.stageCalculation.feedStageNumber ?? (totalStages > 0 ? 1 : null);
@@ -165,12 +155,12 @@ export function McCabeThieleChart({
       return;
     }
     setVisibleStageLimit(1);
-    setInspectedStageNumber(1);
+    onHoverStage?.(1);
     setIsTracing(true);
   };
 
   return (
-    <InstrumentCanvasFrame
+    <InstrumentCanvasFrame diagram
       title="Interactive McCabe–Thiele $x\text{–}y$ Diagram (Component A Mole Fraction)"
       subtitle="Equilibrium curve $y^*(x)$, rectifying & stripping operating lines, feed $q$-line, and equilibrium stage stepping. Hover or click any stage to highlight the column tray."
       statusLabel={
@@ -225,7 +215,7 @@ export function McCabeThieleChart({
               onClick={() => {
                 setIsTracing(false);
                 setVisibleStageLimit(1);
-                setInspectedStageNumber(1);
+                onHoverStage?.(1);
               }}
               className={`px-2 py-1 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 visibleStageLimit === 1
@@ -244,7 +234,7 @@ export function McCabeThieleChart({
                   setIsTracing(false);
                   const next = Math.max(1, activeStageLimit - 1);
                   setVisibleStageLimit(next);
-                  setInspectedStageNumber(next);
+                  onHoverStage?.(next);
                 }}
                 disabled={activeStageLimit <= 1}
                 aria-label="Previous equilibrium stage"
@@ -264,7 +254,7 @@ export function McCabeThieleChart({
                   setIsTracing(false);
                   const next = Math.min(totalStages, activeStageLimit + 1);
                   setVisibleStageLimit(next);
-                  setInspectedStageNumber(next);
+                  onHoverStage?.(next);
                 }}
                 disabled={activeStageLimit >= totalStages && visibleStageLimit !== null}
                 aria-label="Next equilibrium stage"
@@ -280,7 +270,7 @@ export function McCabeThieleChart({
               onClick={() => {
                 setIsTracing(false);
                 setVisibleStageLimit(null);
-                setInspectedStageNumber(null);
+                onHoverStage?.(null);
               }}
               className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 visibleStageLimit === null
@@ -585,12 +575,8 @@ export function McCabeThieleChart({
               return (
                 <g
                   key={st.stageNumber}
-                  onClick={() => setInspectedStageNumber(st.stageNumber)}
-                  onMouseEnter={() => {
-                    setInspectedStageNumber(st.stageNumber);
-                    onHoverStage?.(st.stageNumber);
-                  }}
-                  onMouseLeave={() => onHoverStage?.(null)}
+                  onClick={() => onHoverStage?.(st.stageNumber)}
+                  onMouseEnter={() => onHoverStage?.(st.stageNumber)}
                   className="cursor-pointer"
                 >
                   {isLinkedHover && (
@@ -691,7 +677,7 @@ export function McCabeThieleChart({
                       : 'Stripping'}
                   </span>
                   <span className="text-indigo-700 dark:text-indigo-400 font-mono">
-                    eff = {(inspectedStage.stageEfficiencyFraction * 100).toFixed(0)}%
+                    step fraction = {(inspectedStage.stageEfficiencyFraction * 100).toFixed(0)}%
                   </span>
                 </div>
                 <div className="text-[11px] text-slate-700 dark:text-slate-300">

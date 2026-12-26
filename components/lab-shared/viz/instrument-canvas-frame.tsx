@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useRef, useState } from 'react';
-import { Download, Image as ImageIcon, Pause, Play } from 'lucide-react';
+import { Download, Image as ImageIcon, ZoomIn, ZoomOut, Pause, Play } from 'lucide-react';
 import { useStudioMotion, useStudioTheme } from '../studio-providers';
 import { MathText } from '../math';
 
@@ -9,6 +9,7 @@ export type InstrumentStatusTone = 'neutral' | 'nominal' | 'warning' | 'critical
 
 export interface InstrumentCanvasFrameProps {
   title: string;
+  diagram?: boolean;
   subtitle?: string;
   statusLabel?: string;
   statusTone?: InstrumentStatusTone;
@@ -212,6 +213,7 @@ function resolveExportSurfaceColor(sourceEl: Element, theme: 'light' | 'dark'): 
 
 export function InstrumentCanvasFrame({
   title,
+  diagram=false,
   subtitle,
   statusLabel,
   statusTone = 'nominal',
@@ -228,6 +230,7 @@ export function InstrumentCanvasFrame({
   const { isMotionPaused, prefersReducedMotion, effectiveMotionActive, toggleMotionPaused } =
     useStudioMotion();
   const { theme } = useStudioTheme();
+  const [zoom, setZoom] = useState(false);
   const [exportStatus, setExportStatus] = useState<string | null>(null);
 
   const findPrimarySvg = useCallback((): SVGSVGElement | null => {
@@ -290,7 +293,7 @@ export function InstrumentCanvasFrame({
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
     const rect = svg.getBoundingClientRect();
     const width = Math.max(Math.round(rect.width), 800);
-    const height = Math.max(Math.round(rect.height), 420);
+    const height = Math.round(width * rect.height / rect.width);
     clone.setAttribute('width', String(width));
     clone.setAttribute('height', String(height));
 
@@ -333,6 +336,7 @@ export function InstrumentCanvasFrame({
     <section
       ref={containerRef}
       data-testid={testId}
+      data-zoom={zoom} data-bench={diagram?undefined:""}
       data-motion-paused={!effectiveMotionActive ? 'true' : 'false'}
       className={`rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden ${className}`}
     >
@@ -363,7 +367,10 @@ export function InstrumentCanvasFrame({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-          {controls}
+          {diagram && controls}
+          {!diagram && showExport && <button type="button" aria-pressed={zoom} onClick={()=>setZoom(!zoom)} aria-label={zoom?'Fit apparatus':'Enlarge apparatus'} title={zoom?'Fit apparatus':'Enlarge apparatus'} className="inline-flex items-center gap-1 px-2 py-1 border border-slate-300 dark:border-slate-700 rounded cursor-pointer text-xs">
+            {zoom?<ZoomOut size={15}/>:<ZoomIn size={15}/>}<span className="sm:hidden">{zoom?"Fit":"Zoom"}</span>
+          </button>}
 
           {showMotionToggle && (
             <button
@@ -374,10 +381,10 @@ export function InstrumentCanvasFrame({
                 prefersReducedMotion
                   ? 'Motion paused by system reduced-motion setting'
                   : isMotionPaused
-                  ? 'Resume physics animation'
-                  : 'Pause physics animation'
+                  ? 'Resume flow cues'
+                  : 'Pause flow cues'
               }
-              aria-label={isMotionPaused ? 'Play physics animation' : 'Pause physics animation'}
+              aria-label={isMotionPaused ? 'Play flow cues' : 'Pause flow cues'}
               aria-pressed={!effectiveMotionActive}
               data-testid="viz-motion-toggle"
               className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] font-mono font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
@@ -385,12 +392,12 @@ export function InstrumentCanvasFrame({
               {effectiveMotionActive ? (
                 <>
                   <Pause className="w-3 h-3" aria-hidden="true" />
-                  <span className="hidden sm:inline">Pause</span>
+                  <span className="hidden sm:inline">Pause flow</span>
                 </>
               ) : (
                 <>
                   <Play className="w-3 h-3" aria-hidden="true" />
-                  <span className="hidden sm:inline">Play</span>
+                  <span className="hidden sm:inline">Resume flow</span>
                 </>
               )}
             </button>
@@ -431,8 +438,8 @@ export function InstrumentCanvasFrame({
         </div>
       </div>
 
-      {/* Main Engineering Canvas Body with subtle 16px dot grid */}
-      <div className="p-3 sm:p-3.5 instrument-grid-bg">{children}</div>
+      {!diagram && controls}
+      {diagram?<div className="p-3 instrument-grid-bg">{children}</div>:children}
 
       {footer && (
         <div className="px-3.5 py-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs font-mono text-slate-600 dark:text-slate-400 tabular-nums">

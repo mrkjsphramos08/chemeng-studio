@@ -1,6 +1,10 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { bindStudy } from '@/lib/study/model';
+import { control } from '@/lib/study/control';
+
+import React, { useMemo, useState } from 'react';
+import { usePlayback } from './lab-shared/viz/use-playback';
 import {
   ControllerMode,
   ProcessControlInputs,
@@ -28,7 +32,6 @@ import {
   LabWorkbenchShell,
   MathInline,
   NumericDraftInput,
-  useStudioMotion,
 } from '@/components/lab-shared';
 import { ProcessControlSchematic } from './process-control-schematic';
 import {
@@ -126,14 +129,12 @@ export function ProcessControlLab() {
     useState<ControlChartTab>('response');
 
   // Live playback state synced between dynamic charts & P&ID schematic
-  const { effectiveMotionActive } = useStudioMotion();
-  const effectivePaused = !effectiveMotionActive;
+  // Time playback starts only on explicit request. Decorative motion is independent.
   const [playbackTime, setPlaybackTime] = useState<number>(
     DEFAULT_CONTROL_INPUTS.simulationDuration_s
   );
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [playbackSpeed, setPlaybackSpeed] = useState<PlaybackSpeed>(1);
-  const lastFrameRef = useRef<number | null>(null);
 
   const results = useMemo(() => simulateProcessControl(inputs), [inputs]);
 
@@ -184,48 +185,10 @@ export function ProcessControlLab() {
     [results.timeSeries, clampedPlaybackTime]
   );
 
-  // requestAnimationFrame playback loop honoring effectivePaused
-  useEffect(() => {
-    if (!isPlaying || effectivePaused) {
-      lastFrameRef.current = null;
-      return;
-    }
-
-    let rafId = 0;
-    const duration = Math.max(1, inputs.simulationDuration_s);
-    // Target ~10 real seconds for a full sweep at 1x speed
-    const simSecondsPerRealSecond = (duration / 10) * playbackSpeed;
-
-    const tick = (now: number) => {
-      if (lastFrameRef.current === null) {
-        lastFrameRef.current = now;
-      }
-      const dtReal = Math.min(0.1, (now - lastFrameRef.current) / 1000);
-      lastFrameRef.current = now;
-
-      let shouldStop = false;
-      setPlaybackTime((prev) => {
-        const next = prev + dtReal * simSecondsPerRealSecond;
-        if (next >= duration) {
-          shouldStop = true;
-          return duration;
-        }
-        return next;
-      });
-
-      if (shouldStop) {
-        setIsPlaying(false);
-        return;
-      }
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      lastFrameRef.current = null;
-    };
-  }, [isPlaying, effectivePaused, playbackSpeed, inputs.simulationDuration_s]);
+  usePlayback(
+    isPlaying && results.isValid, clampedPlaybackTime, inputs.simulationDuration_s,
+    inputs.simulationDuration_s * playbackSpeed / 10, setPlaybackTime, setIsPlaying
+  );
 
   const handleTogglePlay = () => {
     if (isPlaying) {
@@ -240,7 +203,7 @@ export function ProcessControlLab() {
 
   const handleReplay = () => {
     setPlaybackTime(0);
-    setIsPlaying(!effectivePaused);
+    setIsPlaying(true);
   };
 
   const handleScrubTime = (t: number) => {
@@ -914,6 +877,7 @@ export function ProcessControlLab() {
 
   return (
     <LabWorkbenchShell
+      study={bindStudy(control, inputs, results, (next) => { setInputs(next); setActivePresetId('custom'); setIsPlaying(false); setPlaybackTime(next.simulationDuration_s); })}
       labId="process-control"
       labCode="06"
       labTitle="Process Dynamics & Control Virtual Laboratory"
@@ -948,7 +912,11 @@ export function ProcessControlLab() {
             })),
             ...results.advisories.map((message) => ({
               severity: 'warning' as const,
-              message,
+              message: message.startsWith('Actuator Saturation')
+                ? 'The commanded signal exceeds the actuator limits. Compare the demand and delivered signals in Analyze.'
+                : message.startsWith('Proportional-Only')
+                ? 'For a stable, unclipped P loop, the predicted offset including the specified load is ' + results.metrics.theoreticalProportionalOffset_ess?.toFixed(3) + ' PV points.'
+                : message,
             })),
           ]}
           warningTitle="Process Control & Closed-Loop Stability Advisories"
@@ -1013,6 +981,8 @@ export function ProcessControlLab() {
           <ProcessControlSchematic
             results={results}
             activePoint={activePoint}
+            onTogglePlay={handleTogglePlay}
+            onScrubTime={handleScrubTime}
             isPlaying={isPlaying}
           />
 
@@ -1071,7 +1041,7 @@ export function ProcessControlLab() {
           {/* Secondary KPIs Disclosure */}
           <LabAdditionalMetricsDisclosure
             count={4}
-            summary="Rise time ($t_r$), integral error ($\mathrm{IAE}/\mathrm{ITAE}$), actuator saturation, & $\theta/\tau$ loop gain"
+            summary="Rise time, error integrals, saturation, delay ratio and gain"
             testId="process-control-additional-metrics"
           >
             <LabTelemetryStrip columns={4}>
@@ -1086,7 +1056,7 @@ export function ProcessControlLab() {
               />
 
               <LabMetricCard
-                label="Integral Error ($\mathrm{IAE} / \mathrm{ITAE}$)"
+                label={inputs.controllerMode === 'open-loop' ? 'Deviation from initial PV (IAE)' : 'Tracking error (IAE)'}
                 value={`${results.metrics.iae.toFixed(1)} %·s`}
                 subtext={`ITAE = ${results.metrics.itae.toFixed(0)} %·s²`}
               />
@@ -1104,10 +1074,11 @@ export function ProcessControlLab() {
               <LabMetricCard
                 label="Delay Ratio & Loop Gain"
                 value={`$\\theta / \\tau$ = ${results.controllabilityRatio_theta_over_tau.toFixed(2)}`}
-                subtext={`Loop gain $K_p K_c = ${results.loopGain_KpKc.toFixed(2)}$`}
+                subtext={inputs.controllerMode === 'open-loop' ? 'Manual control · no feedback gain' : `Loop gain $K_p K_c = ${results.loopGain_KpKc.toFixed(2)}$`}
               />
             </LabTelemetryStrip>
           </LabAdditionalMetricsDisclosure>
+          <div id="study-plots" />
 
           {/* Interactive Controller Gain (Kc) Tuning Sensitivity Sweep */}
           <ProcessControlCharts
@@ -1158,7 +1129,7 @@ export function ProcessControlLab() {
         </div>
       }
       learnContent={
-        <div className="space-y-5">
+        { reference: (<div className="space-y-5">
           {/* Model Assumptions & Scope */}
           <LabAssumptionsCard
             eyebrow="Process Control Model Scope & Numerical Discretization"
@@ -1168,6 +1139,7 @@ export function ProcessControlLab() {
 
           {/* Expandable Theory & Governing Equations */}
           <LabTheoryDisclosureCard
+            defaultExpanded
             eyebrow="Process Dynamics & Control Theory Reference"
             title="FOPDT Differential Equations, Laplace Transfer Functions & PID Algorithms"
             subtitle="Complete mathematical formulation for open-loop first-order-plus-dead-time dynamics, P/PI/PID feedback laws, actuator saturation anti-windup, and time-integral performance indices."
@@ -1180,7 +1152,7 @@ export function ProcessControlLab() {
               },
               {
                 title: '2. P vs. PI Offset Elimination',
-                body: 'Proportional control ($u = U_0 + K_c e$) leaves permanent steady-state offset $e_{\\mathrm{ss}} = \\frac{\\Delta r}{1 + K_p K_c}$. Integral reset ($\\frac{1}{\\tau_I}\\int e\\,dt$) drives $e_{\\mathrm{ss}} \\to 0$.',
+                body: 'Proportional control ($u = U_0 + K_c e$) without load or clipping gives the steady-state offset $e_{\\mathrm{ss}} = \\frac{\\Delta r}{1 + K_p K_c}$. For a stable loop with an attainable target, integral reset ($\\frac{1}{\\tau_I}\\int e\\,dt$) drives $e_{\\mathrm{ss}} \\to 0$.',
               },
               {
                 title: '3. Derivative on Measurement',
@@ -1188,7 +1160,7 @@ export function ProcessControlLab() {
               },
               {
                 title: '4. Saturation & Anti-Windup',
-                body: 'Physical valves clamp at $[U_{\\min}, U_{\\max}]$. Conditional integration freezes $\\int e\\,dt$ during saturation to prevent windup overshoot.',
+                body: 'Physical valves clamp at $[U_{\\min}, U_{\\max}]$. Conditional integration freezes $\\int e\\,dt$ when the proposed update would drive the command farther beyond a limit.',
               },
             ]}
             detailedBlocks={[
@@ -1210,7 +1182,7 @@ export function ProcessControlLab() {
                     latex: 'G_p(s) = \\frac{Y(s)}{U(s)} = \\frac{K_p e^{-\\theta s}}{\\tau s + 1}',
                   },
                   {
-                    label: 'Analytical Open-Loop Step Response (t > t_step + θ)',
+                    label: 'Open-loop step without clipping or load, after the delay',
                     equationNumber: '6.3',
                     latex:
                       'Y(t) = Y_0 + K_p \\Delta u \\left[ 1 - \\exp\\!\\left(-\\frac{t - t_{\\mathrm{step}} - \\theta}{\\tau}\\right) \\right]',
@@ -1240,7 +1212,7 @@ export function ProcessControlLab() {
                   'Feedback error definition, ISA parallel PID law with derivative-on-measurement, and P-only offset.',
                 equations: [
                   {
-                    label: 'Feedback Tracking Error & P-Only Steady-State Offset',
+                    label: 'Feedback Tracking Error & P-Only Offset Without Clipping',
                     equationNumber: '6.4',
                     latex:
                       'e(t) = r(t) - Y(t), \\qquad e_{\\mathrm{ss,P}} = \\frac{\\Delta r - K_p d}{1 + K_p K_c}',
@@ -1271,7 +1243,7 @@ export function ProcessControlLab() {
                   },
                   {
                     symbolLatex: '\\alpha_D',
-                    description: 'Derivative filter factor (0.05 to 0.50)',
+                    description: 'Derivative filter factor',
                     unitLatex: '\\text{dimensionless}',
                   },
                 ],
@@ -1290,8 +1262,9 @@ export function ProcessControlLab() {
                   {
                     label: 'Integral Error Indices (IAE & ITAE)',
                     equationNumber: '6.8',
+                    note: 'Trapezoidal sums use deviation from initial output in manual mode. The time weight starts at the input step, or the disturbance for a regulation test.',
                     latex:
-                      '\\mathrm{IAE} = \\int_0^{t_{\\mathrm{sim}}} |e(t)|\\,dt, \\qquad \\mathrm{ITAE} = \\int_0^{t_{\\mathrm{sim}}} (t - t_0)\\,|e(t)|\\,dt',
+                      '\\mathrm{IAE} = \\int_0^{t_{\\mathrm{sim}}} |e(t)|\\,dt, \\qquad \\mathrm{ITAE} = \\int_0^{t_{\\mathrm{sim}}} \\max(0,t - t_0)\\,|e(t)|\\,dt',
                     tone: 'teal',
                   },
                   {
@@ -1314,10 +1287,36 @@ export function ProcessControlLab() {
                   },
                 ],
               },
+              {
+                title: 'Block 4 · Reading the response metrics',
+                subtitle: 'Start from the initial PV. Use the setpoint step in feedback, or the process gain times the requested manual step. An overlapping load can change both crossings and peaks.',
+                equations: [
+                  {
+                    label: 'Rise time for a nonzero step',
+                    latex: 't_r=t_{90}-t_{10}',
+                    note: 'First directional crossings of 10% and 90% of the step are interpolated between samples. Missing crossings leave rise time undefined.',
+                  },
+                  {
+                    label: 'Overshoot in the direction of the step',
+                    latex: 'M_p = 100\\frac{\\max_t [\\operatorname{sgn}(s)(Y(t)-Y_0-s)]_+}{|s|}',
+                    note: 'Use samples from the step onward and retain only positive excursions. With a load alone, use peak deviation instead.',
+                  },
+                  {
+                    label: 'Settling band for a nonzero step',
+                    latex: 'b=\\max(0.05,0.02|s|)',
+                    note: 'The output must remain within b PV points through the end of the run. After an excursion, the solver requires a hold of min(15% of duration, max(3 time steps, τ/4)). With zero step it uses max(5, |Kₚd|) as the scale. An event outside the record cannot establish settling.',
+                  },
+                ],
+                definitions: [
+                  { symbolLatex: 's', description: 'Signed change in reference output', unit: 'PV points' },
+                  { symbolLatex: 'Y_0', description: 'Initial process output', unit: '% PV' },
+                  { symbolLatex: 't_{10}, t_{90}', description: 'Threshold crossing times', unit: 's' },
+                ],
+              },
             ]}
           />
 
-          {/* 10 Guided Inquiry Exercises */}
+        </div>), practice: (
           <LabGuidedInquiryCard
             questions={PROCESS_CONTROL_GUIDED_QUESTIONS}
             onApplyInputs={(suggested) => {
@@ -1331,7 +1330,7 @@ export function ProcessControlLab() {
             }}
             derivationHeading="Process Dynamics & Feedback Control Derivation"
           />
-        </div>
+        ) }
       }
     />
   );

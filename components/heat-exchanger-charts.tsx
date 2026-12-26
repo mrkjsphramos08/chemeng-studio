@@ -225,7 +225,7 @@ export function HeatExchangerCharts({
           </span>
         </div>
         <p className="text-xs text-slate-600 dark:text-slate-400 mb-3">
-          Hover over the profile to drive the live crosshair on the exchanger schematic above.
+          Move the probe above or point to a sample to compare both bulk temperatures at the same position.
         </p>
       </div>
 
@@ -289,7 +289,8 @@ export function HeatExchangerCharts({
               />
             )}
             <Line
-              type="monotone"
+              isAnimationActive={false}
+              type="linear"
               dataKey="Th"
               name="Hot Stream Th(x) [→]"
               stroke="#DC2626"
@@ -298,7 +299,8 @@ export function HeatExchangerCharts({
               activeDot={{ r: 5 }}
             />
             <Line
-              type="monotone"
+              isAnimationActive={false}
+              type="linear"
               dataKey="Tc"
               name="Cold Stream Tc(x) [←]"
               stroke="#0284C7"
@@ -372,8 +374,8 @@ export function HeatExchangerCharts({
                 }
               />
               <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '6px' }} />
-              <Bar dataKey="Inlet" name="Inlet Temp (°C)" fill="var(--chart-axis)" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="Outlet" name="Outlet Temp (°C)" fill="#0D9488" radius={[4, 4, 0, 0]} />
+              <Bar isAnimationActive={false} dataKey="Inlet" name="Inlet Temp (°C)" fill="var(--chart-axis)" radius={[4, 4, 0, 0]} />
+              <Bar isAnimationActive={false} dataKey="Outlet" name="Outlet Temp (°C)" fill="#0D9488" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -555,7 +557,9 @@ export function HeatExchangerCharts({
                   )}
 
                 <Line
-                  type="monotone"
+
+                  isAnimationActive={false}
+                  type="linear"
                   dataKey="Tc_out"
                   name="Cold Outlet Tc,out (°C)"
                   stroke="#0284C7"
@@ -563,7 +567,8 @@ export function HeatExchangerCharts({
                   dot={false}
                 />
                 <Line
-                  type="monotone"
+                  isAnimationActive={false}
+                  type="linear"
                   dataKey="Th_out"
                   name="Hot Outlet Th,out (°C)"
                   stroke="#DC2626"
@@ -654,8 +659,9 @@ export function HeatExchangerCharts({
                 />
                 <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
                 <Line
+                  isAnimationActive={false}
                   yAxisId="left"
-                  type="monotone"
+                  type="linear"
                   dataKey="Q_kW"
                   name="Heat Duty Q (kW)"
                   stroke="#EA580C"
@@ -663,8 +669,9 @@ export function HeatExchangerCharts({
                   dot={false}
                 />
                 <Line
+                  isAnimationActive={false}
                   yAxisId="right"
-                  type="monotone"
+                  type="linear"
                   dataKey="effectiveness_pct"
                   name="Effectiveness ε (%)"
                   stroke="#14B8A6"
@@ -811,7 +818,7 @@ export function HeatExchangerCharts({
                     />
                   }
                 />
-                <Bar dataKey="Q_kW" name="Heat Transfer Rate (kW)" radius={[4, 4, 0, 0]}>
+                <Bar isAnimationActive={false} dataKey="Q_kW" name="Heat Transfer Rate (kW)" radius={[4, 4, 0, 0]}>
                   {comparisonChartData.map((entry, index) => (
                     <Cell
                       key={`cell-${index}`}
