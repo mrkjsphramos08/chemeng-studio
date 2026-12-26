@@ -31,3 +31,36 @@ export function temperatureColor(t: number, low: number, high: number) {
     ')'
   );
 }
+
+// Constant bore makes cumulative volume proportional to centreline distance.
+// Three straight runs and two semicircular returns in drawing units.
+export const train = { left: 177, right: 623, radius: 32, top: 93 };
+const { left, right, radius, top } = train;
+const run = right - left;
+const bend = Math.PI * radius;
+const length = 3 * run + 2 * bend;
+
+export function tubePoint(fraction: number) {
+  const s = Math.max(0, Math.min(1, fraction)) * length;
+  const row = Math.min(2, Math.floor(s / (run + bend)));
+  const u = s - row * (run + bend);
+  const sign = row === 1 ? -1 : 1;
+  const y = top + row * radius * 2;
+  if (u <= run) return { x: (row === 1 ? right : left) + sign * u, y };
+  const angle = (u - run) / radius;
+  return {
+    x: (row === 1 ? left : right) + sign * radius * Math.sin(angle),
+    y: y + radius * (1 - Math.cos(angle)),
+  };
+}
+
+export function tubeFraction(x: number, y: number) {
+  if ((x < left && y > top + radius) || (x > right && y < top + 3 * radius)) {
+    const row = x < left ? 1 : 0;
+    const angle = Math.atan2(Math.abs(x - (row ? left : right)), top + (2 * row + 1) * radius - y);
+    return (row * (run + bend) + run + angle * radius) / length;
+  }
+  const row = Math.max(0, Math.min(2, Math.round((y - top) / (2 * radius))));
+  const offset = Math.max(0, Math.min(run, x - left));
+  return (row * (run + bend) + (row === 1 ? run - offset : offset)) / length;
+}

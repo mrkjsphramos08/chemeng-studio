@@ -1,5 +1,7 @@
 # Entrolume laboratory visualization
 
+See the [current apparatus review](APPARATUS_REVIEW.md) and [before-and-after gallery](output/playwright/apparatus/index.html) for the revised equipment drawings, references and verification. The notes below describe the earlier implementation.
+
 Local redesign based on main at `8691f52`. No remote changes. The supplied Vercel staging site provided the before screenshots. Its exact deployment revision was not independently established.
 
 ## Working with the bench

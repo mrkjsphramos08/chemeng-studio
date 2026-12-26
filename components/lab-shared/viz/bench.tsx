@@ -1,16 +1,9 @@
 'use client';
 
 import React from 'react';
+import { Materials, ink } from './apparatus';
 
-export const ink = 'var(--svg-text)';
-export const muted = 'var(--svg-text-muted)';
-export const steel = 'url(#bench-steel)';
-export const shaft = 'url(#bench-shaft)';
-export const glass = 'url(#bench-glass)';
-export const blue = '#087bac';
-export const red = '#d54c28';
-export const green = '#008473';
-export const brass = '#b56a14';
+const SurfaceMaterials = React.memo(Materials);
 
 export function Gradient({
   id,
@@ -42,7 +35,6 @@ export function Bench({
   children: React.ReactNode;
   readings: Record<string, string>;
 }) {
-  const metal = ['#41566b', '#aabbca', '#f8fcff', '#cad7df', '#93a6b8', '#526578', '#a5b7c5'];
   return (
     <>
       <div className="bench-window" role="region" aria-label="Apparatus drawing" tabIndex={0}>
@@ -59,33 +51,9 @@ export function Bench({
         >
           <title>{label}</title>
           <defs>
-            <Gradient id="bench-steel" vertical colors={metal} />
-            <Gradient id="bench-shaft" colors={metal} />
-            <linearGradient id="bench-glass">
-              {[
-                [0, 0.02],
-                [0.06, 0.38],
-                [0.12, 0.08],
-                [0.17, 0.58],
-                [0.22, 0.12],
-                [0.7, 0.02],
-                [0.85, 0.18],
-                [0.92, 0.52],
-                [1, 0.06],
-              ].map(([x, a]) => (
-                <stop key={x} offset={x} stopColor="white" stopOpacity={a} />
-              ))}
-            </linearGradient>
-            <pattern id="bench-grid" width="24" height="24" patternUnits="userSpaceOnUse">
-              <path d="M24 0H0V24" fill="none" stroke="var(--svg-grid)" strokeWidth="1" />
-            </pattern>
-            <radialGradient id="bench-shadow">
-              <stop stopColor="#24374d" stopOpacity=".26" />
-              <stop offset="1" stopColor="#24374d" stopOpacity="0" />
-            </radialGradient>
+            <SurfaceMaterials />
           </defs>
-          <rect width="800" height={height} fill="var(--svg-surface)" />
-          <rect width="800" height={height} fill="url(#bench-grid)" />
+          <rect width="800" height={height} fill="url(#studio)" />
           {children}
         </svg>
       </div>
@@ -101,32 +69,9 @@ export function Bench({
   );
 }
 
-export function Support({
-  x,
-  y,
-  base = 255,
-  width = 44,
-}: {
-  x: number;
-  y: number;
-  base?: number;
-  width?: number;
-}) {
-  return (
-    <g transform={`translate(${x} ${base})`} stroke="#435969">
-      <ellipse cy="6" rx={width * 1.4} ry="10" fill="url(#bench-shadow)" stroke="none" />
-      <rect x={-width * 0.25} y={y - base} width={width * 0.5} height={base - y} fill={shaft} />
-      <rect x={-width * 0.5} y="-4" width={width} height="9" rx="2" fill={steel} />
-      {[-1, 1].map((i) => (
-        <rect key={i} x={width * i * 0.39 - 2} y="-7" width="4" height="3" fill="#617383" />
-      ))}
-    </g>
-  );
-}
-
 export function Pipe({
   d,
-  color = blue,
+  color = '#5089a6',
   w = 18,
   rate = 0,
 }: {
@@ -137,10 +82,23 @@ export function Pipe({
 }) {
   return (
     <g fill="none" strokeLinejoin="round">
-      <path d={d} stroke="#42586b" strokeWidth={w + 2} />
-      <path d={d} stroke="#cbd9e4" strokeWidth={w} />
-      <path d={d} stroke={color} strokeWidth={w * 0.68} />
-      <path d={d} stroke="white" opacity=".32" strokeWidth={w * 0.15} transform="translate(-1 -2)" />
+      <path d={d} stroke="#364f60" strokeWidth={w + 2} />
+      <path d={d} stroke="#acbcc8" strokeWidth={w} />
+      <path d={d} stroke={color} strokeWidth={w * 0.72} />
+      <path
+        d={d}
+        stroke="#183043"
+        opacity=".24"
+        strokeWidth={w * 0.18}
+        transform={`translate(0 ${w * 0.28})`}
+      />
+      <path
+        d={d}
+        stroke="white"
+        opacity=".6"
+        strokeWidth={w * 0.14}
+        transform={`translate(${-w * 0.23} ${-w * 0.23})`}
+      />
       {rate > 0 && <Flow d={d} rate={rate} />}
     </g>
   );
@@ -154,61 +112,13 @@ export function Flow({ d, rate, color = 'white' }: { d: string; rate: number; co
       d={d}
       fill="none"
       stroke={color}
-      strokeWidth="2.5"
+      strokeWidth="1.7"
       strokeLinecap="round"
       opacity=".86"
-      strokeDasharray="7 25"
+      strokeDasharray="10 22"
       className="bench-flow"
       style={{ animationDuration: 0.32 + 1.7 / (1 + rate * 4) + 's' }}
     />
-  );
-}
-
-export function Collar({
-  x,
-  y,
-  h = 52,
-  rotate = 0,
-}: {
-  x: number;
-  y: number;
-  h?: number;
-  rotate?: number;
-}) {
-  return (
-    <g transform={`translate(${x} ${y}) rotate(${rotate})`} stroke="#43576a">
-      <rect x="-10" y={-h / 2} width="20" height={h} rx="3" fill={steel} />
-      <path d={`M0 ${-h / 2}v${h}`} strokeWidth="2" />
-      {[-1, 1].map((i) => (
-        <rect key={i} x="-13" width="26" height="5" y={i * (h / 2 - 6) - 2.5} rx="1" fill={steel} />
-      ))}
-    </g>
-  );
-}
-
-export function Tag({
-  x,
-  y,
-  label,
-  value,
-  color = muted,
-}: {
-  x: number;
-  y: number;
-  label: string;
-  value: string;
-  color?: string;
-}) {
-  return (
-    <g transform={`translate(${x} ${y})`} textAnchor="middle">
-      <text y="-10" fontSize="12" letterSpacing="1" fill={muted}>
-        {label}
-      </text>
-      <text y="12" fontFamily="var(--font-mono)" fontWeight="600" fontSize="16" fill={ink}>
-        {value}
-      </text>
-      <path d="M-16 22h32" stroke={color} strokeWidth="3" />
-    </g>
   );
 }
 
@@ -229,13 +139,15 @@ export function Probe({
 }) {
   function sample(e: React.PointerEvent<SVGRectElement>) {
     const box = e.currentTarget.getBoundingClientRect();
-    onChange?.(Math.round(100 * Math.max(0, Math.min(1, (e.clientX - box.left) / box.width))) / 100);
+    onChange?.(
+      Math.round(100 * Math.max(0, Math.min(1, (e.clientX - box.left) / box.width))) / 100,
+    );
   }
   return (
     <g>
       <g transform={`translate(${x + w * fraction} ${y})`}>
-        <path d={`M0 -10V${h + 10}`} stroke="white" strokeWidth="4" />
-        <path d={`M0 -10V${h + 10}`} stroke="#142f48" strokeWidth="2" />
+        <path d={`M0 -10V${h + 10}`} stroke="white" strokeWidth="3" />
+        <path d={`M0 -10V${h + 10}`} stroke="#142f48" strokeWidth="1.3" />
         <path d={`M-7 -17h14L0 -7Z M-7 ${h + 17}h14l-7 -10Z`} fill={ink} />
       </g>
       <rect

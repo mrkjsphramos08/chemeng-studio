@@ -3,21 +3,30 @@
 import { useState } from 'react';
 import type { FluidMechanicsInputs, FluidMechanicsResults } from '@/lib/fluid-mechanics';
 import { InstrumentCanvasFrame, LabModelScopeDisclosure } from './lab-shared';
+import { Bench, NoSample, Notes, Pipe, Flow } from './lab-shared/viz/bench';
 import {
-  Bench,
-  Collar,
-  NoSample,
-  Notes,
-  Pipe,
-  Support,
-  Tag,
+  Arrow,
+  Bolt,
+  Display,
+  Flange,
+  Motor,
+  Rail,
+  Readout,
+  Stand,
+  Union,
+  Valve,
   blue,
   brass,
   green,
   glass,
-  shaft,
   steel,
-} from './lab-shared/viz/bench';
+  shaft,
+  water,
+  enamel,
+  edge,
+  mono,
+  muted,
+} from './lab-shared/viz/apparatus';
 
 export function FluidMechanicsSchematic({
   inputs: i,
@@ -35,7 +44,7 @@ export function FluidMechanicsSchematic({
   ];
   const rate = r.velocity_m_s / 3;
   const rise = i.elevationDiff_m > 0 ? Math.min(76, 26 + 2 * i.elevationDiff_m) : 0;
-  const y = 178 - rise;
+  const y = 155 - rise;
   const h = r.requiredPumpHead_m;
   const profile = r.flowRegime === 'Laminar' || r.flowRegime === 'Turbulent';
   return (
@@ -53,98 +62,147 @@ export function FluidMechanicsSchematic({
           'Mean velocity': r.velocity_m_s.toPrecision(3) + ' m/s',
         }}
         label={`Pump head ${h.toFixed(2)} m. ${parts.map((p) => p.label + ' ' + p.value.toFixed(2) + ' m').join(', ')}.`}
-        height={310}
+        height={356}
       >
-        <Support x={208} y={220} width={100} base={269} />
-        <Support x={488} y={180} width={58} base={269} />
-        <Support x={614} y={180} width={58} base={269} />
-        <rect
-          x="28"
-          y="106"
-          width="96"
-          height="160"
-          rx="9"
-          fill="#89c9ec"
-          stroke="#43677c"
-          strokeWidth="2"
-        />
-        <rect x="30" y="108" width="92" height="27" fill="#e1ebf0" />
-        <ellipse cx="76" cy="135" rx="46" ry="6" fill="#a8dff1" stroke={blue} />
-        <rect x="28" y="106" width="96" height="160" rx="9" fill={glass} />
-        <rect x="24" y="100" width="104" height="10" rx="3" fill={steel} />
-        <rect x="24" y="258" width="104" height="13" rx="3" fill={steel} />
-        <Tag x={78} y={53} label="SUPPLY" value={i.flowRate_L_s.toFixed(2) + ' L/s'} color={blue} />
-        <Pipe d="M123 210H199" rate={rate} />
-        <Pipe
-          d={rise ? `M208 178H665Q678 178 678 165V${y + 13}Q678 ${y} 691 ${y}H775` : 'M208 178H775'}
-          w={24}
-          rate={rate}
-        />
-        <Collar x={145} y={210} h={34} />
-        <Collar x={275} y={178} h={44} />
-        <g transform="translate(208 208)">
-          <circle r="43" fill={shaft} stroke="#324b65" strokeWidth="2" />
-          <circle r="34" fill="#183d57" stroke="#e1ebf1" strokeWidth="2" />
-          {Array.from({ length: 8 }, (_, n) => (
-            <g key={n} transform={'rotate(' + n * 45 + ')'}>
-              <circle cy="-38" r="2.6" fill="#394454" />
-              <path d="M0 -6Q-9 -19 0 -30" stroke="#8dd3ef" strokeWidth="4" fill="none" />
-            </g>
-          ))}
-          <circle r="10" fill={steel} stroke="#394454" />
-        </g>
-        <Tag x={221} y={102} label="PUMP SHAFT" value={r.shaftPower_kW.toPrecision(3) + ' kW'} />
-        <path d="M221 131V163" stroke="#70869c" strokeDasharray="4 3" />
-        <g transform="translate(353 178)" onClick={() => setSelected(1)} cursor="pointer">
-          <rect x="-6" y="-58" width="12" height="50" fill={shaft} />
-          <rect x="-27" y="-60" width="54" height="10" rx="4" fill="#475869" />
-          <path d="M-27 -22L27 22V-22L-27 22Z" fill={steel} stroke="#324b65" strokeWidth="2" />
-          <circle r="7" fill="#526577" />
-        </g>
-        <Tag x={352} y={75} label="FITTINGS" value={'ΣK ' + i.minorLossK.toFixed(2)} color={brass} />
-        <g onClick={() => setSelected(0)} cursor="pointer">
-          <rect x="435" y="137" width="216" height="82" rx="4" fill={steel} stroke="#253e55" />
-          <rect x="438" y="145" width="210" height="66" fill="#d1ebf7" />
-          {profile ? (
-            [-0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9].map((a) => {
-              const len =
-                142 * (r.flowRegime === 'Laminar' ? 1 - a * a : Math.pow(1 - Math.abs(a), 1 / 7));
-              return (
-                <g key={a} transform={`translate(470 ${178 + a * 32})`} fill={blue}>
-                  <path d={'M0 0H' + len} stroke={blue} strokeWidth="2" />
-                  <path d={`M${len} -4l8 4 -8 4Z`} />
-                </g>
-              );
-            })
-          ) : (
-            <text x="543" y="182" textAnchor="middle" fill="#164161">
-              {rate ? 'Transition region' : 'No flow'}
-            </text>
-          )}
-          <Collar x={437} y={178} h={94} />
-          <Collar x={650} y={178} h={94} />
-        </g>
-        <Tag
-          x={542}
-          y={74}
-          label="MEAN VELOCITY"
-          value={r.velocity_m_s.toPrecision(3) + ' m/s'}
+        <Rail x={24} y={306} w={752} />
+        <Stand x={209} y={263} base={306} width={80} />
+        <Stand x={310} y={263} base={306} width={80} />
+        {[414, 642].map((x) => (
+          <Stand key={x} x={x} y={157} base={306} />
+        ))}
+        <rect x="30" y="111" width="102" height="191" fill="#deebef" stroke={edge} />
+        <rect x="32" y="155" width="98" height="145" fill={water} />
+        <ellipse cx="81" cy="155" rx="49" ry="5" fill="#b7dce2" stroke={blue} />
+        <rect x="30" y="111" width="102" height="191" fill={glass} />
+        {[109, 294].map((a) => (
+          <rect key={a} x="25" y={a} width="112" height="12" fill={steel} stroke={edge} />
+        ))}
+        {Array.from({ length: 14 }, (_, k) => (
+          <path key={k} d={`M38 ${133 + 11 * k}h${k % 3 ? 6 : 14}`} stroke={edge} />
+        ))}
+        <Readout
+          x={29}
+          y={39}
+          label="SUPPLY"
+          value={i.flowRate_L_s.toFixed(2) + ' L/s'}
           color={blue}
         />
-        <g onClick={() => setSelected(2)} cursor="pointer">
-          <path
-            d={`M692 178H746M719 178V${y + 16}`}
-            stroke={rise ? green : 'none'}
-            strokeDasharray="4 3"
-          />
-          <Tag x={724} y={232} label="RISE" value={i.elevationDiff_m.toFixed(1) + ' m'} color={green} />
+        <Pipe d="M130 247H210" rate={rate} />
+        <Union x={150} y={247} />
+        <Motor x={311} y={247} scale={1.14} />
+        <rect x="216" y="226" width="44" height="42" fill={steel} stroke={edge} />
+        <Pipe
+          d={
+            rise
+              ? `M211 222V174Q211 155 230 155H665Q678 155 678 142V${y + 13}Q678 ${y} 691 ${y}H775`
+              : 'M211 222V174Q211 155 230 155H775'
+          }
+          rate={rate}
+        />
+        <Union x={211} y={190} rotate={90} scale={1.2} />
+        <Union x={750} y={y} scale={1.2} />
+        <g transform="translate(210 247)">
+          <path d="M-13 -44H14L27 -18H-24Z" fill={enamel} stroke={edge} />
+          <circle r="41" fill={enamel} stroke={edge} />
+          <circle r="32" fill={steel} stroke={edge} />
+          <circle r="28" fill="#1e3b50" />
+          {Array.from({ length: 8 }, (_, k) => (
+            <g key={k} transform={`rotate(${45 * k})`}>
+              <Bolt x={0} y={-36} scale={0.85} />
+              <path d="M-3 -7Q-14 -17 0 -27Q-9 -17 2 -7" fill={steel} />
+            </g>
+          ))}
+          <circle r="10" fill={shaft} stroke={edge} />
+          <circle r="6" fill={blue} />
         </g>
-        <text x="722" y={y - 26} textAnchor="middle">
-          Outlet →
-        </text>
-        <text x="400" y="297" textAnchor="middle">
-          L = {i.length_m} m · D = {Number((i.diameter_m * 1000).toFixed(3))} mm · ΔP friction ={' '}
-          {r.frictionalPressureLoss_kPa.toPrecision(3)} kPa
+        <path d="M167 247H207" stroke="#293f50" strokeWidth="12" />
+        <path d="M167 247H207" stroke="#76acc0" strokeWidth="8" />
+        <Flow d="M166 247H210" rate={rate} />
+        <Readout
+          x={210}
+          y={39}
+          align="middle"
+          label="SHAFT POWER"
+          value={r.shaftPower_kW.toPrecision(3) + ' kW'}
+        />
+        <path d="M210 79V113L180 143V218" fill="none" stroke={muted} strokeDasharray="3 4" />
+        <g cursor="pointer" onClick={() => setSelected(1)}>
+          <Readout
+            x={335}
+            y={39}
+            align="middle"
+            label="FITTINGS"
+            value={'ΣK ' + i.minorLossK.toFixed(2)}
+            color={brass}
+          />
+          <Valve x={335} y={155} />
+        </g>
+        <g cursor="pointer" onClick={() => setSelected(0)}>
+          <rect x="414" y="143" width="228" height="24" fill={water} stroke={edge} />
+          <rect x="414" y="143" width="228" height="24" fill="url(#sleeve)" />
+          <Flow d="M422 155H634" rate={rate} />
+          {[414, 642].map((x) => (
+            <Flange key={x} x={x} y={155} h={44} />
+          ))}
+          {[-1, 1].map((k) => (
+            <g key={k} transform={`translate(528 0) scale(${k} 1)`}>
+              <path d="M83 144V96Q83 81 68 81H32V61" fill="none" stroke={edge} strokeWidth="4" />
+              <path d="M82 144V96Q82 82 68 82H32V61" fill="none" stroke="#9dc5d2" />
+              <Union x={83} y={131} rotate={90} gold scale={0.76} />
+            </g>
+          ))}
+          <Display
+            x={528}
+            y={41}
+            width={158}
+            label="Δh  /  STRAIGHT"
+            value={r.majorHeadLoss_m.toPrecision(3) + ' m'}
+          />
+          <text x="528" y="113" textAnchor="middle" fontFamily={mono} fontSize={12}>
+            {i.length_m} m · Ø {Number((i.diameter_m * 1000).toFixed(3))} mm
+          </text>
+          <text x="528" y="204" textAnchor="middle">
+            Mean {r.velocity_m_s.toPrecision(3)} m/s
+          </text>
+          <g transform="translate(453 224)">
+            <path d="M0 0H150M0 48H150" stroke={muted} strokeWidth="1.4" />
+            {profile ? (
+              [-0.86, -0.57, -0.29, 0, 0.29, 0.57, 0.86].map((a) => {
+                const len =
+                  128 * (r.flowRegime === 'Laminar' ? 1 - a * a : Math.pow(1 - Math.abs(a), 1 / 7));
+                return (
+                  <g key={a} transform={`translate(6 ${24 + a * 24})`}>
+                    <path d={'M0 0H' + len} stroke={blue} strokeWidth="1.3" />
+                    <path d={`M${len} -3l7 3 -7 3Z`} fill={blue} />
+                  </g>
+                );
+              })
+            ) : (
+              <text x="75" y="28" textAnchor="middle">
+                {rate ? 'Transition region' : 'No flow'}
+              </text>
+            )}
+          </g>
+        </g>
+        <g onClick={() => setSelected(2)} cursor="pointer">
+          <text x="731" y={y - 30} textAnchor="middle">
+            Outlet
+          </text>
+          {rate > 0 && <Arrow x={719} y={y} color="white" />}
+          {rise > 0 && (
+            <path d={`M693 155H768M731 155V${y + 13}`} stroke={green} strokeDasharray="4 3" />
+          )}
+          <Readout
+            x={722}
+            y={220}
+            align="middle"
+            label="STATIC RISE"
+            value={i.elevationDiff_m.toFixed(1) + ' m'}
+            color={green}
+          />
+        </g>
+        <text x="400" y="344" textAnchor="middle">
+          Total friction loss · pipe and fittings {r.frictionalPressureLoss_kPa.toPrecision(3)} kPa
         </text>
       </Bench>
       <div className="bench-inspect">
@@ -154,10 +212,12 @@ export function FluidMechanicsSchematic({
             key={p.label}
             aria-pressed={selected === k}
             onClick={() => setSelected(k)}
-            className="flex-1 cursor-pointer min-w-24 text-left border-b-2"
+            className="flex-1 cursor-pointer min-w-0 text-left border-b-2"
             style={{ borderColor: selected === k ? p.color : 'transparent' }}
           >
-            {p.label} · {p.value.toPrecision(3)} m
+            {p.label}
+            <span className="hidden sm:inline"> · </span>
+            <span className="block sm:inline font-mono">{p.value.toPrecision(3)} m</span>
             <span className="block w-full my-1 h-1 rounded bg-slate-200 dark:bg-slate-700">
               <span
                 className="block h-full rounded"
@@ -170,12 +230,12 @@ export function FluidMechanicsSchematic({
       <Notes>
         {h
           ? parts[selected].label +
-            ' accounts for ' +
+            (selected === 1 ? ' account for ' : ' accounts for ') +
             ((100 * parts[selected].value) / h).toFixed(1) +
             '% of pump head. '
           : 'No head required. '}
-        {profile ? 'Velocity arrows show the typical regime shape only. ' : ''}The fitting represents
-        combined losses. Geometry and reservoir level are illustrative.
+        {profile ? 'Velocity arrows show the typical regime shape only. ' : ''}The fitting
+        represents combined losses. Geometry and reservoir level are illustrative.
       </Notes>
       <LabModelScopeDisclosure
         badge="Steady pipe flow"

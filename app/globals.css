@@ -484,3 +484,27 @@
 .dark [data-lab-accent='thermodynamics'] :is(#stage-panel-analyze, #stage-panel-learn) {
   --study-secondary: #38bdf8;
 }
+
+.bench-views {
+  display: flex;
+  justify-content: center;
+  background: var(--svg-bg);
+  gap: 20px;
+  padding-top: 7px;
+}
+.bench-views button {
+  cursor: pointer;
+  color: var(--svg-text-muted);
+  border-bottom: 2px solid transparent;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 4px 6px;
+}
+.bench-views button[aria-pressed=true] {
+  color: var(--svg-text);
+  border-color: var(--lab-accent);
+}
+@media (max-width: 640px) {
+  .bench-views button { min-height: 36px; }
+  .bench-inspect { column-gap: 10px; }
+}

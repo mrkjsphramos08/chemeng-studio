@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { phaseSplit, evaluateVLEDesign } from './thermodynamics-experiment';
-import { columnLayout, pistonHeights, temperatureColor } from './bench';
+import { columnLayout, pistonHeights, temperatureColor, tubePoint, tubeFraction } from './bench';
 import { calculateBinaryVLE } from './thermodynamics';
 import { calculateDistillation, DISTILLATION_PRESETS } from './distillation';
 
@@ -54,4 +54,14 @@ test('Bulk temperature scale is common to the two streams and bounded at inlet e
   assert.equal(temperatureColor(120, 25, 120), 'rgb(198,55,31)');
   assert.equal(temperatureColor(72.5, 25, 120), temperatureColor(50, 0, 100));
   assert.ok(!temperatureColor(30, 30, 30).includes('NaN'));
+});
+
+test('Every tube probe station maps back to its volume fraction through both returns', () => {
+  assert.deepEqual(tubePoint(0), { x: 177, y: 93 });
+  assert.deepEqual(tubePoint(0.5), { x: 400, y: 157 });
+  assert.deepEqual(tubePoint(1), { x: 623, y: 221 });
+  for (let k = 0; k <= 1000; k++) {
+    const { x, y } = tubePoint(k / 1000);
+    assert.ok(Math.abs(tubeFraction(x, y) - k / 1000) < 1e-10);
+  }
 });

@@ -4,20 +4,27 @@ import type { PureFluidPVTResults, BinaryVLEResults } from '@/lib/thermodynamics
 import { phaseSplit } from '@/lib/thermodynamics-experiment';
 import { pistonHeights } from '@/lib/bench';
 import { InstrumentCanvasFrame, LabModelScopeDisclosure } from './lab-shared';
+import { Bench, NoSample, Notes } from './lab-shared/viz/bench';
 import {
-  Bench,
-  Collar,
-  NoSample,
-  Notes,
-  Support,
-  Tag,
+  Bolt,
+  Display,
+  Leader,
+  Rail,
+  Readout,
+  Stand,
+  Union,
+  Valve,
   blue,
   brass,
   glass,
   muted,
   shaft,
   steel,
-} from './lab-shared/viz/bench';
+  edge,
+  enamel,
+  mono,
+  water,
+} from './lab-shared/viz/apparatus';
 
 function Cylinder({
   x,
@@ -32,39 +39,54 @@ function Cylinder({
   label: string;
   volume: number;
 }) {
-  const top = 254 - height;
+  const top = 283 - height;
   return (
-    <g transform={'translate(' + x + ' 0)'}>
-      <ellipse cy="274" rx="116" ry="11" fill="url(#bench-shadow)" />
-      <text x="0" y="28" textAnchor="middle" letterSpacing="1">
+    <g transform={`translate(${x} 0)`}>
+      <rect x="-57" y="87" width="114" height="196" fill="#e3eaee" stroke={edge} />
+      <rect x="-57" y={top} width="114" height={height} fill={color} opacity=".49" />
+      <rect x="-12" y="48" width="24" height={top - 58} fill={shaft} stroke={edge} />
+      <path d="M-48 38H48V45Q45 52 5 52H-5Q-45 52 -48 45Z" fill={steel} stroke={edge} />
+      <rect x="-8" y="33" width="16" height="7" fill={steel} stroke={edge} />
+      <rect x="-21" y="57" width="42" height="18" fill={shaft} stroke={edge} />
+      <rect x="-24" y="64" width="48" height="6" fill={steel} stroke={edge} />
+      <g transform={`translate(0 ${top})`}>
+        <path d="M-56 -22H-21L-15 -28H15L21 -22H56V0H-56Z" stroke={edge} fill={steel} />
+        <path d="M-57 -6H57M-57 -16H57" stroke="#20313b" strokeWidth="3" />
+        <path d="M-56 -1H56" stroke={edge} strokeWidth="2" />
+      </g>
+      <rect x="-57" y="87" width="114" height="196" fill={glass} />
+      {[-1, 1].map((sign) => (
+        <g key={sign} transform={`scale(${sign} 1)`}>
+          <rect x="57" y="81" width="10" height="210" fill="url(#section)" stroke={edge} />
+          <rect x="75" y="65" width="7" height="244" fill={shaft} stroke={edge} />
+          {[65, 301].map((y) => (
+            <rect key={y} x="72" y={y} width="13" height="8" fill={steel} stroke={edge} />
+          ))}
+        </g>
+      ))}
+      {[73, 283].map((y) => (
+        <g key={y}>
+          <rect x="-89" y={y} width="178" height="18" fill={steel} stroke={edge} />
+          <path d={`M-88 ${y + 13}H88`} stroke={edge} />
+          {[-61, 61].map((cx) => (
+            <Bolt key={cx} x={cx} y={y + 7} scale={0.8} />
+          ))}
+        </g>
+      ))}
+      <rect x="-68" y="301" width="136" height="11" fill={enamel} stroke={edge} />
+      {Array.from({ length: 21 }, (_, k) => (
+        <path
+          key={k}
+          d={`M-56 ${283 - k * 8.5}h${k % 5 ? 6 : 13}`}
+          stroke={edge}
+          strokeWidth=".95"
+        />
+      ))}
+      <path d={`M68 ${top}l12 -5v10Z`} fill={color} />
+      <text y="21" textAnchor="middle" letterSpacing="1.2" fontSize="12" fill={muted}>
         {label}
       </text>
-      <rect
-        x="-79"
-        y="69"
-        width="158"
-        height="197"
-        rx="8"
-        fill="#dfe9ef"
-        stroke="#475f71"
-        strokeWidth="2"
-      />
-      <rect x="-70" y={top} width="140" height={height} fill={color} opacity=".83" />
-      <rect x="-11" y="45" width="22" height={top - 45} fill={shaft} stroke="#45586a" />
-      <rect x="-36" y="42" width="72" height="11" rx="3" fill={steel} stroke="#465c72" />
-      <rect x="-71" y={top - 16} width="142" height="16" fill={steel} stroke="#2a425b" />
-      <path d={'M-71 ' + (top - 4) + 'h142'} stroke="#2a425b" strokeWidth="3" />
-      <rect x="-75" y="69" width="150" height="185" fill={glass} />
-      {[-79, 71].map((a) => (
-        <rect key={a} x={a} y="62" width="8" height="202" fill={shaft} />
-      ))}
-      {[68, 263].map((y) => (
-        <rect key={y} x="-91" width="182" y={y - 9} height="18" rx="4" fill={steel} stroke="#3f5a72" />
-      ))}
-      {Array.from({ length: 21 }, (_, i) => (
-        <path key={i} d={`M-70 ${254 - i * 7.75}h${i % 5 ? 6 : 14}`} stroke="#28455b" />
-      ))}
-      <text x="0" y="302" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="16">
+      <text y="362" textAnchor="middle" fontFamily={mono} fontSize="17">
         {volume.toPrecision(4)} L/mol
       </text>
     </g>
@@ -73,7 +95,7 @@ function Cylinder({
 
 export function PureFluidPVTSchematic({ results: r }: { results: PureFluidPVTResults }) {
   if (!r.isValid) return <NoSample />;
-  const [ideal, pr] = pistonHeights(r.idealMolarVolume_L_mol, r.prMolarVolume_L_mol, 155);
+  const [ideal, pr] = pistonHeights(r.idealMolarVolume_L_mol, r.prMolarVolume_L_mol, 170);
   return (
     <InstrumentCanvasFrame
       title={'V-501 · ' + r.fluid.name + ' compression cells'}
@@ -88,9 +110,25 @@ export function PureFluidPVTSchematic({ results: r }: { results: PureFluidPVTRes
           'Ideal gas': r.idealMolarVolume_L_mol.toPrecision(4) + ' L/mol',
           'Peng–Robinson': r.prMolarVolume_L_mol.toPrecision(4) + ' L/mol',
         }}
-        height={322}
+        height={382}
         label={`Equal amounts at ${r.temperature_K} K, ${r.pressure_bar} bar. Volume ratio ${r.compressibilityFactor_Z.toFixed(4)}.`}
       >
+        <Rail x={47} y={312} w={706} />
+        <path
+          d="M252 291H286Q298 291 298 279V80Q298 68 310 68H490Q502 68 502 80V279Q502 291 514 291H548"
+          fill="none"
+          stroke={edge}
+          strokeWidth="5"
+        />
+        <path
+          d="M252 290H286Q297 290 297 279V80Q297 67 310 67H490Q503 67 503 80V279Q503 290 514 290H548"
+          fill="none"
+          stroke="#c7d5dd"
+          strokeWidth="1.8"
+        />
+        {[267, 533].map((x) => (
+          <Union key={x} x={x} y={291} scale={0.67} gold />
+        ))}
         <Cylinder
           x={163}
           height={ideal}
@@ -105,22 +143,34 @@ export function PureFluidPVTSchematic({ results: r }: { results: PureFluidPVTRes
           color={brass}
           volume={r.prMolarVolume_L_mol}
         />
-        <Tag x={400} y={69} label="VOLUME RATIO" value={'Z ' + r.compressibilityFactor_Z.toFixed(4)} />
+        <Display
+          x={400}
+          y={68}
+          width={166}
+          label="PRESSURE"
+          value={r.pressure_bar.toFixed(2) + ' bar'}
+        />
         <g textAnchor="middle">
-          <text x="400" y="136">
-            {r.temperature_K.toFixed(1)} K · {r.pressure_bar.toFixed(2)} bar
+          <text x="400" y="126" fontFamily={mono}>
+            {r.temperature_K.toFixed(1)} K
           </text>
-          <text x="400" y="162">
+          <text x="400" y="149" fill={muted}>
             {r.moles_n} mol per cell
           </text>
-          <text x="400" y="209" fill={muted}>
+          <Readout
+            x={400}
+            y={193}
+            align="middle"
+            label="VOLUME RATIO"
+            value={'Z ' + r.compressibilityFactor_Z.toFixed(4)}
+          />
+          <text x="400" y="251" fill={muted}>
             Volume deviation
           </text>
-          <text x="400" y="239" fontFamily="var(--font-mono)" fontSize="21">
+          <text x="400" y="278" fontFamily={mono} fontSize="20">
             {r.volumeDeviationPercent.toFixed(2)}%
           </text>
         </g>
-        <path d={`M242 ${254 - ideal}H286M514 ${254 - pr}H558`} stroke={muted} strokeDasharray="4 2" />
       </Bench>
       <Notes>
         Equal bores and a common linear scale. The larger volume fills the reference span at each
@@ -136,8 +186,8 @@ export function PureFluidPVTSchematic({ results: r }: { results: PureFluidPVTRes
           ' bar'
         }
       >
-        The selected cubic root gives v/b = {r.covolumeRatio_v_over_b.toFixed(3)}. Multiple real roots
-        can occur. Selecting a branch alone does not establish phase stability.
+        The selected cubic root gives v/b = {r.covolumeRatio_v_over_b.toFixed(3)}. Multiple real
+        roots can occur. Selecting a branch alone does not establish phase stability.
       </LabModelScopeDisclosure>
     </InstrumentCanvasFrame>
   );
@@ -160,85 +210,142 @@ export function BinaryVLESchematic({ results: r }: { results: BinaryVLEResults }
     >
       <Bench
         readings={{
+          'Liquid · xA':
+            beta === null ? 'Unknown' : liquid ? (r.tieLineLiquid_xA ?? r.xA).toFixed(3) : 'Absent',
+          'Vapor · yA':
+            beta === null ? 'Unknown' : vapor ? (r.tieLineVapor_yA ?? r.xA).toFixed(3) : 'Absent',
           'Liquid · L/F': beta === null ? 'Unknown' : pct(1 - beta),
           'Vapor · V/F': beta === null ? 'Unknown' : pct(beta),
         }}
-        height={326}
+        height={370}
         label={`At ${r.systemPressure_kPa} kPa, vapor mole fraction ${beta === null ? 'undetermined' : beta.toFixed(3)}`}
       >
         <defs>
           <clipPath id="cell">
-            <rect x="124" y="65" width="198" height="196" rx="52" />
+            <circle cx="224" cy="198" r="91" />
           </clipPath>
         </defs>
-        {[145, 301].map((x) => (
-          <Support key={x} x={x} y={210} base={294} />
+        <Rail x={73} y={327} w={302} />
+        {[150, 298].map((x) => (
+          <Stand key={x} x={x} y={255} base={327} />
         ))}
-        <rect x="213" y="20" width="20" height="50" fill={shaft} />
-        <Collar x={223} y={24} h={56} rotate={90} />
-        <rect x="117" y="57" width="212" height="211" rx="59" fill={shaft} stroke="#395069" />
+        <path d="M224 101V50Q224 36 238 36H459" fill="none" stroke={edge} strokeWidth="9" />
+        <path d="M222 101V50Q222 34 238 34H459" fill="none" stroke="#c5d6db" strokeWidth="4" />
+        <Union x={224} y={64} rotate={90} gold scale={0.83} />
+        <Union x={392} y={36} scale={0.8} />
+        <Display
+          x={532}
+          y={39}
+          width={164}
+          label="CELL PRESSURE"
+          value={r.systemPressure_kPa.toFixed(2) + ' kPa'}
+        />
+        {[137, 259].map((y, j) => (
+          <g key={y}>
+            <rect x="32" y={y - 6} width="113" height="12" fill={steel} stroke={edge} />
+            <Union x={111} y={y} scale={0.8} />
+            <Valve x={67} y={y} scale={0.66} />
+            <rect x="26" y={y - 9} width="9" height="18" fill={enamel} />
+            <text x="65" y={y + 29} textAnchor="middle" fill={muted} fontSize="11">
+              {j ? 'Lower port' : 'Upper port'}
+            </text>
+          </g>
+        ))}
+        <g transform="translate(224 198)">
+          <circle r="123" fill={steel} stroke={edge} />
+          <circle r="119" fill={shaft} stroke={edge} />
+          <circle r="100" fill={enamel} stroke={edge} />
+          <circle r="95" fill={steel} stroke={edge} />
+          {Array.from({ length: 16 }, (_, k) => (
+            <g key={k} transform={`rotate(${22.5 * k + 11.25})`}>
+              <Bolt x={0} y={-109} scale={1.69} />
+            </g>
+          ))}
+        </g>
         <g clipPath="url(#cell)">
-          <rect x="124" y="65" width="198" height="196" fill={vapor ? '#f8dba4' : '#4bafcd'} />
-          {liquid && vapor && (
+          <rect
+            x="133"
+            y="107"
+            width="182"
+            height="182"
+            fill={beta === null ? '#e0e8eb' : vapor ? '#f0e6cf' : water}
+          />
+          {beta !== null && vapor && liquid && (
             <>
-              <rect x="124" y="166" width="198" height="100" fill="#4bafcd" />
-              <ellipse cx="223" cy="166" rx="99" ry="8" fill="#87cada" stroke={blue} />
+              <rect x="133" y="198" width="182" height="91" fill={water} />
+              <ellipse cx="224" cy="198" rx="91" ry="6" fill="#a4d4de" stroke={blue} />
+              <path d="M142 197Q224 188 306 197" stroke="white" fill="none" strokeWidth="1.4" />
             </>
           )}
-          <rect x="124" y="65" width="198" height="196" fill={glass} />
+          <rect x="133" y="107" width="182" height="182" fill={glass} />
         </g>
-        <g textAnchor="middle" fill="#13334c" fontSize="15">
-          {vapor && (
-            <text x="223" y={liquid ? 121 : 167}>
-              Vapor
-            </text>
-          )}
-          {liquid && (
-            <text x="223" y={vapor ? 215 : 167}>
-              Liquid
-            </text>
-          )}
-        </g>
-        <Tag x={560} y={45} label="SYSTEM PRESSURE" value={r.systemPressure_kPa.toFixed(2) + ' kPa'} />
-        <Tag
-          x={462}
-          y={122}
-          label="LIQUID"
-          value={liquid ? 'xA ' + (r.tieLineLiquid_xA ?? r.xA).toFixed(3) : 'Absent'}
-          color={blue}
-        />
-        <Tag
-          x={657}
-          y={122}
+        <circle cx="224" cy="198" r="91" fill="none" stroke={edge} strokeWidth="2" />
+        {beta === null ? (
+          <text x="224" y="202" textAnchor="middle" fill={edge}>
+            Split unknown
+          </text>
+        ) : (
+          <>
+            {vapor && <Leader x={273} y={liquid ? 151 : 193} toX={413} toY={115} />}
+            {liquid && <Leader x={273} y={vapor ? 241 : 203} toX={413} toY={197} />}
+          </>
+        )}
+        <Readout
+          x={429}
+          y={105}
           label="VAPOR"
-          value={vapor ? 'yA ' + (r.tieLineVapor_yA ?? r.xA).toFixed(3) : 'Absent'}
+          value={
+            beta === null
+              ? 'Undetermined'
+              : vapor
+                ? 'yA ' + (r.tieLineVapor_yA ?? r.xA).toFixed(3)
+                : 'Absent'
+          }
           color={brass}
         />
-        <text x="560" y="191" textAnchor="middle">
+        <Readout
+          x={429}
+          y={187}
+          label="LIQUID"
+          value={
+            beta === null
+              ? 'Undetermined'
+              : liquid
+                ? 'xA ' + (r.tieLineLiquid_xA ?? r.xA).toFixed(3)
+                : 'Absent'
+          }
+          color={blue}
+        />
+        <g fill={muted} textAnchor="end">
+          <text x="759" y="126">
+            Dew {r.dewPressureAtComposition_kPa.toFixed(1)} kPa
+          </text>
+          <text x="759" y="208">
+            Bubble {r.bubblePressure_kPa.toFixed(1)} kPa
+          </text>
+        </g>
+        <text x="429" y="267">
           Molar split · zA {r.xA.toFixed(3)}
         </text>
         {beta === null ? (
-          <text x="560" y="239" textAnchor="middle">
+          <text x="429" y="308">
             No unique lever-rule split
           </text>
         ) : (
           <>
-            <rect x="383" y="210" width="354" height="19" fill={brass} />
-            <rect x="383" y="210" width={354 * (1 - beta)} height="19" fill={blue} />
-            <text x="383" y="256">
+            <rect x="429" y="284" width="330" height="13" fill={brass} />
+            <rect x="429" y="284" width={330 * (1 - beta)} height="13" fill={blue} />
+            <text x="429" y="324" fontFamily={mono}>
               L/F {pct(1 - beta)}
             </text>
-            <text x="737" y="256" textAnchor="end">
+            <text x="759" y="324" textAnchor="end" fontFamily={mono}>
               V/F {pct(beta)}
             </text>
           </>
         )}
-        <text x="560" y="298" textAnchor="middle">
-          Dew {r.dewPressureAtComposition_kPa.toFixed(1)} · Bubble {r.bubblePressure_kPa.toFixed(1)} kPa
-        </text>
       </Bench>
       <Notes>
-        The cell shows which phases are present. Interface height is illustrative.{' '}
+        {beta === null ? 'Phase amounts are unknown.' : 'Interface height is illustrative.'}{' '}
         {beta === null
           ? 'Coincident compositions cannot determine relative amounts.'
           : 'The bar represents mole fractions. Volumes require phase densities.'}
