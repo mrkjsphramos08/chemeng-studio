@@ -1,5 +1,6 @@
 'use client';
 
+import {unitIds, type UnitId} from '@/lib/operations/catalog';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
@@ -52,6 +53,8 @@ const ProcessControlLab = dynamic(
   { loading: () => <LabLoadingFallback /> }
 );
 
+const OperationsLab = dynamic(() => import('./operations/lab'), {loading: LabLoadingFallback});
+
 interface ChemEngStudioShellProps {
   initialView: ActiveView;
 }
@@ -63,6 +66,7 @@ const LAB_VIEWS = new Set<ActiveView>([
   'distillation',
   'thermodynamics',
   'process-control',
+  ...unitIds,
 ]);
 
 export function ChemEngStudioShell({ initialView }: ChemEngStudioShellProps) {
@@ -198,6 +202,7 @@ export function ChemEngStudioShell({ initialView }: ChemEngStudioShellProps) {
 
           {activeView === 'thermodynamics' && <ThermodynamicsLab />}
 
+          {unitIds.includes(activeView as UnitId) && <OperationsLab key={activeView} id={activeView as UnitId} />}
           {activeView === 'process-control' && <ProcessControlLab />}
         </main>
 

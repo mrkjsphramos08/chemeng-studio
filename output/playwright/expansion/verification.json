@@ -1,0 +1,165 @@
+{
+  "browser": "156.0.8078.4",
+  "reports": [
+    {
+      "name": "mass-transfer-a",
+      "choices": [
+        "Liquid film",
+        "Reverse gradient",
+        "Balanced faces"
+      ],
+      "example": "Flux\n100 µmol/(m² s)\nMidpoint\n35 mol/m³\nGradient\n-50000 mol/m⁴\nDiffusivity\n2.00e-9 m²/s"
+    },
+    {
+      "name": "mass-transfer-b",
+      "choices": [
+        "Lean wash",
+        "Parallel lines",
+        "Solvent limited",
+        "Short packing"
+      ],
+      "example": "Removal\n66.67 %\nGas outlet yₒ\n0.006667\nLiquid outlet xₒ\n0.006667\nTransfer units\n2"
+    },
+    {
+      "name": "fluid-solid-a",
+      "choices": [
+        "Water and beads",
+        "Fine bed",
+        "Fast retained bed",
+        "No flow"
+      ],
+      "example": "Bed drop\n5039 Pa\nGradient\n10080 Pa/m\nViscous\n4219 Pa\nInertial\n820.3 Pa"
+    },
+    {
+      "name": "fluid-solid-b",
+      "choices": [
+        "Incipient support",
+        "Below onset",
+        "Fluidized inventory",
+        "Dense beads"
+      ],
+      "example": "Minimum speed\n8.915 mm/s\nOnset drop\n4413 Pa\nU / Uₘ𝒻\n1.2\nBed drop\n4413 Pa"
+    },
+    {
+      "name": "filtration-a",
+      "choices": [
+        "Standard slurry",
+        "Clean liquid",
+        "Fine cake",
+        "Double area"
+      ],
+      "example": "Elapsed\n20 s\nCollected\n1 L\nFinal rate\n33.33 mL/s\nTotal resistance\n3.00e+10 m⁻¹"
+    },
+    {
+      "name": "filtration-b",
+      "choices": [
+        "Metered feed",
+        "Pressure cutoff",
+        "Low flow"
+      ],
+      "example": "Elapsed\n50 s\nCollected\n1 L\nFinal pressure\n60 kPa\nTotal resistance\n3.00e+10 m⁻¹"
+    },
+    {
+      "name": "drying-a",
+      "choices": [
+        "Both periods",
+        "Constant only",
+        "Falling only",
+        "Near equilibrium"
+      ],
+      "example": "Target time\n3.648 h\nConstant\n2 h\nFalling\n1.648 h\nWater removed\n1.2 kg"
+    },
+    {
+      "name": "drying-b",
+      "choices": [
+        "Matched time scale",
+        "Newton limit",
+        "Stronger curvature",
+        "Early target"
+      ],
+      "example": "Page time\n2.355 h\nNewton time\n2.773 h\nDifference\n-0.4178 h\nWater removed\n1.2 kg"
+    },
+    {
+      "name": "heat-exchanger",
+      "choices": [
+        "baseline-water",
+        "subboiling-water",
+        "balanced-regenerator",
+        "oil-cooler",
+        "high-ntu-pinch"
+      ]
+    },
+    {
+      "name": "fluid-mechanics",
+      "choices": [
+        "water-baseline",
+        "laminar-viscous",
+        "turbulent-smooth",
+        "turbulent-rough",
+        "high-pressure-loss",
+        "elevated-piping"
+      ]
+    },
+    {
+      "name": "reaction-engineering",
+      "choices": [
+        "baseline-pfr",
+        "low-reaction-rate",
+        "high-reaction-rate",
+        "short-residence-time",
+        "long-residence-time",
+        "batch-high-conversion",
+        "batch-low-conversion"
+      ]
+    },
+    {
+      "name": "distillation",
+      "choices": [
+        "baseline-moderate-alpha",
+        "high-volatility-easy",
+        "low-volatility-difficult",
+        "high-reflux-operation",
+        "near-minimum-reflux",
+        "partially-vaporized-feed",
+        "saturated-vapor-feed",
+        "infeasible-below-rmin"
+      ]
+    },
+    {
+      "name": "thermodynamics",
+      "choices": [
+        "low-pressure-ideal-limit",
+        "moderate-pressure-real-gas",
+        "high-pressure-non-ideal",
+        "near-critical-compression",
+        "subcritical-multi-root"
+      ]
+    },
+    {
+      "name": "flash",
+      "choices": [
+        "equimolar-ideal-mixture",
+        "high-volatility-contrast",
+        "close-boiling-pinch",
+        "light-component-rich",
+        "equal-volatility-degenerate"
+      ]
+    },
+    {
+      "name": "process-control",
+      "choices": [
+        "first-order-open-loop",
+        "slow-process-response",
+        "significant-dead-time",
+        "conservative-proportional",
+        "pi-integral-action",
+        "pid-filtered-derivative",
+        "poorly-tuned-oscillatory",
+        "disturbance-rejection",
+        "saturation-windup",
+        "anti-windup-protected"
+      ]
+    }
+  ],
+  "errors": []
+}

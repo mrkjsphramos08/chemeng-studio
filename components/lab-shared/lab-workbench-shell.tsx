@@ -1,5 +1,6 @@
 'use client';
 
+import { units } from '@/lib/operations/catalog';
 import { Analysis, Learn, type Chapters } from './study/workspace';
 import type { Study } from '@/lib/study/model';
 import React, {
@@ -34,7 +35,8 @@ export type WorkbenchLabId =
   | 'reaction-engineering'
   | 'distillation'
   | 'thermodynamics'
-  | 'process-control';
+  | 'process-control'
+  | import('@/lib/operations/catalog').UnitId;
 
 export type WorkbenchStageTab = 'simulate' | 'analyze' | 'learn';
 
@@ -94,6 +96,10 @@ export interface LabWorkbenchShellProps {
 }
 
 const objectives: Record<WorkbenchLabId,string> = {
+  'mass-transfer': units[0].objective,
+  'fluid-solid': units[1].objective,
+  filtration: units[2].objective,
+  drying: units[3].objective,
   'heat-exchanger': 'Vary flow or area and locate the smallest temperature approach.',
   'fluid-mechanics': 'Change the bore and trace how friction affects pump head.',
   'reaction-engineering': 'Compare conversion at the same reaction or residence time.',
@@ -289,8 +295,9 @@ export function LabWorkbenchShell({
                 onClick={() => setLabMenuOpen((prev) => !prev)}
                 aria-expanded={labMenuOpen}
                 aria-haspopup="menu"
+                aria-label={'Switch laboratory, current lab ' + labShortTitle}
                 data-testid="studio-lab-switcher"
-                className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 transition-colors cursor-pointer max-w-[190px] sm:max-w-[260px]"
+                className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 transition-colors cursor-pointer max-w-full sm:max-w-[min(100%,260px)]"
               >
                 <span
                   className="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded shrink-0"
@@ -312,7 +319,7 @@ export function LabWorkbenchShell({
                 <div
                   role="menu"
                   aria-label="Switch Virtual Laboratory"
-                  className="absolute left-0 mt-1.5 w-64 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 z-50"
+                  className="absolute -left-10 sm:left-0 mt-1.5 w-64 max-h-[75dvh] overflow-y-auto rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 z-50"
                   data-testid="studio-lab-switcher-menu"
                 >
                   <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">

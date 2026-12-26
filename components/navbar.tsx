@@ -1,7 +1,9 @@
 'use client';
 
+import { units } from '@/lib/operations/catalog';
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Droplets, Orbit, Funnel, Wind,
   Flame,
   Waves,
   FlaskConical,
@@ -24,7 +26,8 @@ export type ActiveView =
   | 'reaction-engineering'
   | 'distillation'
   | 'thermodynamics'
-  | 'process-control';
+  | 'process-control'
+  | import('@/lib/operations/catalog').UnitId;
 
 interface NavbarProps {
   activeView: ActiveView;
@@ -88,6 +91,7 @@ export const LAB_SWITCHER_ITEMS: {
     testId: 'nav-process-control',
     icon: Sliders,
   },
+  ...units.map(({id, code, shortTitle}, i) => ({ id, code, label: shortTitle, shortLabel: shortTitle, testId: 'nav-'+id, icon: [Droplets, Orbit, Funnel, Wind][i] })),
 ];
 
 export function Navbar({
@@ -167,7 +171,7 @@ export function Navbar({
             }`}
             data-testid="nav-directory"
           >
-            Laboratories (6)
+            Laboratories ({LAB_SWITCHER_ITEMS.length})
           </button>
 
           <button
@@ -240,7 +244,7 @@ export function Navbar({
         hidden={!mobileMenuOpen}
         className={
           mobileMenuOpen
-            ? 'lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-4 space-y-4 shadow-lg'
+            ? 'lg:hidden max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-4 space-y-4 shadow-lg'
             : 'hidden'
         }
         data-testid="nav-mobile-drawer"
@@ -272,7 +276,7 @@ export function Navbar({
                 : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
-            Virtual Laboratories Directory (6)
+            Virtual Laboratories Directory ({LAB_SWITCHER_ITEMS.length})
           </button>
           <button
             type="button"

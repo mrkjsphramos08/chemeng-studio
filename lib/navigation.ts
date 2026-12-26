@@ -1,3 +1,4 @@
+import { unitIds } from './operations/catalog';
 export type PlatformView =
   | 'landing'
   | 'directory'
@@ -6,7 +7,8 @@ export type PlatformView =
   | 'reaction-engineering'
   | 'distillation'
   | 'thermodynamics'
-  | 'process-control';
+  | 'process-control'
+  | import('@/lib/operations/catalog').UnitId;
 
 export const VALID_VIEWS: readonly PlatformView[] = [
   'landing',
@@ -17,6 +19,7 @@ export const VALID_VIEWS: readonly PlatformView[] = [
   'distillation',
   'thermodynamics',
   'process-control',
+  ...unitIds,
 ] as const;
 
 export function isValidView(value: unknown): value is PlatformView {

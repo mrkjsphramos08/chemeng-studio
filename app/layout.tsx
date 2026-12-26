@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'),
   title: 'Entrolume — Explore. Simulate. Understand. | Chemical Engineering Virtual Laboratories',
   description:
-    'Entrolume is an interactive chemical engineering learning platform featuring virtual laboratories for heat transfer, fluid mechanics, reaction engineering, distillation, thermodynamics, and process control.',
+    'Entrolume is an interactive chemical engineering learning platform featuring virtual laboratories for transport phenomena, reaction engineering, unit operations, thermodynamics and process control.',
   icons: {
     icon: [
       { url: '/favicon.svg', type: 'image/svg+xml' },

@@ -470,12 +470,13 @@
 
 /* Analyze and Learn plots share these colors with the SVG cursor. */
 #stage-panel-analyze,
+#stage-panel-simulate,
 #stage-panel-learn {
   --study-rule: color-mix(in srgb, var(--svg-text) 13%, transparent);
   --study-secondary: #9a5406;
   --study-pad: clamp(14px, 2vw, 24px);
 }
-.dark :is(#stage-panel-analyze, #stage-panel-learn) {
+.dark :is(#stage-panel-analyze, #stage-panel-learn, #stage-panel-simulate) {
   --study-secondary: #fbbf24;
 }
 [data-lab-accent='thermodynamics'] :is(#stage-panel-analyze, #stage-panel-learn) {

@@ -8,7 +8,7 @@ import { ThemeToggleButton } from '@/components/lab-shared/studio-providers';
 export const metadata: Metadata = {
   title: 'Release Changelog | Entrolume',
   description:
-    'Engineering release milestones and deterministic simulation updates across all six Entrolume chemical engineering virtual laboratories.',
+    'Engineering release milestones and deterministic simulation updates across all ten Entrolume chemical engineering virtual laboratories.',
 };
 
 export default function ChangelogPage() {

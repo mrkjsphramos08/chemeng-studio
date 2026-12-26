@@ -11,7 +11,8 @@ export type AvailableLabId =
   | 'reaction-engineering'
   | 'distillation'
   | 'thermodynamics'
-  | 'process-control';
+  | 'process-control'
+  | import('@/lib/operations/catalog').UnitId;
 
 interface LabsDirectoryProps {
   onOpenLab: (labId: AvailableLabId) => void;
@@ -21,6 +22,7 @@ type DisciplineFilter =
   | 'all'
   | 'transport'
   | 'reaction-separation'
+  | 'units'
   | 'thermo-control';
 
 const DISCIPLINE_TABS: {
@@ -28,7 +30,8 @@ const DISCIPLINE_TABS: {
   label: string;
   labIds?: string[];
 }[] = [
-  { id: 'all', label: 'All Laboratories (6)' },
+  { id: 'all', label: 'All Laboratories (10)' },
+  { id: 'units', label: 'Transport & Unit Operations (4)', labIds: ['mass-transfer', 'fluid-solid', 'filtration', 'drying'] },
   {
     id: 'transport',
     label: 'Transport & Hydraulics (2)',
@@ -101,7 +104,7 @@ export function LabsDirectory({ onOpenLab }: LabsDirectoryProps) {
               Chemical Engineering Virtual Laboratories
             </h1>
             <p className="text-slate-600 dark:text-slate-400 text-sm sm:text-base">
-              Six deterministic SI workbenches covering heat transfer, pipe hydraulics, reactor kinetics, binary distillation, phase thermodynamics, and feedback control.
+              Explore ten laboratories in transport, reaction engineering, separations, thermodynamics and process control.
             </p>
           </div>
 
@@ -154,7 +157,7 @@ export function LabsDirectory({ onOpenLab }: LabsDirectoryProps) {
           </div>
 
           <div className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-            Showing {filteredModules.length} of 6 laboratories
+            Showing {filteredModules.length} of {LABORATORY_MODULES.length} laboratories
           </div>
         </div>
       </div>
@@ -177,7 +180,7 @@ export function LabsDirectory({ onOpenLab }: LabsDirectoryProps) {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
           {filteredModules.map((module) => {
             const labNumber =
               LABORATORY_MODULES.findIndex((item) => item.id === module.id) + 1;
@@ -196,7 +199,7 @@ export function LabsDirectory({ onOpenLab }: LabsDirectoryProps) {
                         aria-hidden="true"
                       />
                       <span className="font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
-                        0{labNumber}
+                        {String(labNumber).padStart(2,'0')}
                       </span>
                       <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
                         /

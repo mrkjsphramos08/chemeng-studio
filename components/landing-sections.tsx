@@ -51,9 +51,7 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
               </h1>
 
               <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-lg">
-                Manipulate SI operating variables across six deterministic process models—heat
-                exchangers, pipe hydraulics, ideal reactors, McCabe–Thiele columns, Peng–Robinson
-                thermodynamics, and FOPDT PID loops.
+                Explore ten chemical engineering laboratories. Change operating conditions, inspect the equipment and check each calculation against the governing equations.
               </p>
 
               {/* Primary & Secondary Hero CTAs */}
@@ -93,7 +91,7 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
                         aria-hidden="true"
                       />
                       <span className="font-mono text-[10px] text-slate-400 dark:text-slate-500 tabular-nums">
-                        0{idx + 1}
+                        {String(idx + 1).padStart(2, '0')}
                       </span>
                       <span className="truncate font-medium">{lab.shortTitle}</span>
                     </button>
@@ -121,7 +119,7 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
               Laboratory Index
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              Six self-contained SI workbenches with live P&amp;ID schematics, parametric curves,
+              Ten self-contained workbenches with interactive apparatus drawings, parametric curves,
               scenario tables, and SVG/PNG/CSV export.
             </p>
           </div>
@@ -135,8 +133,8 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
           </button>
         </div>
 
-        {/* Hairline 6-Lab Architectural Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+        {/* Hairline 10-Lab Architectural Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
           {LABORATORY_MODULES.map((module, idx) => (
             <article
               key={module.id}
@@ -157,7 +155,7 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
                         aria-hidden="true"
                       />
                       <span className="font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
-                        0{idx + 1}
+                        {String(idx + 1).padStart(2, '0')}
                       </span>
                       <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
                         /
@@ -404,7 +402,7 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
                   onClick={() => onOpenLab(lab.id)}
                   className="text-left hover:text-teal-700 dark:hover:text-teal-400 transition-colors py-0.5 cursor-pointer font-mono text-[11px]"
                 >
-                  0{idx + 1}. {lab.shortTitle}
+                  {String(idx + 1).padStart(2, '0')}. {lab.shortTitle}
                 </button>
               ))}
             </div>
@@ -420,7 +418,7 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
                 onClick={onOpenDirectory}
                 className="text-left hover:text-teal-700 dark:hover:text-teal-400 transition-colors cursor-pointer"
               >
-                All Laboratories Directory (6)
+                All Laboratories Directory (10)
               </button>
               <button
                 type="button"

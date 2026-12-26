@@ -1,3 +1,4 @@
+import { unitModules } from './operations/catalog';
 import type { SharedGuidedQuestion } from '@/components/lab-shared';
 import {
   calculateHeatExchanger,
@@ -194,6 +195,7 @@ export const LABORATORY_MODULES: LabModule[] = [
       '\\tau \\frac{dy}{dt} + y = K_p u(t - \\theta), \\quad G_c(s) = K_c\\left(1 + \\frac{1}{\\tau_I s} + \\frac{\\tau_D s}{\\alpha_D \\tau_D s + 1}\\right)',
     iconName: 'sliders',
   },
+  ...unitModules,
 ];
 
 export interface GuidedQuestion {
@@ -2498,6 +2500,16 @@ export const DEVELOPMENT_ROADMAP: RoadmapPhaseItem[] = [
       'Batches 1–2: Scientific inquiry alignment, collapsed default equations, landing hero & directory simplification',
       'Batches 3–5B: Simulation-first chart/KPI ordering across all 6 labs, mobile responsive schematics, and verification',
       'Hotfixes A–B: Solver-derived Hero preview metrics, inquiry consistency, keyboard Escape nav, 1024px strip fit, and repo hygiene',
+    ],
+  },
+  {
+    phase: 'Expansion I',
+    title: 'Transport Phenomena and Unit Operations',
+    status: 'Implemented',
+    summary: 'Four new laboratories connect transport laws to eight experiments.',
+    items: [
+      'Investigate diffusion and countercurrent absorption, then compare bed losses with particle support.',
+      'Follow a pressure filter and a tray dryer through a batch. Check balances, load examples and compare runs.',
     ],
   },
   {
