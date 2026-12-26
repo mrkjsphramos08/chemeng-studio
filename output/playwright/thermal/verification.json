@@ -1,0 +1,246 @@
+{
+  "browser": "156.0.8078.4",
+  "reports": [
+    {
+      "name": "evaporation-a",
+      "choices": [
+        "Cold feed",
+        "Boiling feed",
+        "Limited area",
+        "Vacuum operation"
+      ],
+      "example": "Evaporated\n600 kg/h\nFresh steam\n729.1 kg/h\nEconomy\n0.823 kg/kg\nArea needed\n11.15 m²",
+      "matchedDrawing": "729.1 kg/h"
+    },
+    {
+      "name": "evaporation-b",
+      "choices": [
+        "Forward feed",
+        "Preheated feed",
+        "Narrow second gap",
+        "Deep vacuum"
+      ],
+      "example": "Evaporated\n600 kg/h\nFresh steam\n406.7 kg/h\nEconomy\n1.475 kg/kg\nArea needed\n9.2 m²",
+      "matchedDrawing": "406.7 kg/h"
+    },
+    {
+      "name": "humidification-a",
+      "choices": [
+        "Cooling and drying",
+        "Sensible heating",
+        "Sensible cooling",
+        "Evaporative cooling",
+        "Near saturation"
+      ],
+      "example": "Inlet dew\n21.39 °C\nInlet wet bulb\n23.81 °C\nOutlet W\n8.73 g/kg\nHeat input\n-36.73 kJ/kg",
+      "matchedDrawing": "-36.73 kJ/kg"
+    },
+    {
+      "name": "humidification-b",
+      "choices": [
+        "Summer duty",
+        "Dry air",
+        "Higher air flow",
+        "High altitude"
+      ],
+      "example": "Range\n11 K\nApproach\n6.995 K\nHeat to air\n482.9 kW\nEvaporation\n0.1844 kg/s",
+      "matchedDrawing": "482.9 kW"
+    },
+    {
+      "name": "crystallization-a",
+      "choices": [
+        "Cool a hot solution",
+        "No precipitation",
+        "Saturated charge",
+        "Ice bath"
+      ],
+      "example": "Crystal mass\n60 g\nRecovery\n15 %\nMother liquor\n1340 g\nLiquor KCl\n25.37 wt %",
+      "matchedDrawing": "60 g"
+    },
+    {
+      "name": "crystallization-b",
+      "choices": [
+        "Half the water",
+        "Before saturation",
+        "First saturation",
+        "High recovery"
+      ],
+      "example": "Crystal mass\n100 g\nRecovery\n33.33 %\nMother liquor\n700 g\nLiquor KCl\n28.57 wt %",
+      "matchedDrawing": "100 g"
+    },
+    {
+      "name": "extraction-a",
+      "choices": [
+        "Fresh solvent",
+        "Unity factor",
+        "Loaded solvent",
+        "No affinity"
+      ],
+      "example": "Recovery\n66.67 %\nRaffinate X\n3.333 g/kg\nExtract Y\n6.667 g/kg\nNet transfer\n666.7 g",
+      "matchedDrawing": "666.7 g"
+    },
+    {
+      "name": "extraction-b",
+      "choices": [
+        "Equal split",
+        "Four contacts",
+        "Front loaded",
+        "Five contacts"
+      ],
+      "example": "Recovery\n75 %\nRaffinate X\n2.5 g/kg\nExtract Y (pool)\n7.5 g/kg\nNet transfer\n750 g",
+      "matchedDrawing": "75 %"
+    },
+    {
+      "name": "mass-transfer-a",
+      "choices": [
+        "Liquid film",
+        "Reverse gradient",
+        "Balanced faces"
+      ]
+    },
+    {
+      "name": "mass-transfer-b",
+      "choices": [
+        "Lean wash",
+        "Parallel lines",
+        "Solvent limited",
+        "Short packing"
+      ]
+    },
+    {
+      "name": "fluid-solid-a",
+      "choices": [
+        "Water and beads",
+        "Fine bed",
+        "Fast retained bed",
+        "No flow"
+      ]
+    },
+    {
+      "name": "fluid-solid-b",
+      "choices": [
+        "Incipient support",
+        "Below onset",
+        "Fluidized inventory",
+        "Dense beads"
+      ]
+    },
+    {
+      "name": "filtration-a",
+      "choices": [
+        "Standard slurry",
+        "Clean liquid",
+        "Fine cake",
+        "Double area"
+      ]
+    },
+    {
+      "name": "filtration-b",
+      "choices": [
+        "Metered feed",
+        "Pressure cutoff",
+        "Low flow"
+      ]
+    },
+    {
+      "name": "drying-a",
+      "choices": [
+        "Both periods",
+        "Constant only",
+        "Falling only",
+        "Near equilibrium"
+      ]
+    },
+    {
+      "name": "drying-b",
+      "choices": [
+        "Matched time scale",
+        "Newton limit",
+        "Stronger curvature",
+        "Early target"
+      ]
+    },
+    {
+      "name": "heat-exchanger",
+      "choices": [
+        "baseline-water",
+        "subboiling-water",
+        "balanced-regenerator",
+        "oil-cooler",
+        "high-ntu-pinch"
+      ]
+    },
+    {
+      "name": "fluid-mechanics",
+      "choices": [
+        "water-baseline",
+        "laminar-viscous",
+        "turbulent-smooth",
+        "turbulent-rough",
+        "high-pressure-loss",
+        "elevated-piping"
+      ]
+    },
+    {
+      "name": "reaction-engineering",
+      "choices": [
+        "baseline-pfr",
+        "low-reaction-rate",
+        "high-reaction-rate",
+        "short-residence-time",
+        "long-residence-time",
+        "batch-high-conversion",
+        "batch-low-conversion"
+      ]
+    },
+    {
+      "name": "distillation",
+      "choices": [
+        "baseline-moderate-alpha",
+        "high-volatility-easy",
+        "low-volatility-difficult",
+        "high-reflux-operation",
+        "near-minimum-reflux",
+        "partially-vaporized-feed",
+        "saturated-vapor-feed",
+        "infeasible-below-rmin"
+      ]
+    },
+    {
+      "name": "thermodynamics",
+      "choices": [
+        "low-pressure-ideal-limit",
+        "moderate-pressure-real-gas",
+        "high-pressure-non-ideal",
+        "near-critical-compression",
+        "subcritical-multi-root"
+      ]
+    },
+    {
+      "name": "flash",
+      "choices": [
+        "equimolar-ideal-mixture",
+        "high-volatility-contrast",
+        "close-boiling-pinch",
+        "light-component-rich",
+        "equal-volatility-degenerate"
+      ]
+    },
+    {
+      "name": "process-control",
+      "choices": [
+        "first-order-open-loop",
+        "slow-process-response",
+        "significant-dead-time",
+        "conservative-proportional",
+        "pi-integral-action",
+        "pid-filtered-derivative",
+        "poorly-tuned-oscillatory",
+        "disturbance-rejection",
+        "saturation-windup",
+        "anti-windup-protected"
+      ]
+    }
+  ],
+  "errors": []
+}

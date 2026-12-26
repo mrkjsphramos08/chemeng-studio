@@ -20,11 +20,24 @@ import { DryerRig } from './dryer-rig';
 import { dryingRate, kinetics } from '@/lib/operations/drying';
 import { MassRig } from './mass-rig';
 import type { RigProps } from './hardware';
+import { singleEffect, forwardFeed } from '@/lib/operations/evaporation';
+import { psychrometry, coolingTower, inletGrams, relativeHumidity } from '@/lib/operations/air';
+import { coolingCrystals, evaporativeCrystals } from '@/lib/operations/crystallization';
+import { singleStage, crosscurrent } from '@/lib/operations/extraction';
+import { EvaporatorRig } from './evaporator-rig';
+import { AirRig } from './air-rig';
+import { CrystalRig } from './crystal-rig';
+import { ExtractionRig, MixingDiagram } from './extraction-rig';
+import { NumericDraftInput } from '../lab-shared/numeric-draft-input';
 
 const registry: Record<UnitId, [Experiment[], React.ComponentType<RigProps>]> = {
   'fluid-solid': [[packed, onset], BedRig],
   filtration: [[pressure, rate], FilterRig],
   drying: [[dryingRate, kinetics], DryerRig],
+  evaporation: [[singleEffect, forwardFeed], EvaporatorRig],
+  humidification: [[psychrometry, coolingTower], AirRig],
+  crystallization: [[coolingCrystals, evaporativeCrystals], CrystalRig],
+  extraction: [[singleStage, crosscurrent], ExtractionRig],
   'mass-transfer': [[diffusion, absorption], MassRig],
 };
 type Snapshot = { inputs: Inputs; run: Run };
@@ -35,7 +48,11 @@ function csv(exp: Experiment, live: Snapshot, saved: Snapshot[]): CsvExportSecti
     {
       title: exp.name + ' · ' + live.run.status,
       headers: ['Input', 'Unit', ...columns],
-      rows: exp.fields.map((c) => [c.label, c.unit, ...snapshots.map((s) => s.inputs[c.key])]),
+      rows: exp.fields.map((c) => [
+        c.label,
+        c.unit,
+        ...snapshots.map((s) => exp.choices?.[c.key]?.[s.inputs[c.key]] ?? s.inputs[c.key]),
+      ]),
     },
     {
       title: 'Operating state',
@@ -53,7 +70,11 @@ function csv(exp: Experiment, live: Snapshot, saved: Snapshot[]): CsvExportSecti
     {
       title: 'Calculation',
       headers: ['Step', 'Result'],
-      rows: live.run.reading.steps.map(([label, , result]) => [label, result]),
+      rows: [
+        ...live.run.reading.steps.map(([label, , result]) => [label, result]),
+        ['Balance check', live.run.reading.check],
+        ['Assumptions', exp.scope],
+      ],
     },
     {
       title: 'Apparatus samples · ' + exp.probe,
@@ -88,8 +109,8 @@ function Comparison({
     <section className="study-sheet study-intro mt-4" id="saved-runs-section">
       <h3>Compare runs · {exp.name}</h3>
       <p>
-        Saved runs stay in this laboratory until you leave or refresh. Export this experiment to keep a
-        copy.
+        Saved runs stay in this laboratory until you leave or refresh. Export this experiment to
+        keep a copy.
       </p>
       {saved.length > 0 && (
         <>
@@ -114,7 +135,7 @@ function Comparison({
                       {c.label} ({c.unit})
                     </th>
                     {rows.map((s, j) => (
-                      <td key={j}>{s.inputs[c.key]}</td>
+                      <td key={j}>{exp.choices?.[c.key]?.[s.inputs[c.key]] ?? s.inputs[c.key]}</td>
                     ))}
                   </tr>
                 ))}
@@ -181,14 +202,60 @@ export default function OperationsLab({ id }: { id: UnitId }) {
       canSaveRun={!!live}
       onSaveRun={() => live && save([...saved, live])}
       canExportCsv={!!live}
-      onExportCsv={() => live && downloadSimulationCsv('entrolume-' + exp.id, csv(exp, live, saved))}
+      onExportCsv={() =>
+        live && downloadSimulationCsv('entrolume-' + exp.id, csv(exp, live, saved))
+      }
       onReset={() => load(exp.presets[0][1])}
       parameterPanel={
         <LabParameterPanel
           key={exp.id}
           title={exp.name}
           subtitle="Adjust a slider or type a value in the indicated unit."
-          controls={exp.fields}
+          controls={exp.fields.filter((c) => !exp.choices?.[c.key])}
+          topSlot={
+            id === 'humidification' && (
+              <div className="grid gap-3 text-xs">
+                {exp.choices &&
+                  Object.entries(exp.choices).map(([key, options]) => (
+                    <label key={key} className="grid gap-1">
+                      Process
+                      <select
+                        value={inputs[key]}
+                        onChange={(e) => update({ ...inputs, [key]: +e.target.value })}
+                        className="rounded p-2 bg-white dark:bg-slate-950 border border-slate-500/40"
+                      >
+                        {options.map((name, k) => (
+                          <option key={name} value={k}>
+                            {name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                {inputs.T >= 10 && inputs.T <= 45 && inputs.p >= 70 && inputs.p <= 110 && (
+                  <label className="flex items-center justify-between gap-2">
+                    Inlet W (g/kg dry air)
+                    <NumericDraftInput
+                      value={inletGrams(inputs)}
+                      formatValue={(n) => (Number.isFinite(n) ? String(+n.toPrecision(8)) : '')}
+                      step="any"
+                      className="w-24 p-1 text-right rounded bg-white dark:bg-slate-950 border border-slate-500/40"
+                      onCommit={(w) =>
+                        update({
+                          ...inputs,
+                          RH: relativeHumidity(inputs, w),
+                        })
+                      }
+                    />
+                  </label>
+                )}
+                <span>
+                  Entering W sets relative humidity at the current pressure and temperature. Further
+                  changes hold RH fixed.
+                </span>
+              </div>
+            )
+          }
           groups={Array.from(new Set(exp.fields.map((c) => c.group)), (id) => ({
             id,
             title: id.replaceAll('-', ' '),
@@ -245,7 +312,17 @@ export default function OperationsLab({ id }: { id: UnitId }) {
                 fraction={position / 100}
                 move={setCursor}
               />
-              <Inspect label={exp.probe} value={position} onChange={setCursor}>
+              <Inspect
+                label={exp.probe}
+                min={exp === crosscurrent ? 1 : 0}
+                max={exp === crosscurrent ? inputs.N : 100}
+                value={exp === crosscurrent ? sample.stage : position}
+                onChange={
+                  exp === crosscurrent
+                    ? (n) => setCursor((100 * (n - 1)) / (inputs.N - 1))
+                    : setCursor
+                }
+              >
                 {exp.inspect(sample)}
               </Inspect>
               <Notes>{exp.note}</Notes>
@@ -280,6 +357,7 @@ export default function OperationsLab({ id }: { id: UnitId }) {
               {ref.model} · {live ? 'Current run' : 'Example'}
             </h2>
             <p>{exp.scope}</p>
+            {id === 'extraction' && live && <MixingDiagram i={inputs} />}
             {live && <Balance id={exp.id} inputs={inputs} run={live.run} />}
             {ref.steps.map(([title, eq, value]) => (
               <div className="mt-5" key={title}>

@@ -45,6 +45,7 @@ type Spec = Pick<
   probe: string;
   start: number;
   fields: ReturnType<typeof field>[];
+  choices?: Record<string, string[]>;
   presets: [string, Inputs][];
   example: Inputs;
   trial: string;
@@ -63,6 +64,8 @@ export function experiment(spec: Spec) {
           isValid: false,
           error: c.label + ' must be between ' + c.min + ' and ' + c.max + ' ' + c.unit + '.',
         };
+      if (spec.choices?.[c.key] && !Number.isInteger(i[c.key]))
+        return { isValid: false, error: 'Select a valid ' + c.label.toLowerCase() + '.' };
     }
     const error = spec.check?.(i);
     if (error) return { isValid: false, error };

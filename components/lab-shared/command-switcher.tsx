@@ -80,7 +80,7 @@ export function CommandSwitcher({
       {
         id: 'nav-directory',
         group: 'Navigation',
-        title: 'Laboratories Directory (10)',
+        title: 'Laboratories Directory (14)',
         subtitle: 'Browse and filter all chemical engineering labs',
         keywords: 'directory browse catalog search labs',
         icon: Compass,

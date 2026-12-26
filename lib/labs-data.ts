@@ -2513,6 +2513,16 @@ export const DEVELOPMENT_ROADMAP: RoadmapPhaseItem[] = [
     ],
   },
   {
+    phase: 'Expansion II',
+    title: 'Thermal and Separation Processes',
+    status: 'Implemented',
+    summary: 'Eight experiments connect heat use, humid air and phase equilibrium.',
+    items: [
+      'Size evaporators, trace moist air paths and check tower performance.',
+      'Recover KCl crystals and compare solvent allocation across extraction stages.',
+    ],
+  },
+  {
     phase: 'Phase 3',
     title: 'Gemini AI Engineering Tutor',
     status: 'Upcoming',

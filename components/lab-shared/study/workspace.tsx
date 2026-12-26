@@ -162,6 +162,11 @@ function Explore({ study, openAnalysis }: { study: Study; openAnalysis: () => vo
             <small>Trials leave the run unchanged until applied.</small>
           </aside>
         </div>
+      ) : live ? (
+        <div className="study-intro">
+          <p role="alert">This trial falls outside the model limits for the current settings.</p>
+          <button className="study-action" onClick={() => setValue(c.value)}>Revert</button>
+        </div>
       ) : (
         <p className="study-intro">Correct the input errors to explore the model.</p>
       )}

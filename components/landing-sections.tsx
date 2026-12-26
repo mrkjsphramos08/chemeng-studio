@@ -51,7 +51,7 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
               </h1>
 
               <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-lg">
-                Explore ten chemical engineering laboratories. Change operating conditions, inspect the equipment and check each calculation against the governing equations.
+                Explore fourteen chemical engineering laboratories. Change operating conditions, inspect the equipment and check each calculation against the governing equations.
               </p>
 
               {/* Primary & Secondary Hero CTAs */}
@@ -119,7 +119,7 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
               Laboratory Index
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              Ten self-contained workbenches with interactive apparatus drawings, parametric curves,
+              Fourteen self-contained workbenches with interactive apparatus drawings, parametric curves,
               scenario tables, and SVG/PNG/CSV export.
             </p>
           </div>
@@ -133,7 +133,7 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
           </button>
         </div>
 
-        {/* Hairline 10-Lab Architectural Grid */}
+        {/* Hairline 14-Lab Architectural Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
           {LABORATORY_MODULES.map((module, idx) => (
             <article
@@ -418,7 +418,7 @@ export function LandingSections({ onOpenLab, onOpenDirectory }: LandingSectionsP
                 onClick={onOpenDirectory}
                 className="text-left hover:text-teal-700 dark:hover:text-teal-400 transition-colors cursor-pointer"
               >
-                All Laboratories Directory (10)
+                All Laboratories Directory (14)
               </button>
               <button
                 type="button"

@@ -3,8 +3,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fmt, type Figure } from '@/lib/study/model';
 
-const colors = ['var(--lab-accent)', 'var(--study-secondary)', 'var(--svg-text-muted)'];
-const dashes = ['', '7 4', '2 4'];
+const colors = [
+  'var(--lab-accent)',
+  'var(--study-secondary)',
+  'var(--svg-text-muted)',
+  'var(--svg-text-muted)',
+  'var(--svg-text-muted)',
+  'var(--lab-accent)',
+  'var(--svg-text)',
+  'var(--study-secondary)',
+];
+const dashes = ['', '7 4', '2 4', '5 3', '9 3 2 3', '11 5'];
 const top = 16,
   bottom = 194,
   left = 64;
@@ -55,7 +64,11 @@ function geometry(data: Figure, width: number) {
       }
       const a = x(row[0]).toFixed(2),
         b = y(v).toFixed(2);
-      path += start ? 'M' + a + ',' + b : steps?.includes(j) ? 'H' + a + 'V' + b : 'L' + a + ',' + b;
+      path += start
+        ? 'M' + a + ',' + b
+        : steps?.includes(j)
+          ? 'H' + a + 'V' + b
+          : 'L' + a + ',' + b;
       start = false;
     }
     if (dots?.includes(j))
@@ -63,7 +76,14 @@ function geometry(data: Figure, width: number) {
         <g key={label} fill={colors[j]}>
           {rows.map(
             (row, k) =>
-              row[j + 1] !== null && <circle key={k} cx={x(row[0])} cy={y(row[j + 1]!)} r={2.3} />,
+              row[j + 1] !== null && (
+                <circle
+                  key={k}
+                  cx={x(row[0])}
+                  cy={y(row[j + 1]!)}
+                  r={series.length > 3 ? 5 : 2.3}
+                />
+              ),
           )}
         </g>
       );
@@ -94,7 +114,10 @@ export function Plot({ data }: { data: Figure }) {
     return () => observer.disconnect();
   }, []);
   const { rows, marker, series } = data;
-  const { min, max, lo, hi, x, y, right, lines } = useMemo(() => geometry(data, width), [data, width]);
+  const { min, max, lo, hi, x, y, right, lines } = useMemo(
+    () => geometry(data, width),
+    [data, width],
+  );
   const selected = index === null ? nearest(rows, marker) : Math.min(index, rows.length - 1);
   const point = rows[selected];
   const inspect = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -145,7 +168,11 @@ export function Plot({ data }: { data: Figure }) {
             return (
               <g key={k}>
                 <line x1={x(n)} x2={x(n)} y1={top} y2={bottom} stroke="var(--svg-grid)" />
-                <text x={x(n)} y={213} textAnchor={k === ticks ? 'end' : k === 0 ? 'start' : 'middle'}>
+                <text
+                  x={x(n)}
+                  y={213}
+                  textAnchor={k === ticks ? 'end' : k === 0 ? 'start' : 'middle'}
+                >
                   {fmt(n, 4)}
                 </text>
               </g>
@@ -176,7 +203,7 @@ export function Plot({ data }: { data: Figure }) {
                   key={label}
                   cx={x(point[0])}
                   cy={y(point[j + 1]!)}
-                  r={5 - j}
+                  r={Math.max(3, 5 - j)}
                   stroke="var(--svg-bg)"
                   strokeWidth={1.5}
                   fill={colors[j]}
@@ -223,7 +250,12 @@ export function Plot({ data }: { data: Figure }) {
               {data.dots?.includes(j) ? (
                 <circle cx={10} cy={5} r={3} fill={colors[j]} />
               ) : (
-                <path d="M0 5h20" stroke={colors[j]} strokeWidth={2.5} strokeDasharray={dashes[j]} />
+                <path
+                  d="M0 5h20"
+                  stroke={colors[j]}
+                  strokeWidth={2.5}
+                  strokeDasharray={dashes[j]}
+                />
               )}
             </svg>
             {label} <b>{fmt(point[j + 1], 6)}</b>

@@ -3,7 +3,7 @@
 import { units } from '@/lib/operations/catalog';
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Droplets, Orbit, Funnel, Wind,
+  Droplets, Orbit, Funnel, Wind, Heater, Fan, Gem, Split,
   Flame,
   Waves,
   FlaskConical,
@@ -91,7 +91,7 @@ export const LAB_SWITCHER_ITEMS: {
     testId: 'nav-process-control',
     icon: Sliders,
   },
-  ...units.map(({id, code, shortTitle}, i) => ({ id, code, label: shortTitle, shortLabel: shortTitle, testId: 'nav-'+id, icon: [Droplets, Orbit, Funnel, Wind][i] })),
+  ...units.map(({id, code, shortTitle}, i) => ({ id, code, label: shortTitle, shortLabel: shortTitle, testId: 'nav-'+id, icon: [Droplets, Orbit, Funnel, Wind, Heater, Fan, Gem, Split][i] })),
 ];
 
 export function Navbar({

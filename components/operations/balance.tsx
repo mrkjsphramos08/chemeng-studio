@@ -2,9 +2,66 @@ import type { Inputs, Run } from '@/lib/operations/model';
 import { fmt } from '@/lib/study/model';
 
 // Each bar partitions the same physical quantity into two nonnegative parts.
-function parts(id: string, i: Inputs, r: Run): [string, string, string, number, string, number, string] {
+function parts(
+  id: string,
+  i: Inputs,
+  r: Run,
+): [string, string, string, number, string, number, string] {
   const o = r.outputs;
   switch (id) {
+    case 'single-effect':
+    case 'forward-feed':
+      return [
+        'Feed solution',
+        'kg/h',
+        'Concentrate',
+        o.P,
+        'Evaporated',
+        o.V,
+        'Vapor from the first body counts once even when it heats the next body.',
+      ];
+    case 'psychrometry':
+      return [
+        'Water entering the duct',
+        'g/kg dry air',
+        'Outlet vapor',
+        1000 * o.W2,
+        'Drain',
+        1000 * o.drain,
+        'Incoming vapor plus evaporated spray must equal outgoing vapor plus condensate.',
+      ];
+    case 'cooling-tower':
+      return [
+        'Circulating water inlet',
+        'kg/s',
+        'Basin',
+        o.remaining,
+        'Evaporated',
+        o.loss,
+        'Only evaporation removes water in this balance.',
+      ];
+    case 'cooling-crystals':
+    case 'solvent-removal':
+      return [
+        'KCl charge',
+        'g',
+        'Crystals',
+        o.solid,
+        'Dissolved',
+        o.dissolved,
+        'Only water leaves overhead. Salt remains in the liquor or the crystal phase.',
+      ];
+    case 'mixer-settler':
+    case 'crosscurrent':
+      return [
+        'Solute in feed',
+        'g',
+        'Transferred',
+        o.extracted,
+        'Raffinate',
+        o.remaining,
+        'The gain in the solvent excludes any solute carried in with that solvent.',
+      ];
     case 'diffusion':
       return [
         'Half-film concentrations',

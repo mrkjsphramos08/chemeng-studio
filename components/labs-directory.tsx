@@ -22,6 +22,7 @@ type DisciplineFilter =
   | 'all'
   | 'transport'
   | 'reaction-separation'
+  | 'thermal'
   | 'units'
   | 'thermo-control';
 
@@ -30,7 +31,8 @@ const DISCIPLINE_TABS: {
   label: string;
   labIds?: string[];
 }[] = [
-  { id: 'all', label: 'All Laboratories (10)' },
+  { id: 'all', label: 'All Laboratories (14)' },
+  { id: 'thermal', label: 'Thermal & Separation Processes (4)', labIds: ['evaporation', 'humidification', 'crystallization', 'extraction'] },
   { id: 'units', label: 'Transport & Unit Operations (4)', labIds: ['mass-transfer', 'fluid-solid', 'filtration', 'drying'] },
   {
     id: 'transport',
@@ -104,7 +106,7 @@ export function LabsDirectory({ onOpenLab }: LabsDirectoryProps) {
               Chemical Engineering Virtual Laboratories
             </h1>
             <p className="text-slate-600 dark:text-slate-400 text-sm sm:text-base">
-              Explore ten laboratories in transport, reaction engineering, separations, thermodynamics and process control.
+              Explore fourteen laboratories in transport, reaction engineering, separations, thermodynamics and process control.
             </p>
           </div>
 

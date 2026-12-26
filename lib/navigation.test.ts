@@ -12,8 +12,8 @@ import {
 } from './navigation';
 import { renderLatexToHtml, parseMathTextSegments } from './katex-render';
 
-test('Navigation 1 — All 12 canonical platform views are recognized and round-trip cleanly via URL query parameters', () => {
-  assert.equal(VALID_VIEWS.length, 12);
+test('Navigation 1 — All 16 canonical platform views are recognized and round-trip cleanly via URL query parameters', () => {
+  assert.equal(VALID_VIEWS.length, 16);
   for (const view of VALID_VIEWS) {
     assert.equal(isValidView(view), true);
     const url = buildViewUrl(view);
@@ -213,7 +213,7 @@ test('Branding 6 — Centralized ENTROLUME_ICON_PATHS and ENTROLUME_WORDMARK_PAT
 import { LABORATORY_MODULES, DEVELOPMENT_ROADMAP } from './labs-data';
 
 test('Batch 2 — LABORATORY_MODULES provide concise student descriptions, 3 topic tags, preserved governing equations, and DEVELOPMENT_ROADMAP separates completed/in-progress from planned phases', () => {
-  assert.equal(LABORATORY_MODULES.length, 10);
+  assert.equal(LABORATORY_MODULES.length, 14);
   for (const mod of LABORATORY_MODULES) {
     assert.ok(mod.shortTitle.length > 0, `Expected shortTitle on ${mod.id}`);
     assert.ok(

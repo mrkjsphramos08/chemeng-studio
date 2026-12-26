@@ -7,11 +7,11 @@
 
 Entrolume lets students run an experiment, inspect the equipment and follow the equations behind each measurement. Instructors can start from a preset, change one operating condition and compare the results in front of a class.
 
-**10 laboratories** · **76 scenario presets** · **234 automated tests**
+**14 laboratories** · **23 experiment modes** · **109 scenario presets** · **285 automated tests**
 
-[Lab guide](#laboratory-guide) · [Run locally](#run-locally) · [Scientific models](LAB_EXPANSION.md) · [Screenshot collection](output/playwright/expansion)
+[Lab guide](#laboratory-guide) · [Run locally](#run-locally) · [Scientific models](#scientific-scope-and-review) · [Expansion II gallery](output/playwright/thermal/index.html)
 
-![Packed absorber with countercurrent flows, an adjustable sampling depth and live gas and liquid compositions](output/playwright/expansion/mass-transfer-b.png)
+![Two forward-feed effects with vapor reuse and calculated heating duties](output/playwright/thermal/evaporation-b.png)
 
 ## Try a five-minute experiment
 
@@ -43,6 +43,10 @@ Choose a laboratory from the home page or search the directory by topic or equat
 | 08 · Fluid–Solid Systems | When does liquid drag support the immersed weight of a particle bed? | `/?view=fluid-solid` |
 | 09 · Filtration | What changes when a filter holds rate instead of pressure constant? | `/?view=filtration` |
 | 10 · Drying | How much of the cycle occurs below critical moisture, and how do Newton and Page differ? | `/?view=drying` |
+| 11 · Evaporation | How much steam does a second effect save, and what heating area does it need? | `/?view=evaporation` |
+| 12 · Humidification & Cooling Towers | When does air shed condensate, and how close does cooling water get to wet bulb? | `/?view=humidification` |
+| 13 · Crystallization | How much potassium chloride crystallizes after cooling or removing water? | `/?view=crystallization` |
+| 14 · Liquid–Liquid Extraction | How should a fixed solvent budget be split between contacts? | `/?view=extraction` |
 
 ### Working with the apparatus
 
@@ -55,10 +59,10 @@ Choose a laboratory from the home page or search the directory by topic or equat
 <summary>Mobile views of the four newest laboratories</summary>
 
 <p>
-  <img width="24%" src="output/playwright/expansion/mass-transfer-a-mobile.png" alt="Diffusion cell">
-  <img width="24%" src="output/playwright/expansion/fluid-solid-b-mobile.png" alt="Incipient fluidization">
-  <img width="24%" src="output/playwright/expansion/filtration-b-mobile.png" alt="Constant-rate filtration">
-  <img width="24%" src="output/playwright/expansion/drying-a-mobile.png" alt="Tray drying">
+  <img width="24%" src="output/playwright/thermal/evaporation-b-mobile.png" alt="Two-effect evaporation">
+  <img width="24%" src="output/playwright/thermal/humidification-b-mobile.png" alt="Counterflow cooling tower">
+  <img width="24%" src="output/playwright/thermal/crystallization-a-mobile.png" alt="Cooling crystallization">
+  <img width="24%" src="output/playwright/thermal/extraction-b-mobile.png" alt="Crosscurrent extraction">
 </p>
 </details>
 
@@ -84,13 +88,14 @@ node node_modules/eslint/bin/eslint.js .
 node node_modules/next/dist/bin/next build
 ```
 
-The test runner `tsx` is a development tool that npx may fetch on first use. For the browser sweep, see [verification instructions](LAB_EXPANSION.md#verification-and-reproduction) and the [recorded results](output/playwright/expansion/verification.json).
+The test runner `tsx` is a development tool that npx may fetch on first use. For the browser sweep, see [verification instructions](LAB_EXPANSION_II.md#verification-and-reproduction) and the [recorded results](output/playwright/thermal/verification.json).
 
 ## Scientific scope and review
 
 The laboratories use bounded teaching models. Conditions and readings are simulated. A closed balance checks internal consistency. Applying a model to physical equipment requires independent data, applicable correlations and engineering review.
 
-- [Transport and unit operations](LAB_EXPANSION.md) covers the eight new experiments, equations, assumptions, numerical checks and sources.
+- [Thermal and separation processes](LAB_EXPANSION_II.md) covers laboratories 11–14, property sources, worked checks and model limits.
+- [Transport and unit operations](LAB_EXPANSION.md) covers laboratories 07–10, equations, assumptions, numerical checks and sources.
 - [Core models](CORE_MODELS.md) documents the original six laboratories’ equations and assumptions.
 - [Analysis and learning guide](ANALYSIS_AND_THEORY.md) documents the six original laboratories and their worked examples.
 - [Apparatus review](APPARATUS_REVIEW.md) describes the original nine equipment configurations and visual conventions.
@@ -99,4 +104,4 @@ The [calculation modules](lib) supply numerical results to the [shared workbench
 
 ### Release history
 
-Phases 1 through 2.5.3 introduced the six original laboratories. The [changelog](app/changelog/page.tsx) records Phase 2.5.3 as implemented and pending final independent re-verification. Expansion I adds laboratories 07–10. The local tests and browser captures support instructor review and student testing.
+Phases 1 through 2.5.3 introduced the six original laboratories. Expansion I added laboratories 07–10 and Expansion II added laboratories 11–14. The [changelog](app/changelog/page.tsx) records Phase 2.5.3 as implemented and pending final independent re-verification. The local tests and browser captures support instructor review and student testing.
