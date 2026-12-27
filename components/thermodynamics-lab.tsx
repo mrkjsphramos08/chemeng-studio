@@ -5,6 +5,7 @@ import { gas, flash } from '@/lib/study/states';
 
 import { phaseSplit } from '@/lib/thermodynamics-experiment';
 import React, { useMemo, useRef, useState } from 'react';
+import { bindPlan } from '@/lib/guided/notebook';
 import {
   GAS_CONSTANT_R,
   ReferenceFluidId,
@@ -1176,6 +1177,42 @@ export function ThermodynamicsLab() {
   return (
     <div data-testid="thermodynamics-lab-workspace">
       <LabWorkbenchShell
+        switchMode={(id) => setActiveModule(id === 'flash' ? 'binary-vle' : 'real-gas-pvt')}
+        guide={
+          activeModule === 'real-gas-pvt'
+            ? bindPlan(
+                'gas',
+                gas.example,
+                pvtInputs,
+                (next) => {
+                  setPvtInputs(next);
+                  setActivePvtPresetId('custom');
+                },
+                {
+                  fluidId: 'Gas',
+                  temperature_K: 'Temperature (K)',
+                  pressure_Pa: 'Pressure (Pa)',
+                  moles_n: 'Amount (mol)',
+                  rootPreference: 'Root',
+                },
+              )
+            : bindPlan(
+                'flash',
+                flash.example,
+                vleInputs,
+                (next) => {
+                  setVleInputs(next);
+                  setActiveVlePresetId('custom');
+                },
+                {
+                  liquidMoleFraction_xA: 'Overall zₐ',
+                  psatA_kPa: 'A saturation (kPa)',
+                  psatB_kPa: 'B saturation (kPa)',
+                  systemPressure_kPa: 'Pressure (kPa)',
+                },
+                [['Phase', vleResults.phaseStateAtSystemPressure]],
+              )
+        }
         study={activeModule === 'real-gas-pvt'
           ? bindStudy(gas, pvtInputs, pvtResults, next => { setPvtInputs(next); setActivePvtPresetId('custom'); })
           : bindStudy(flash, vleInputs, vleResults, next => { setVleInputs(next); setActiveVlePresetId('custom'); })}

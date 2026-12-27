@@ -4,6 +4,7 @@ import { bindStudy } from '@/lib/study/model';
 import { reactor } from '@/lib/study/conversion';
 
 import React, { useMemo, useState } from 'react';
+import { bindPlan } from '@/lib/guided/notebook';
 import { usePlayback } from './lab-shared/viz/use-playback';
 import {
   DEFAULT_REACTION_ENGINEERING_INPUTS,
@@ -944,6 +945,15 @@ export function ReactionEngineeringLab() {
   return (
     <div data-testid="reaction-engineering-lab-workspace">
       <LabWorkbenchShell
+        guide={bindPlan('reactor', reactor.example, inputs, handleApplyGuidedInputs, {
+          reactorType: 'Reactor',
+          initialConcentration_mol_m3: 'Feed A (mol/m³)',
+          rateConstant_per_s: 'k (s⁻¹)',
+          reactorVolume_m3: 'Volume (m³)',
+          volumetricFlowRate_m3_s: 'Flow (m³/s)',
+          batchTime_s: 'Hold (s)',
+          targetConversion_pct: 'Target (%)',
+        })}
         study={bindStudy(reactor, inputs, results, handleApplyGuidedInputs)}
         labId="reaction-engineering"
         labCode="03"

@@ -3,6 +3,8 @@
 import { units } from '@/lib/operations/catalog';
 import { Analysis, Learn, type Chapters } from './study/workspace';
 import type { Study } from '@/lib/study/model';
+import { Guide } from './guided';
+import type { Plan } from '@/lib/guided/notebook';
 import React, {
   createContext,
   useCallback,
@@ -88,6 +90,8 @@ export interface LabWorkbenchShellProps {
   /** Learn & Theory Stage (Model Assumptions, Progressive Theory Disclosure, Guided Inquiry) */
   learnContent: Chapters;
   study: Study;
+  guide?: Plan;
+  switchMode?: (id: string) => void;
   /** Optional subtle status cue on the Analyze tab when an experiment challenge is active or passed */
   analyzeExperimentStatus?: 'active' | 'passed';
   /** Optional externally controlled tab */
@@ -157,6 +161,8 @@ export function LabWorkbenchShell({
   analyzeContent,
   learnContent,
   study,
+  guide,
+  switchMode,
   analyzeExperimentStatus,
   activeTab: controlledTab,
   onTabChange,
@@ -164,6 +170,7 @@ export function LabWorkbenchShell({
   const { selectView, openCommandPalette } = useStudioShellNav();
   const [internalTab, setInternalTab] = useState<WorkbenchStageTab>('simulate');
   const activeTab = controlledTab ?? internalTab;
+  const [chapter, setChapter] = useState({ page: 0, key: 0 });
 
   const [adjusting,setAdjusting] = useState(false);
   const [labMenuOpen, setLabMenuOpen] = useState(false);
@@ -598,6 +605,18 @@ export function LabWorkbenchShell({
 
             {/* Active Validation / Scientific Advisory Alerts */}
             {alerts}
+            {guide && (
+              <Guide
+                plan={guide}
+                switchMode={switchMode}
+                study={study}
+                open={(tab, page = 0) => {
+                  if (tab === 'learn') setChapter((prev) => ({ page, key: prev.key + 1 }));
+                  setAdjusting(false);
+                  setActiveTab(tab);
+                }}
+              />
+            )}
 
             {/* Active Stage Panel */}
             <div
@@ -610,7 +629,7 @@ export function LabWorkbenchShell({
               {activeTab === 'simulate' && simulateContent}
               {activeTab === 'analyze' && <Analysis study={study}>{analyzeContent}</Analysis>}
               {activeTab === 'learn' && (
-                <Learn study={study} chapters={learnContent} openAnalysis={() => {
+                <Learn key={chapter.key} initialPage={chapter.page} study={study} chapters={learnContent} openAnalysis={() => {
                   setActiveTab('analyze');
                   window.scrollTo({ top: 0 });
                   tabRefs.current[1]?.focus({preventScroll: true});

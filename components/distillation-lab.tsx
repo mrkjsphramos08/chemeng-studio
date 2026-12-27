@@ -4,6 +4,7 @@ import { bindStudy } from '@/lib/study/model';
 import { column } from '@/lib/study/conversion';
 
 import React, { useMemo, useState } from 'react';
+import { bindPlan } from '@/lib/guided/notebook';
 import {
   DEFAULT_DISTILLATION_INPUTS,
   DISTILLATION_PRESETS,
@@ -445,6 +446,22 @@ export function DistillationLab() {
   return (
     <div data-testid="distillation-lab-workspace">
       <LabWorkbenchShell
+        guide={bindPlan(
+          'column',
+          column.example,
+          inputs,
+          handleApplyGuidedInputs,
+          {
+            feedFlow_kmol_h: 'Feed (kmol/h)',
+            feedComposition_zF: 'zF',
+            distillateComposition_xD: 'xD',
+            bottomsComposition_xB: 'xB',
+            feedQuality_q: 'Feed q',
+            relativeVolatility_alpha: 'Relative volatility',
+            refluxRatio_R: 'Reflux ratio',
+          },
+          [['Feasibility', results.feasibilityLabel]],
+        )}
         study={bindStudy(column, inputs, results, handleApplyGuidedInputs)}
         labId="distillation"
         labCode="04"

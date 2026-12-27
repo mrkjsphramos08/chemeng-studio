@@ -5,13 +5,23 @@
 
 # Chemical engineering virtual laboratories
 
-Entrolume lets students run an experiment, inspect the equipment and follow the equations behind each measurement. Instructors can start from a preset, change one operating condition and compare the results in front of a class.
+Entrolume lets students explore chemical engineering models or complete a guided investigation. Predict a result, run a controlled comparison, inspect the equipment and explain the simulated readings in a local notebook.
 
-**18 laboratories** · **31 experiment modes** · **142 scenario presets** · **321 automated tests**
+**18 laboratories** · **31 experiment modes** · **31 guided activities** · **142 scenario presets** · **354 automated tests**
 
-[Lab guide](#laboratory-guide) · [Run locally](#run-locally) · [Scientific models](#scientific-scope-and-review) · [Expansion III gallery](output/playwright/advanced/index.html)
+[Activity guide and coverage](GUIDED_LABS.md) · [Lab guide](#laboratory-guide) · [Run locally](#run-locally) · [Scientific models](#scientific-scope-and-review) · [Workflow gallery](output/playwright/guided/index.html)
 
-![Porous catalyst sphere with a calculated radial concentration profile](output/playwright/advanced/catalysis-b.png)
+![Guided investigation of particle radius and internal effectiveness](output/playwright/guided/experiment.png)
+
+## Complete a guided investigation
+
+1. In the [directory](http://localhost:3000/?view=directory), filter by subject or search by mode, question or equation. Choose a guided title or select **Explore** in any workbench for unrestricted controls.
+2. **Prepare → Predict**. Review the principle and model limits. Record a prediction and your reasoning before loading conditions.
+3. **Configure → Experiment**. Load the starting point, inspect the apparatus and record trial 1. Select each remaining trial and set the listed inputs manually or load them. Loading a different configuration asks for confirmation.
+4. **Record → Analyze**. Open each row’s notes, add an observation and calculation, and use **Trial CSV** for a copy. Load a recorded condition to inspect its live plot.
+5. **Discuss → Conclude**. Compare results with your original prediction. The checklist tracks entries without assessing correctness.
+
+The notebook saves in this browser on this site. Reopen the same activity to continue. Clearing site data removes it. **Save Run** remains a separate, temporary comparison tool. Trial CSV includes readings and per-trial notes only.
 
 ## Try a five-minute experiment
 
@@ -92,7 +102,7 @@ node node_modules/eslint/bin/eslint.js .
 node node_modules/next/dist/bin/next build
 ```
 
-The test runner `tsx` is a development tool that npx may fetch on first use. For the browser sweep, see [verification instructions](LAB_EXPANSION_III.md#verification-and-reproduction) and the [recorded results](output/playwright/advanced/verification.json).
+The test runner `tsx` is a development tool that npx may fetch on first use. See the [Phase IV verification instructions](GUIDED_LABS.md#verification) and [guided browser results](output/playwright/guided/verification.json).
 
 ## Scientific scope and review
 
@@ -108,5 +118,7 @@ The laboratories use bounded teaching models. Conditions and readings are simula
 The [calculation modules](lib) supply numerical results to the [shared workbench](components/lab-shared). The [expansion models](lib/operations) and [equipment drawings](components/operations) are separate so the equations can be tested without a browser.
 
 ### Release history
+
+Phase IV added the guided notebook, 98 prescribed trials and subject-based discovery. [Phase IV notes](GUIDED_LABS.md) include model boundaries, storage behavior and verification evidence.
 
 Phases 1 through 2.5.3 introduced the six original laboratories. Expansions I, II and III added four laboratories each. The [changelog](app/changelog/page.tsx) records Phase 2.5.3 as implemented and pending final independent re-verification. The local tests and browser captures support instructor review and student testing.

@@ -4,6 +4,8 @@ import { bindStudy } from '@/lib/study/model';
 import { heat } from '@/lib/study/transport';
 
 import React, { useState, useMemo } from 'react';
+import { bindPlan } from '@/lib/guided/notebook';
+import { fmt } from '@/lib/study/model';
 import {
   HeatExchangerInputs,
   DEFAULT_HEAT_EXCHANGER_INPUTS,
@@ -361,6 +363,26 @@ export function HeatExchangerLab() {
   return (
     <LabWorkbenchShell
       study={bindStudy(heat, inputs, results, handleApplyGuidedInputs)}
+      guide={bindPlan(
+        'heat',
+        heat.example,
+        inputs,
+        handleApplyGuidedInputs,
+        {
+          Th_in: 'Hot inlet (°C)',
+          Tc_in: 'Cold inlet (°C)',
+          mh: 'Hot flow (kg/s)',
+          mc: 'Cold flow (kg/s)',
+          Cph_kJ: 'Hot cₚ (kJ/kg K)',
+          Cpc_kJ: 'Cold cₚ (kJ/kg K)',
+          U: 'U (W/m² K)',
+          A: 'Area (m²)',
+        },
+        [
+          ['Hot outlet', fmt(results.Th_out, 7) + ' °C'],
+          ['Cold outlet', fmt(results.Tc_out, 7) + ' °C'],
+        ],
+      )}
       labId="heat-exchanger"
       labCode="01"
       labTitle="Countercurrent Heat Exchanger Virtual Laboratory"

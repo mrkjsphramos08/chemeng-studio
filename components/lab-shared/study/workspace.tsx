@@ -194,6 +194,7 @@ function Explore({ study, openAnalysis }: { study: Study; openAnalysis: () => vo
 
 const pages = ['Explore', 'Equations', 'Worked example', 'Practice', 'Sources'];
 export function Learn({
+  initialPage = 0,
   study,
   chapters,
   openAnalysis,
@@ -201,8 +202,9 @@ export function Learn({
   study: Study;
   chapters: Chapters;
   openAnalysis: () => void;
+  initialPage?: number;
 }) {
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(initialPage);
   const example = page === 2 ? study.example() : null;
   const practice = page === 3 ? study.live() : null;
   return (

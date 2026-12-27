@@ -1,6 +1,8 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { units, type UnitId } from '@/lib/operations/catalog';
+import { bindPlan } from '@/lib/guided/notebook';
+import { supplement } from '@/lib/guided/columns';
 import { absorption, diffusion } from '@/lib/operations/mass';
 import type { Experiment, Inputs, Run } from '@/lib/operations/model';
 import { downloadSimulationCsv, type CsvExportSection } from '@/lib/lab-download';
@@ -307,6 +309,22 @@ export default function OperationsLab({ id }: { id: UnitId }) {
         </div>
       }
       study={study}
+      switchMode={(id) => {
+        const index = modes.findIndex((m) => m.id === id);
+        if (index >= 0 && index !== mode) {
+          setMode(index);
+          setCursor(null);
+        }
+      }}
+      guide={bindPlan(
+        exp.id,
+        exp.presets[0][1],
+        inputs,
+        load,
+        exp.fields,
+        live ? supplement(exp.id, live.run) : [],
+        exp.choices,
+      )}
       simulateContent={
         live &&
         sample && (

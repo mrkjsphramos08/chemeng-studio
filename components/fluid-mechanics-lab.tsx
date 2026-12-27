@@ -4,6 +4,8 @@ import { bindStudy } from '@/lib/study/model';
 import { pipe } from '@/lib/study/transport';
 
 import React, { useMemo, useState } from 'react';
+import { bindPlan } from '@/lib/guided/notebook';
+import { fmt } from '@/lib/study/model';
 import {
   DEFAULT_FLUID_MECHANICS_INPUTS,
   FLUID_MECHANICS_PRESETS,
@@ -457,6 +459,28 @@ export function FluidMechanicsLab() {
   return (
     <div data-testid="fluid-mechanics-lab-workspace">
       <LabWorkbenchShell
+        guide={bindPlan(
+          'pipe',
+          pipe.example,
+          inputs,
+          handleApplyGuidedInputs,
+          {
+            flowRate_L_s: 'Flow (L/s)',
+            diameter_m: 'Diameter (m)',
+            length_m: 'Length (m)',
+            density_kg_m3: 'Density (kg/m³)',
+            viscosity_Pa_s: 'Viscosity (Pa s)',
+            roughness_mm: 'Roughness (mm)',
+            minorLossK: 'ΣK',
+            elevationDiff_m: 'Lift (m)',
+            pumpEfficiency_pct: 'Pump efficiency (%)',
+          },
+          [
+            ['Pipe loss', fmt(results.majorHeadLoss_m) + ' m'],
+            ['Fittings', fmt(results.minorHeadLoss_m) + ' m'],
+            ['Friction ΔP', fmt(results.frictionalPressureLoss_kPa) + ' kPa'],
+          ],
+        )}
         study={bindStudy(pipe, inputs, results, handleApplyGuidedInputs)}
         labId="fluid-mechanics"
         labCode="02"

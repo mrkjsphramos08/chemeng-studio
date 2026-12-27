@@ -4,6 +4,8 @@ import { bindStudy } from '@/lib/study/model';
 import { control } from '@/lib/study/control';
 
 import React, { useMemo, useState } from 'react';
+import { bindPlan } from '@/lib/guided/notebook';
+import { fmt } from '@/lib/study/model';
 import { usePlayback } from './lab-shared/viz/use-playback';
 import {
   ControllerMode,
@@ -877,6 +879,44 @@ export function ProcessControlLab() {
 
   return (
     <LabWorkbenchShell
+      guide={bindPlan(
+        'control',
+        PROCESS_CONTROL_PRESETS[2].inputs,
+        inputs,
+        (next) => {
+          setInputs(next);
+          setActivePresetId('custom');
+          setIsPlaying(false);
+          setPlaybackTime(next.simulationDuration_s);
+        },
+        {
+          processGain_Kp: 'Kp (PV/MV)',
+          timeConstant_tau_s: 'Lag (s)',
+          deadTime_theta_s: 'Delay (s)',
+          initialOutput_Y0: 'Initial PV (%)',
+          simulationDuration_s: 'Window (s)',
+          timeStep_dt_s: 'Step (s)',
+          controllerMode: 'Controller',
+          controllerGain_Kc: 'Kc (MV/PV)',
+          integralTime_Ti_s: 'Integral time (s)',
+          derivativeTime_Td_s: 'Derivative time (s)',
+          derivativeFilterAlpha: 'Filter α',
+          actuatorMin_Umin: 'MV min (%)',
+          actuatorMax_Umax: 'MV max (%)',
+          antiWindupEnabled: 'Anti-windup',
+          setpointTarget_Ysp: 'Target (%)',
+          setpointStepTime_s: 'Step at (s)',
+          disturbanceMagnitude_d: 'Load (MV points)',
+          disturbanceTime_s: 'Load at (s)',
+          openLoopStep_du: 'Manual step (inactive)',
+        },
+        results.isValid
+          ? [
+              ['Final error', fmt(results.metrics.steadyStateError_ess) + ' points'],
+              ['At limits', fmt(results.metrics.saturationDuration_s) + ' s'],
+            ]
+          : [],
+      )}
       study={bindStudy(control, inputs, results, (next) => { setInputs(next); setActivePresetId('custom'); setIsPlaying(false); setPlaybackTime(next.simulationDuration_s); })}
       labId="process-control"
       labCode="06"

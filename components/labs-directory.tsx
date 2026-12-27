@@ -4,6 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { ArrowRight, Search } from 'lucide-react';
 import { LABORATORY_MODULES, LabModule } from '@/lib/labs-data';
 import { MathInline, MathText } from '@/components/lab-shared';
+import { activities, forLab } from '@/lib/guided/catalog';
 
 export type AvailableLabId =
   | 'heat-exchanger'
@@ -18,14 +19,7 @@ interface LabsDirectoryProps {
   onOpenLab: (labId: AvailableLabId) => void;
 }
 
-type DisciplineFilter =
-  | 'all'
-  | 'transport'
-  | 'reaction-separation'
-  | 'advanced'
-  | 'thermal'
-  | 'units'
-  | 'thermo-control';
+type DisciplineFilter = 'all' | 'transport' | 'separations' | 'reaction' | 'energy' | 'systems';
 
 const DISCIPLINE_TABS: {
   id: DisciplineFilter;
@@ -33,24 +27,32 @@ const DISCIPLINE_TABS: {
   labIds?: string[];
 }[] = [
   { id: 'all', label: 'All Laboratories (18)' },
-  { id: 'advanced', label: 'Advanced Chemical Engineering (4)', labIds: ['electrochemistry','catalysis','adsorption','balances'] },
-  { id: 'thermal', label: 'Thermal & Separation Processes (4)', labIds: ['evaporation', 'humidification', 'crystallization', 'extraction'] },
-  { id: 'units', label: 'Transport & Unit Operations (4)', labIds: ['mass-transfer', 'fluid-solid', 'filtration', 'drying'] },
   {
     id: 'transport',
-    label: 'Transport & Hydraulics (2)',
-    labIds: ['heat-exchanger', 'fluid-mechanics'],
+    label: 'Transport Phenomena',
+    labIds: ['heat-exchanger', 'fluid-mechanics', 'mass-transfer', 'fluid-solid'],
   },
   {
-    id: 'reaction-separation',
-    label: 'Reaction & Separations (2)',
-    labIds: ['reaction-engineering', 'distillation'],
+    id: 'separations',
+    label: 'Separation Processes',
+    labIds: [
+      'distillation',
+      'filtration',
+      'drying',
+      'evaporation',
+      'humidification',
+      'crystallization',
+      'extraction',
+      'adsorption',
+    ],
   },
+  { id: 'reaction', label: 'Reaction & Catalysis', labIds: ['reaction-engineering', 'catalysis'] },
   {
-    id: 'thermo-control',
-    label: 'Thermodynamics & Control (2)',
-    labIds: ['thermodynamics', 'process-control'],
+    id: 'energy',
+    label: 'Energy & Thermodynamics',
+    labIds: ['thermodynamics', 'electrochemistry'],
   },
+  { id: 'systems', label: 'Process Systems', labIds: ['process-control', 'balances'] },
 ];
 
 function getAccentDotClass(iconName: LabModule['iconName']) {
@@ -81,8 +83,11 @@ export function LabsDirectory({ onOpenLab }: LabsDirectoryProps) {
         return false;
       }
       if (!searchQuery.trim()) return true;
-      const q = searchQuery.toLowerCase();
+      const q = searchQuery.trim().toLowerCase();
       return (
+        forLab(m.id).some((a) =>
+          [a.title, a.mode, a.level, a.objective].some((x) => x.toLowerCase().includes(q)),
+        ) ||
         m.title.toLowerCase().includes(q) ||
         m.shortTitle.toLowerCase().includes(q) ||
         m.category.toLowerCase().includes(q) ||
@@ -108,7 +113,8 @@ export function LabsDirectory({ onOpenLab }: LabsDirectoryProps) {
               Chemical Engineering Virtual Laboratories
             </h1>
             <p className="text-slate-600 dark:text-slate-400 text-sm sm:text-base">
-              Explore eighteen laboratories in transport, reaction engineering, separations, thermodynamics and process control.
+              Open a workbench to explore freely or choose one of {activities.length} guided
+              investigations. Your notebook stays in this browser.
             </p>
           </div>
 
@@ -133,7 +139,7 @@ export function LabsDirectory({ onOpenLab }: LabsDirectoryProps) {
         </div>
 
         {/* Discipline Filter Controls */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div
             className="flex flex-wrap items-center gap-1.5"
             role="group"
@@ -184,10 +190,11 @@ export function LabsDirectory({ onOpenLab }: LabsDirectoryProps) {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+        <div
+          className={`grid grid-cols-1 ${filteredModules.length > 1 ? 'md:grid-cols-2' : ''} gap-px bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden`}
+        >
           {filteredModules.map((module) => {
-            const labNumber =
-              LABORATORY_MODULES.findIndex((item) => item.id === module.id) + 1;
+            const labNumber = LABORATORY_MODULES.findIndex((item) => item.id === module.id) + 1;
             return (
               <article
                 key={module.id}
@@ -203,13 +210,13 @@ export function LabsDirectory({ onOpenLab }: LabsDirectoryProps) {
                         aria-hidden="true"
                       />
                       <span className="font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
-                        {String(labNumber).padStart(2,'0')}
+                        {String(labNumber).padStart(2, '0')}
                       </span>
                       <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
                         /
                       </span>
                       <span className="text-xs font-medium text-slate-600 dark:text-slate-400 truncate">
-                        {module.category}
+                        {DISCIPLINE_TABS.find((t) => t.labIds?.includes(module.id))?.label}
                       </span>
                     </div>
                     <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
@@ -230,7 +237,10 @@ export function LabsDirectory({ onOpenLab }: LabsDirectoryProps) {
                   {/* Governing Equation */}
                   <div className="py-2.5 px-3 rounded-md bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 text-xs leading-normal text-slate-800 dark:text-slate-200 overflow-x-auto overflow-y-hidden no-scrollbar whitespace-nowrap">
                     {module.governingEquationLatex ? (
-                      <MathInline latex={module.governingEquationLatex} className="leading-normal" />
+                      <MathInline
+                        latex={module.governingEquationLatex}
+                        className="leading-normal"
+                      />
                     ) : (
                       <span className="font-mono">{module.governingEquation}</span>
                     )}
@@ -252,6 +262,23 @@ export function LabsDirectory({ onOpenLab }: LabsDirectoryProps) {
                 </div>
 
                 {/* Launch Laboratory Action */}
+                <div className="space-y-1">
+                  <h3 className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                    Guided experiments
+                  </h3>
+                  {forLab(module.id).map((a) => (
+                    <a
+                      key={a.id}
+                      href={'/?view=' + module.id + '&guide=' + a.id}
+                      className="block py-1.5 text-sm text-teal-800 dark:text-teal-300 hover:underline"
+                    >
+                      <strong>{a.mode}</strong> · {a.title}
+                      <span className="block text-xs text-slate-600 dark:text-slate-400">
+                        {a.level} · {a.minutes} min
+                      </span>
+                    </a>
+                  ))}
+                </div>
                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
                   <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
                     {module.level}

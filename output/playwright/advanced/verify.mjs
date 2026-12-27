@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const { chromium } = createRequire(import.meta.url)(process.env.PW_MODULE || 'playwright');
-const dir = fileURLToPath(new URL('.', import.meta.url));
+const dir = process.env.PW_OUTPUT || fileURLToPath(new URL('.', import.meta.url));
 const base = 'http://127.0.0.1:' + (process.env.PORT || 3418) + '/?view=';
-const browser = await chromium.launch();
+const browser = await chromium.launch({executablePath:process.env.PW_EXE});
 const page = await browser.newPage();
 page.setDefaultTimeout(7000);
 const reports = [],
@@ -103,13 +103,13 @@ try {
   await find('launch-lab-drying').waitFor();
   assert.equal(await page.locator('[data-testid^="landing-lab-card-"]').count(), 18);
   await page.goto(base + 'directory');
-  await find('directory-filter-advanced').waitFor();
+  await find('directory-filter-systems').waitFor();
   assert.equal(await page.locator('[data-testid^="directory-card-"]').count(), 18);
-  await click('directory-filter-advanced');
+  await click('directory-filter-systems');
   await page
     .locator('[data-testid="directory-card-heat-exchanger"]')
     .waitFor({ state: 'detached' });
-  assert.equal(await page.locator('[data-testid^="directory-card-"]').count(), 4);
+  assert.equal(await page.locator('[data-testid^="directory-card-"]').count(), 2);
   await click('directory-launch-balances');
   await find('workbench-balances').waitFor();
   await click('studio-lab-switcher');
