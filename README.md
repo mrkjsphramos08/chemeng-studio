@@ -7,11 +7,11 @@
 
 Entrolume lets students run an experiment, inspect the equipment and follow the equations behind each measurement. Instructors can start from a preset, change one operating condition and compare the results in front of a class.
 
-**14 laboratories** · **23 experiment modes** · **109 scenario presets** · **285 automated tests**
+**18 laboratories** · **31 experiment modes** · **142 scenario presets** · **321 automated tests**
 
-[Lab guide](#laboratory-guide) · [Run locally](#run-locally) · [Scientific models](#scientific-scope-and-review) · [Expansion II gallery](output/playwright/thermal/index.html)
+[Lab guide](#laboratory-guide) · [Run locally](#run-locally) · [Scientific models](#scientific-scope-and-review) · [Expansion III gallery](output/playwright/advanced/index.html)
 
-![Two forward-feed effects with vapor reuse and calculated heating duties](output/playwright/thermal/evaporation-b.png)
+![Porous catalyst sphere with a calculated radial concentration profile](output/playwright/advanced/catalysis-b.png)
 
 ## Try a five-minute experiment
 
@@ -47,6 +47,10 @@ Choose a laboratory from the home page or search the directory by topic or equat
 | 12 · Humidification & Cooling Towers | When does air shed condensate, and how close does cooling water get to wet bulb? | `/?view=humidification` |
 | 13 · Crystallization | How much potassium chloride crystallizes after cooling or removing water? | `/?view=crystallization` |
 | 14 · Liquid–Liquid Extraction | How should a fixed solvent budget be split between contacts? | `/?view=extraction` |
+| 15 · Electrochemical Engineering | How much hydrogen does a series stack make, and what raises the voltage? | `/?view=electrochemistry` |
+| 16 · Heterogeneous Catalysis | How do site occupancy and internal diffusion affect activity? | `/?view=catalysis` |
+| 17 · Adsorption | How do batch dose and fixed-bed inventory affect removal? | `/?view=adsorption` |
+| 18 · Process Design and Balances | Where does an inert leave a recycle loop, and what duty reaches a target temperature? | `/?view=balances` |
 
 ### Working with the apparatus
 
@@ -59,10 +63,10 @@ Choose a laboratory from the home page or search the directory by topic or equat
 <summary>Mobile views of the four newest laboratories</summary>
 
 <p>
-  <img width="24%" src="output/playwright/thermal/evaporation-b-mobile.png" alt="Two-effect evaporation">
-  <img width="24%" src="output/playwright/thermal/humidification-b-mobile.png" alt="Counterflow cooling tower">
-  <img width="24%" src="output/playwright/thermal/crystallization-a-mobile.png" alt="Cooling crystallization">
-  <img width="24%" src="output/playwright/thermal/extraction-b-mobile.png" alt="Crosscurrent extraction">
+  <img width="24%" src="output/playwright/advanced/electrochemistry-b-mobile.png" alt="Cell polarization">
+  <img width="24%" src="output/playwright/advanced/catalysis-b-mobile.png" alt="Pellet section">
+  <img width="24%" src="output/playwright/advanced/adsorption-b-mobile.png" alt="Downflow bed">
+  <img width="24%" src="output/playwright/advanced/balances-a-mobile.png" alt="Recycle flowsheet">
 </p>
 </details>
 
@@ -88,12 +92,13 @@ node node_modules/eslint/bin/eslint.js .
 node node_modules/next/dist/bin/next build
 ```
 
-The test runner `tsx` is a development tool that npx may fetch on first use. For the browser sweep, see [verification instructions](LAB_EXPANSION_II.md#verification-and-reproduction) and the [recorded results](output/playwright/thermal/verification.json).
+The test runner `tsx` is a development tool that npx may fetch on first use. For the browser sweep, see [verification instructions](LAB_EXPANSION_III.md#verification-and-reproduction) and the [recorded results](output/playwright/advanced/verification.json).
 
 ## Scientific scope and review
 
 The laboratories use bounded teaching models. Conditions and readings are simulated. A closed balance checks internal consistency. Applying a model to physical equipment requires independent data, applicable correlations and engineering review.
 
+- [Advanced chemical engineering](LAB_EXPANSION_III.md) covers laboratories 15–18, independent calculations, references, verification and limits.
 - [Thermal and separation processes](LAB_EXPANSION_II.md) covers laboratories 11–14, property sources, worked checks and model limits.
 - [Transport and unit operations](LAB_EXPANSION.md) covers laboratories 07–10, equations, assumptions, numerical checks and sources.
 - [Core models](CORE_MODELS.md) documents the original six laboratories’ equations and assumptions.
@@ -104,4 +109,4 @@ The [calculation modules](lib) supply numerical results to the [shared workbench
 
 ### Release history
 
-Phases 1 through 2.5.3 introduced the six original laboratories. Expansion I added laboratories 07–10 and Expansion II added laboratories 11–14. The [changelog](app/changelog/page.tsx) records Phase 2.5.3 as implemented and pending final independent re-verification. The local tests and browser captures support instructor review and student testing.
+Phases 1 through 2.5.3 introduced the six original laboratories. Expansions I, II and III added four laboratories each. The [changelog](app/changelog/page.tsx) records Phase 2.5.3 as implemented and pending final independent re-verification. The local tests and browser captures support instructor review and student testing.

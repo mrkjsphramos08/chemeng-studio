@@ -8,6 +8,7 @@ function parts(
   r: Run,
 ): [string, string, string, number, string, number, string] {
   const o = r.outputs;
+  if (r.partition) return r.partition;
   switch (id) {
     case 'single-effect':
     case 'forward-feed':

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrolume · Expansion III review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7fa;color:#142939;font:16px/1.55 system-ui,sans-serif}
+main,header div{max-width:1570px;margin:auto;padding:32px clamp(16px,4vw,64px)}
+header{background:#102435;color:white}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(25px,4vw,44px);letter-spacing:-.04em}
+header small,figcaption{font:600 12px/2 ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:#8ee6d2}
+header p{color:#cad8e0}
+nav{display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:0;padding:12px 0;background:#f5f7fa}
+a{color:#075d58}
+button{cursor:pointer;font:600 14px system-ui;background:white;border:1px solid #ccd6df;padding:10px 16px;border-radius:7px;color:#123}
+button[aria-pressed=true]{background:#08635c;color:white}
+article{border-top:1px solid #c7d4da;margin-top:20px;padding-top:18px}
+section{display:grid;grid-template-columns:3.12fr 1fr;gap:20px;align-items:start}
+figcaption{color:#456073;margin:10px 0}
+img{width:100%;border-radius:8px;border:1px solid #ccd6df;box-shadow:0 4px 12px #1936580a}
+@media(max-width:750px){section{grid-template-columns:1fr} figure+figure{max-width:390px}}
+</style>
+<header><div><small>Entrolume / Instructor review</small><h1>Advanced chemical engineering</h1><p>Eight experiments in four laboratories. Choose a workspace, then open any capture at full size.</p></div></header>
+<main><a href="verification.json">Browser results</a> · <a href="../../../LAB_EXPANSION_III.md">Models and checks</a><nav aria-label="Workspaces"></nav><div id="gallery"></div></main>
+<script>
+const experiments=[['electrochemistry','Water electrolysis','Polarization'],['catalysis','Surface kinetics','Internal diffusion'],['adsorption','Batch equilibrium','Fixed bed'],['balances','Material balances','Energy balances']]
+const pages=['Simulate','Analyze','Learn & Theory','Solutions']
+function show(index){
+ const suffix=['','-analysis','-learn'][index]
+ const gallery=document.querySelector('#gallery')
+ gallery.replaceChildren()
+ for(const [id,a,b] of experiments){
+  for(const [key,title] of [['a',a],['b',b]]){
+   const item=document.createElement('article')
+   const base=id+'-'+key
+   const desktop=index===3?base+'-trace':(index===0&&key==='a'?id:base)+suffix
+   const mobile=index===3?base+'-worked':base+'-mobile'+suffix
+   item.innerHTML='<h2>'+title+'</h2><section></section>'
+   for(const [file,screen] of [[desktop,index===3?'Desktop · Run calculation':'Desktop · 1440 × 1000'],[mobile,index===3?'Mobile · Worked example':index===1?'Mobile · 360 × 800':'Mobile · 390 × 844']]){
+    item.querySelector('section').insertAdjacentHTML('beforeend','<figure><figcaption>'+screen+'</figcaption><a href="'+file+'.png"><img loading="lazy" src="'+file+'.png" alt="'+title+' · '+pages[index]+' · '+screen+'"></a></figure>')
+   }
+   gallery.append(item)
+  }
+ }
+ document.querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-pressed',String(k===index)))
+}
+pages.forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>show(i);document.querySelector('nav').append(b)})
+show(0)
+</script></html>

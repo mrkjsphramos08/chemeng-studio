@@ -2523,6 +2523,13 @@ export const DEVELOPMENT_ROADMAP: RoadmapPhaseItem[] = [
     ],
   },
   {
+    phase: 'Expansion III',
+    title: 'Advanced Chemical Engineering',
+    status: 'Implemented',
+    summary: 'Eight experiments link electrochemistry, catalysis, adsorption and process balances.',
+    items: ['Resolve electrode losses and catalyst diffusion.', 'Trace solute inventories, recycle streams and heat duty.'],
+  },
+  {
     phase: 'Phase 3',
     title: 'Gemini AI Engineering Tutor',
     status: 'Upcoming',

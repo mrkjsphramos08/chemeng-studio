@@ -1,0 +1,449 @@
+{
+  "browser": "156.0.8078.4",
+  "reports": [
+    {
+      "name": "electrochemistry-a",
+      "choices": [
+        "Series stack",
+        "One cell",
+        "Charge loss",
+        "Long run"
+      ],
+      "example": "Stack H₂\n9.328 mol/h\nCell voltage\n2 V\nDC energy\n2 kWh\nElectricity\n53.18 kWh/kg",
+      "matchedDrawing": "9.328 mol/h",
+      "downloads": [
+        "CSV",
+        "SVG",
+        "PNG"
+      ],
+      "checks": [
+        "probe",
+        "invalid input",
+        "reset",
+        "two saved runs",
+        "plot cursor",
+        "trial",
+        "worked reload",
+        "mobile",
+        "dark theme"
+      ]
+    },
+    {
+      "name": "electrochemistry-b",
+      "choices": [
+        "Symmetric transfer",
+        "Near equilibrium",
+        "Resistive cell",
+        "Open circuit"
+      ],
+      "example": "Stack H₂\n1.866 mol/h\nCell voltage\n2.061 V\nDC energy\n0.8243 kWh\nElectricity\n54.8 kWh/kg",
+      "matchedDrawing": "2.061 V",
+      "downloads": [
+        "CSV",
+        "SVG",
+        "PNG"
+      ],
+      "checks": [
+        "probe",
+        "invalid input",
+        "reset",
+        "two saved runs",
+        "plot cursor",
+        "trial",
+        "worked reload",
+        "mobile",
+        "dark theme"
+      ]
+    },
+    {
+      "name": "catalysis-a",
+      "choices": [
+        "Differential bed",
+        "Dilute feed",
+        "Site saturation",
+        "Strong adsorption"
+      ],
+      "example": "Intrinsic rate\n1 mol/(kg s)\nOccupied\n50 %\nVacant\n50 %\nApparent E\n42.5 kJ/mol",
+      "matchedDrawing": "1 mol/(kg s)",
+      "downloads": [
+        "CSV",
+        "SVG",
+        "PNG"
+      ],
+      "checks": [
+        "probe",
+        "invalid input",
+        "reset",
+        "two saved runs",
+        "plot cursor",
+        "trial",
+        "worked reload",
+        "mobile",
+        "dark theme"
+      ]
+    },
+    {
+      "name": "catalysis-b",
+      "choices": [
+        "Porous sphere",
+        "Fine particles",
+        "Thin reactive shell",
+        "No reaction"
+      ],
+      "example": "Thiele modulus\n2\nEffectiveness\n0.806\nIntrinsic\n5 mol/(m³ s)\nEffective\n4.03 mol/(m³ s)",
+      "matchedDrawing": "0.806",
+      "downloads": [
+        "CSV",
+        "SVG",
+        "PNG"
+      ],
+      "checks": [
+        "probe",
+        "invalid input",
+        "reset",
+        "two saved runs",
+        "plot cursor",
+        "trial",
+        "worked reload",
+        "mobile",
+        "dark theme"
+      ]
+    },
+    {
+      "name": "adsorption-a",
+      "choices": [
+        "Monolayer",
+        "Heterogeneous sites",
+        "High dosage",
+        "No adsorbent"
+      ],
+      "example": "Equilibrium\n25 mg/L\nLoading\n25 mg/g\nRemoval\n50 %\nSite use\n50 %",
+      "matchedDrawing": "25 mg/L",
+      "downloads": [
+        "CSV",
+        "SVG",
+        "PNG"
+      ],
+      "checks": [
+        "probe",
+        "invalid input",
+        "reset",
+        "two saved runs",
+        "plot cursor",
+        "trial",
+        "worked reload",
+        "mobile",
+        "dark theme"
+      ]
+    },
+    {
+      "name": "adsorption-b",
+      "choices": [
+        "Advancing front",
+        "Just exhausted",
+        "Long service",
+        "Double flow"
+      ],
+      "example": "Breakthrough\n75 min\nOutlet\n20 mg/L\nCaptured\n3000 mg\nBed average\n30 mg/g",
+      "matchedDrawing": "75 min",
+      "downloads": [
+        "CSV",
+        "SVG",
+        "PNG"
+      ],
+      "checks": [
+        "probe",
+        "invalid input",
+        "reset",
+        "two saved runs",
+        "plot cursor",
+        "trial",
+        "worked reload",
+        "mobile",
+        "dark theme"
+      ]
+    },
+    {
+      "name": "balances-a",
+      "choices": [
+        "Selective recovery",
+        "Once through",
+        "Retained inert",
+        "Product blending",
+        "Full recycle"
+      ],
+      "example": "Product\n66.67 kg/h\nA recovery\n83.33 %\nRecycle / fresh\n1.333\nPurge\n33.33 kg/h",
+      "matchedDrawing": "66.67 kg/h",
+      "downloads": [
+        "CSV",
+        "SVG",
+        "PNG"
+      ],
+      "checks": [
+        "probe",
+        "invalid input",
+        "reset",
+        "two saved runs",
+        "plot cursor",
+        "trial",
+        "worked reload",
+        "mobile",
+        "dark theme",
+        "flowsheet tags and SVG"
+      ]
+    },
+    {
+      "name": "balances-b",
+      "choices": [
+        "Heat trim",
+        "Cooling duty",
+        "Adiabatic outlet",
+        "Single stream"
+      ],
+      "example": "Mixed\n40 °C\nDuty\n240 kW\nOutlet\n60 °C\nProduct\n3 kg/s",
+      "matchedDrawing": "60 °C",
+      "downloads": [
+        "CSV",
+        "SVG",
+        "PNG"
+      ],
+      "checks": [
+        "probe",
+        "invalid input",
+        "reset",
+        "two saved runs",
+        "plot cursor",
+        "trial",
+        "worked reload",
+        "mobile",
+        "dark theme",
+        "flowsheet tags and SVG"
+      ]
+    },
+    {
+      "name": "evaporation-a",
+      "choices": [
+        "Cold feed",
+        "Boiling feed",
+        "Limited area",
+        "Vacuum operation"
+      ]
+    },
+    {
+      "name": "evaporation-b",
+      "choices": [
+        "Forward feed",
+        "Preheated feed",
+        "Narrow second gap",
+        "Deep vacuum"
+      ]
+    },
+    {
+      "name": "humidification-a",
+      "choices": [
+        "Cooling and drying",
+        "Sensible heating",
+        "Sensible cooling",
+        "Evaporative cooling",
+        "Near saturation"
+      ]
+    },
+    {
+      "name": "humidification-b",
+      "choices": [
+        "Summer duty",
+        "Dry air",
+        "Higher air flow",
+        "High altitude"
+      ]
+    },
+    {
+      "name": "crystallization-a",
+      "choices": [
+        "Cool a hot solution",
+        "No precipitation",
+        "Saturated charge",
+        "Ice bath"
+      ]
+    },
+    {
+      "name": "crystallization-b",
+      "choices": [
+        "Half the water",
+        "Before saturation",
+        "First saturation",
+        "High recovery"
+      ]
+    },
+    {
+      "name": "extraction-a",
+      "choices": [
+        "Fresh solvent",
+        "Unity factor",
+        "Loaded solvent",
+        "No affinity"
+      ]
+    },
+    {
+      "name": "extraction-b",
+      "choices": [
+        "Equal split",
+        "Four contacts",
+        "Front loaded",
+        "Five contacts"
+      ]
+    },
+    {
+      "name": "mass-transfer-a",
+      "choices": [
+        "Liquid film",
+        "Reverse gradient",
+        "Balanced faces"
+      ]
+    },
+    {
+      "name": "mass-transfer-b",
+      "choices": [
+        "Lean wash",
+        "Parallel lines",
+        "Solvent limited",
+        "Short packing"
+      ]
+    },
+    {
+      "name": "fluid-solid-a",
+      "choices": [
+        "Water and beads",
+        "Fine bed",
+        "Fast retained bed",
+        "No flow"
+      ]
+    },
+    {
+      "name": "fluid-solid-b",
+      "choices": [
+        "Incipient support",
+        "Below onset",
+        "Fluidized inventory",
+        "Dense beads"
+      ]
+    },
+    {
+      "name": "filtration-a",
+      "choices": [
+        "Standard slurry",
+        "Clean liquid",
+        "Fine cake",
+        "Double area"
+      ]
+    },
+    {
+      "name": "filtration-b",
+      "choices": [
+        "Metered feed",
+        "Pressure cutoff",
+        "Low flow"
+      ]
+    },
+    {
+      "name": "drying-a",
+      "choices": [
+        "Both periods",
+        "Constant only",
+        "Falling only",
+        "Near equilibrium"
+      ]
+    },
+    {
+      "name": "drying-b",
+      "choices": [
+        "Matched time scale",
+        "Newton limit",
+        "Stronger curvature",
+        "Early target"
+      ]
+    },
+    {
+      "name": "heat-exchanger",
+      "choices": [
+        "baseline-water",
+        "subboiling-water",
+        "balanced-regenerator",
+        "oil-cooler",
+        "high-ntu-pinch"
+      ]
+    },
+    {
+      "name": "fluid-mechanics",
+      "choices": [
+        "water-baseline",
+        "laminar-viscous",
+        "turbulent-smooth",
+        "turbulent-rough",
+        "high-pressure-loss",
+        "elevated-piping"
+      ]
+    },
+    {
+      "name": "reaction-engineering",
+      "choices": [
+        "baseline-pfr",
+        "low-reaction-rate",
+        "high-reaction-rate",
+        "short-residence-time",
+        "long-residence-time",
+        "batch-high-conversion",
+        "batch-low-conversion"
+      ]
+    },
+    {
+      "name": "distillation",
+      "choices": [
+        "baseline-moderate-alpha",
+        "high-volatility-easy",
+        "low-volatility-difficult",
+        "high-reflux-operation",
+        "near-minimum-reflux",
+        "partially-vaporized-feed",
+        "saturated-vapor-feed",
+        "infeasible-below-rmin"
+      ]
+    },
+    {
+      "name": "thermodynamics",
+      "choices": [
+        "low-pressure-ideal-limit",
+        "moderate-pressure-real-gas",
+        "high-pressure-non-ideal",
+        "near-critical-compression",
+        "subcritical-multi-root"
+      ]
+    },
+    {
+      "name": "flash",
+      "choices": [
+        "equimolar-ideal-mixture",
+        "high-volatility-contrast",
+        "close-boiling-pinch",
+        "light-component-rich",
+        "equal-volatility-degenerate"
+      ]
+    },
+    {
+      "name": "process-control",
+      "choices": [
+        "first-order-open-loop",
+        "slow-process-response",
+        "significant-dead-time",
+        "conservative-proportional",
+        "pi-integral-action",
+        "pid-filtered-derivative",
+        "poorly-tuned-oscillatory",
+        "disturbance-rejection",
+        "saturation-windup",
+        "anti-windup-protected"
+      ]
+    }
+  ],
+  "errors": []
+}

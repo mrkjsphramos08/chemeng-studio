@@ -30,6 +30,15 @@ import { CrystalRig } from './crystal-rig';
 import { ExtractionRig, MixingDiagram } from './extraction-rig';
 import { NumericDraftInput } from '../lab-shared/numeric-draft-input';
 
+import { electrolysis, polarization } from '@/lib/operations/electrochemistry';
+import { surface, pellet } from '@/lib/operations/catalysis';
+import { batch, front } from '@/lib/operations/adsorption';
+import { recycle, energy } from '@/lib/operations/balances';
+import { ElectroRig } from './electro-rig';
+import { CatalystRig } from './catalyst-rig';
+import { AdsorptionRig } from './adsorption-rig';
+import { Flowsheet } from './flowsheet';
+
 const registry: Record<UnitId, [Experiment[], React.ComponentType<RigProps>]> = {
   'fluid-solid': [[packed, onset], BedRig],
   filtration: [[pressure, rate], FilterRig],
@@ -37,10 +46,17 @@ const registry: Record<UnitId, [Experiment[], React.ComponentType<RigProps>]> = 
   evaporation: [[singleEffect, forwardFeed], EvaporatorRig],
   humidification: [[psychrometry, coolingTower], AirRig],
   crystallization: [[coolingCrystals, evaporativeCrystals], CrystalRig],
+  electrochemistry: [[electrolysis, polarization], ElectroRig],
+  catalysis: [[surface, pellet], CatalystRig],
+  adsorption: [[batch, front], AdsorptionRig],
+  balances: [[recycle, energy], Flowsheet],
   extraction: [[singleStage, crosscurrent], ExtractionRig],
   'mass-transfer': [[diffusion, absorption], MassRig],
 };
 type Snapshot = { inputs: Inputs; run: Run };
+function comparison({ run }: Snapshot) {
+  return [...run.reading.metrics, ...(run.comparison ?? [])];
+}
 function csv(exp: Experiment, live: Snapshot, saved: Snapshot[]): CsvExportSection[] {
   const snapshots = [live, ...saved];
   const columns = ['Current', ...saved.map((_, k) => 'Run ' + (k + 1))];
@@ -50,7 +66,7 @@ function csv(exp: Experiment, live: Snapshot, saved: Snapshot[]): CsvExportSecti
       headers: ['Input', 'Unit', ...columns],
       rows: exp.fields.map((c) => [
         c.label,
-        c.unit,
+        exp.choices?.[c.key] ? '' : c.unit,
         ...snapshots.map((s) => exp.choices?.[c.key]?.[s.inputs[c.key]] ?? s.inputs[c.key]),
       ]),
     },
@@ -62,9 +78,9 @@ function csv(exp: Experiment, live: Snapshot, saved: Snapshot[]): CsvExportSecti
     {
       title: 'Run comparison',
       headers: ['Metric', ...columns],
-      rows: live.run.reading.metrics.map(([label], k) => [
+      rows: comparison(live).map(([label], k) => [
         label,
-        ...snapshots.map((s) => s.run.reading.metrics[k][1]),
+        ...snapshots.map((s) => comparison(s)[k][1]),
       ]),
     },
     {
@@ -84,6 +100,7 @@ function csv(exp: Experiment, live: Snapshot, saved: Snapshot[]): CsvExportSecti
         return [k, ...Object.keys(exp.sampleLabels).map((key) => sample[key])];
       }),
     },
+    ...(live.run.tables ?? []),
     ...live.run.figures.map((f) => ({
       title: f.title,
       headers: [f.x, ...f.series.map((s) => s + ' · ' + f.y)],
@@ -132,18 +149,18 @@ function Comparison({
                 {exp.fields.map((c) => (
                   <tr key={c.key}>
                     <th className="text-left">
-                      {c.label} ({c.unit})
+                      {c.label} {exp.choices?.[c.key] ? null : '(' + c.unit + ')'}
                     </th>
                     {rows.map((s, j) => (
                       <td key={j}>{exp.choices?.[c.key]?.[s.inputs[c.key]] ?? s.inputs[c.key]}</td>
                     ))}
                   </tr>
                 ))}
-                {rows[0].run.reading.metrics.map(([label], k) => (
+                {comparison(rows[0]).map(([label], k) => (
                   <tr key={label} className="font-semibold">
                     <th className="text-left">{label}</th>
                     {rows.map((s, j) => (
-                      <td key={j}>{s.run.reading.metrics[k][1]}</td>
+                      <td key={j}>{comparison(s)[k][1]}</td>
                     ))}
                   </tr>
                 ))}
@@ -213,12 +230,12 @@ export default function OperationsLab({ id }: { id: UnitId }) {
           subtitle="Adjust a slider or type a value in the indicated unit."
           controls={exp.fields.filter((c) => !exp.choices?.[c.key])}
           topSlot={
-            id === 'humidification' && (
+            (id === 'humidification' || exp.choices) && (
               <div className="grid gap-3 text-xs">
                 {exp.choices &&
                   Object.entries(exp.choices).map(([key, options]) => (
                     <label key={key} className="grid gap-1">
-                      Process
+                      {exp.fields.find((c) => c.key === key)?.label}
                       <select
                         value={inputs[key]}
                         onChange={(e) => update({ ...inputs, [key]: +e.target.value })}
@@ -249,10 +266,12 @@ export default function OperationsLab({ id }: { id: UnitId }) {
                     />
                   </label>
                 )}
-                <span>
-                  Entering W sets relative humidity at the current pressure and temperature. Further
-                  changes hold RH fixed.
-                </span>
+                {id === 'humidification' && (
+                  <span>
+                    Entering W sets relative humidity at the current pressure and temperature.
+                    Further changes hold RH fixed.
+                  </span>
+                )}
               </div>
             )
           }
@@ -302,9 +321,10 @@ export default function OperationsLab({ id }: { id: UnitId }) {
               statusLabel={live.run.status}
               statusTone={live.run.warning ? 'warning' : 'neutral'}
               exportFilename={'entrolume-' + exp.id}
-              showMotionToggle={exp.id !== 'diffusion'}
+              showMotionToggle={exp.id !== 'diffusion' && exp.id !== 'batch'}
             >
               <Rig
+                key={exp.id}
                 exp={exp}
                 i={inputs}
                 r={live.run}
@@ -337,6 +357,39 @@ export default function OperationsLab({ id }: { id: UnitId }) {
         <>
           {live && (
             <>
+              {live.run.tables?.map((table) => (
+                <section key={table.title} className="study-sheet study-intro mt-4 min-w-0">
+                  <h3>{table.title}</h3>
+                  <div
+                    tabIndex={0}
+                    role="region"
+                    aria-label={table.title}
+                    className="overflow-x-auto mt-3"
+                  >
+                    <table className="text-xs text-right whitespace-nowrap w-full [&_td]:p-2 [&_th]:p-2 [&_tr]:border-b [&_tr]:border-slate-500/20">
+                      <thead>
+                        <tr>
+                          {table.headers.map((h) => (
+                            <th key={h}>{h}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {table.rows.map(([name, ...cells]) => (
+                          <tr key={name}>
+                            <th scope="row">{name}</th>
+                            {cells.map((v, k) => (
+                              <td key={k}>
+                                {typeof v === 'number' ? Number(v.toPrecision(6)) : v}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              ))}
               <Balance id={exp.id} inputs={inputs} run={live.run} />
               <div className="grid xl:grid-cols-2 gap-4 mt-4" id="study-plots">
                 {live.run.figures.slice(1).map((f) => (

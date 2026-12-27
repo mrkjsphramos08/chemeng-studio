@@ -32,6 +32,9 @@ export type Run = {
   figures: Figure[];
   sample: (fraction: number) => Inputs;
   outputs: Inputs;
+  comparison?: [string, string][];
+  partition?: [string, string, string, number, string, number, string];
+  tables?: { title: string; headers: string[]; rows: (string | number)[][] }[];
 };
 type Result = ({ isValid: true } & Run) | { isValid: false; error: string };
 type Spec = Pick<

@@ -110,6 +110,55 @@ export const units = [
     governingEquationLatex: 'Y=KX',
     objective: 'Compare equilibrium contacts at the same total solvent budget.',
   },
+  {
+    id: 'electrochemistry',
+    code: '15',
+    shortTitle: 'Electrochemical Engineering',
+    iconName: 'gauge',
+    description: 'Trace charge through a water electrolyzer and resolve voltage losses in a cell.',
+    keyTopics: ['Electrolysis', 'Polarization', 'Hydrogen'],
+    searchKeywords: ['PEM', 'Faraday', 'Butler Volmer', 'electrochemical'],
+    governingEquation: 'I = jA',
+    governingEquationLatex: 'I=jA',
+    objective: 'Connect charge to production and distinguish voltage losses from Faradaic yield.',
+  },
+  {
+    id: 'catalysis',
+    code: '16',
+    shortTitle: 'Heterogeneous Catalysis',
+    iconName: 'flask',
+    description: 'Measure site saturation and explore reactant penetration in a porous sphere.',
+    keyTopics: ['Surface kinetics', 'Thiele modulus', 'Effectiveness'],
+    searchKeywords: ['Langmuir Hinshelwood', 'pellet', 'diffusion', 'Arrhenius'],
+    governingEquation: 'φ = R√(k/Dₑ)',
+    governingEquationLatex: '\\phi=R\\sqrt{k/D_e}',
+    objective: 'Separate surface kinetics from the rate penalty inside a pellet.',
+  },
+  {
+    id: 'adsorption',
+    code: '17',
+    shortTitle: 'Adsorption',
+    iconName: 'layers',
+    description: 'Close a batch solute balance and trace an ideal front through a fixed bed.',
+    keyTopics: ['Isotherms', 'Capacity', 'Breakthrough'],
+    searchKeywords: ['Langmuir', 'Freundlich', 'carbon', 'adsorbent'],
+    governingEquation: 'V(C₀ − C) = mq',
+    governingEquationLatex: 'V(C_0-C)=mq',
+    objective: 'Distinguish equilibrium loading, fraction removed and time to breakthrough.',
+  },
+  {
+    id: 'balances',
+    code: '18',
+    shortTitle: 'Process Design and Balances',
+    iconName: 'sliders',
+    description:
+      'Follow components through a recycle loop and size a heater after adiabatic mixing.',
+    keyTopics: ['Recycle', 'Purge', 'Energy balance'],
+    searchKeywords: ['flowsheet', 'bypass', 'separator', 'design', 'splitter', 'material'],
+    governingEquation: 'Σṁᵢₙ = Σṁₒᵤₜ',
+    governingEquationLatex: '\\sum \\dot m_{in}=\\sum \\dot m_{out}',
+    objective: 'Choose a boundary and verify that each component and the energy balance close.',
+  },
 ] as const;
 export type UnitId = (typeof units)[number]['id'];
 export const unitIds = units.map((u) => u.id);
@@ -118,9 +167,14 @@ export const unitModules: LabModule[] = units.map((u) => ({
   keyTopics: [...u.keyTopics],
   searchKeywords: [...u.searchKeywords],
   title: u.shortTitle + ' Laboratory',
-  category: +u.code > 10 ? 'Thermal & Separation Processes' : 'Transport & Unit Operations',
+  category:
+    +u.code > 14
+      ? 'Advanced Chemical Engineering'
+      : +u.code > 10
+        ? 'Thermal & Separation Processes'
+        : 'Transport & Unit Operations',
   status: 'Available',
-  roadmapPhase: +u.code > 10 ? 'Expansion II' : 'Expansion I',
+  roadmapPhase: +u.code > 14 ? 'Expansion III' : +u.code > 10 ? 'Expansion II' : 'Expansion I',
   duration: '45 min',
   level: 'Undergraduate Core',
 }));
